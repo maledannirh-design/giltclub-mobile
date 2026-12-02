@@ -171,8 +171,7 @@ async function downloadAnalysisVideo(){
   URL.revokeObjectURL(mapUrl);output.getTracks().forEach(t=>t.stop());btn.disabled=false;
  };
  try{
-  reviewVideo.pause();reviewVideo.currentTime=0;
-  await new Promise((resolve,reject)=>{const done=()=>resolve();reviewVideo.addEventListener('seeked',done,{once:true});setTimeout(()=>reject(new Error('Gagal mengatur video ke awal.')),5000);});
+  reviewVideo.pause();if(reviewVideo.currentTime>.01){reviewVideo.currentTime=0;await new Promise((resolve,reject)=>{const done=()=>resolve();reviewVideo.addEventListener('seeked',done,{once:true});setTimeout(()=>reject(new Error('Gagal mengatur video ke awal.')),5000);});}
   rec.start(500);paint();await reviewVideo.play();
   reviewVideo.addEventListener('ended',finish,{once:true});
  }catch(e){finish();say(reviewStatus,'Gagal memulai export video: '+e.message);}
