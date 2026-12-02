@@ -1,18 +1,31 @@
 # GMTC Tennis AI model
 
-Place the trained, single-class tennis-ball YOLO ONNX export in this folder:
+## Candidate model configured
 
-`tennis-ball.onnx`
+The first candidate is `Maxwelli/tennis-ball-detection` on Hugging Face. Its model card describes a YOLOv8n model fine-tuned for tennis-ball detection and lists Apache-2.0 licensing. The repository includes `best.onnx` (about 12.1 MB).
 
-Expected model contract:
-- Input: float32 RGB tensor `[1, 3, 640, 640]`, normalized to 0..1, letterboxed.
-- Output supported by the initial adapter:
-  - YOLOv8-style single-class `[1, 5, N]`: center-x, center-y, width, height, confidence.
-  - YOLOv5-style single-class `[1, N, 6]`: x1, y1, x2, y2, confidence, class-id.
-- Class 0 must be `tennis_ball`.
+Model URL used by the browser engine:
 
-The model file is intentionally not included yet. A trained checkpoint must be converted/exported to ONNX and its input/output contract validated before enabling real analysis. Do not rename a generic COCO model to this filename: it will not provide reliable tennis-ball detection.
+`https://huggingface.co/Maxwelli/tennis-ball-detection/resolve/main/best.onnx`
 
-The browser adapter loads ONNX Runtime Web from jsDelivr on first use and loads the ONNX model from this same folder. The runtime can later be vendored locally for fully offline startup. Model inference itself is local in the browser; video frames are not uploaded to a server.
+The first successful download is cached in browser IndexedDB under `gmtc-ai-model-cache` so later model loads can work without downloading the weights again. ONNX Runtime Web itself is currently loaded from jsDelivr, so first-time setup still requires internet access. For fully offline startup, vendor the runtime JS/WASM files into this repository in a later step.
 
-Initial phase currently provides detection decoding, nearest-neighbour association and a fading motion trail. It does not yet calculate calibrated speed, classify serve/forehand/backhand, detect net crossing or detect bounce/landing.
+## Validation status
+
+This is a candidate model, not yet validated against GMTC's night-time Balikpapan court footage. Real-world recall can vary with lighting, distance, motion blur, camera resolution, and ball size. The engine must be tested on the user's uploaded clip before treating detection as reliable.
+
+The initial browser adapter expects a single-class YOLO detection output compatible with either:
+- `[1, 5, N]`: center-x, center-y, width, height, confidence.
+- `[1, N, 6]`: x1, y1, x2, y2, confidence, class-id.
+
+Input defaults to RGB float32 `[1, 3, 640, 640]`, normalized 0..1 and letterboxed. The adapter reads the model input size from ONNX Runtime metadata when available, otherwise uses 640. If the model's output tensor differs from the supported layouts, the adapter will report a format error rather than invent detections.
+
+## Known limitations
+
+- The first phase only detects a tennis ball and draws a fading trail.
+- No shot type (serve / forehand / backhand) classification yet.
+- No calibrated speed, net-crossing, bounce or landing-point inference yet.
+- Tracking uses simple nearest-neighbour association and is a prototype, not a robust multi-object tracker.
+- Browser inference performance depends on the device and supported WebGPU/WASM backend.
+
+Model card: https://huggingface.co/Maxwelli/tennis-ball-detection
