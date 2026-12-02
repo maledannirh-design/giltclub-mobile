@@ -20,9 +20,12 @@
 <h2>Court Landing Map</h2>
 <p class="note">Tandai titik bola menyentuh lapangan. Warna: merah = Serve, hijau = Forehand, biru = Backhand.</p>
 <div style="max-width:260px;margin:0 auto">
-<svg id="landingMap" viewBox="0 0 110 240" width="100%" role="img" aria-label="Minimap lokasi jatuh bola">
+<svg id="landingMap" viewBox="0 0 110 240" width="100%" role="img" aria-label="Official tennis court landing map">
 <rect x="5" y="5" width="100" height="230" fill="#34734e" stroke="#f5f5ed" stroke-width="1.4"/>
-<path d="M17.5 5V235 M92.5 5V235 M5 58.07H105 M5 181.93H105 M55 58.07V181.93 M5 120H105" stroke="#f5f5ed" stroke-width="1" fill="none"/>
+<!-- Singles sidelines run baseline to baseline -->
+<path d="M17.5 5V235 M92.5 5V235" stroke="#f5f5ed" stroke-width="1"/>
+<!-- Service lines stop exactly at singles sidelines; centre service line connects them -->
+<path d="M17.5 69.5H92.5 M17.5 170.5H92.5 M55 69.5V170.5 M5 120H105" stroke="#f5f5ed" stroke-width="1" fill="none"/>
 <g id="landingDots"></g>
 </svg></div>
 <div class="toolbar" style="justify-content:center">
