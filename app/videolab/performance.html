@@ -21,4 +21,5 @@ function beginRecording(){if(!stream||!window.MediaRecorder){say('Perekaman tida
 function finishRecording(){if(recorder&&recorder.state==='recording'){recorder.stop();record.textContent='● Record';}}
 start.addEventListener('click',startCamera);stop.addEventListener('click',stopCamera);swap.addEventListener('click',switchCamera);record.addEventListener('click',()=>recorder?.state==='recording'?finishRecording():beginRecording());window.addEventListener('pagehide',()=>{if(recorder?.state==='recording')recorder.stop();if(stream)stream.getTracks().forEach(t=>t.stop());items.forEach(x=>URL.revokeObjectURL(x.url));});
 })();
+  
 </script></body></html>
