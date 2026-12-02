@@ -109,10 +109,10 @@ async function downloadAnalysisReport(){
   g.fillStyle='#f4f2e9';g.font='600 22px system-ui';g.fillText(String(landings.length),px+28,py+329);
   g.fillStyle='#aab8ad';g.font='18px system-ui';g.fillText('Video time',px+28,py+377);
   g.fillStyle='#f4f2e9';g.font='600 22px system-ui';g.fillText(reviewVideo.currentTime.toFixed(2)+' s',px+28,py+411);
-  g.fillStyle='#aab8ad';g.font='16px system-ui';g.fillText('Minimap · court position',px+28,py+458);
+  g.fillStyle='#aab8ad';g.font='16px system-ui';g.fillText('Minimap · court position',px+28,py+410);
   const svg=new XMLSerializer().serializeToString($('landingMap')),svgUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
   const mapImg=new Image();await new Promise((resolve,reject)=>{mapImg.onload=resolve;mapImg.onerror=reject;mapImg.src=svgUrl;});
-  g.drawImage(mapImg,px+150,py+465,150,Math.min(110,ph-475));URL.revokeObjectURL(svgUrl);
+  g.drawImage(mapImg,px+190,py+420,75,164);URL.revokeObjectURL(svgUrl);
   const histY=805;g.fillStyle='#202a24';g.fillRect(60,histY,1480,180);
   g.fillStyle='#f4f2e9';g.font='700 25px system-ui';g.fillText('SPEED SAMPLES',88,histY+42);
   g.fillStyle='#aab8ad';g.font='18px system-ui';g.fillText(speedHistory.length?speedHistory.slice(-10).map(x=>x.kmh.toFixed(1)+' km/h').join('   ·   '):'No speed samples recorded',88,histY+83);
