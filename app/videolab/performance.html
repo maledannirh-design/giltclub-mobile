@@ -26,7 +26,7 @@
   <div class="status" id="visibleCalibrationStep">Tandai 6 titik sudut dan garis servis lapangan pada video.</div>
   <div style="height:5px;background:#171d18;border-radius:9px;overflow:hidden"><div id="visibleCalibrationProgress" style="height:100%;width:0;background:#39c878"></div></div>
 </div>
-<div class="toolbar"><button id="zoomOut" type="button">− Zoom</button><button id="zoomIn" type="button">＋ Zoom</button><button id="zoomReset" type="button">Reset Zoom</button><button id="reviewFullscreen" type="button">Fullscreen</button><button class="primary" id="downloadAnalysis" type="button">↓ Download Analysis</button><button id="playPause">▶ Play</button><span class="pill" id="timeReadout">00:00.000</span></div>
+<div class="toolbar"><button id="zoomOut" type="button">− Zoom</button><button id="zoomIn" type="button">＋ Zoom</button><button id="zoomReset" type="button">Reset Zoom</button><button id="reviewFullscreen" type="button">Fullscreen</button><button class="primary" id="downloadAnalysis" type="button">↓ Download Analysis</button><button class="primary" id="downloadAnalysisVideo" type="button">↓ Download Analysis Video (WebM)</button><button id="playPause">▶ Play</button><span class="pill" id="timeReadout">00:00.000</span></div>
 <div class="toolbar"><label style="width:100%;font-size:12px;color:var(--muted)">Video timeline<input id="videoSeek" type="range" min="0" max="1000" value="0" step="1" style="width:100%"></label></div>
 <div class="status hidden" id="reviewStatus" aria-live="polite"></div>
 <div class="hidden"><button id="record"></button><button id="stepBack"></button><button id="stepForward"></button><button id="exportVideo"></button><button id="calibrateMode"></button><button id="saveCalibration"></button><button id="resetCalibration"></button><span id="calibrationStatus"></span><b id="calibrationStep"></b><small id="calibrationInstructions"></small><div id="calibrationProgress"></div><input id="courtWidth" value="10.97"><input id="referenceFps" value="60"><span id="pointCount"></span><span id="measuredSpeed"></span><span id="speedConfidence"></span><span id="trackingMetric"></span><span id="trackingNote"></span><span id="speedMetric"></span><span id="speedNote"></span></div>
@@ -124,6 +124,60 @@ async function downloadAnalysisReport(){
  finally{btn.disabled=false;}
 }
 $('downloadAnalysis').addEventListener('click',downloadAnalysisReport);
+async function downloadAnalysisVideo(){
+ if(!activeRecording||!reviewVideo.videoWidth){say(reviewStatus,'Video belum siap.');return;}
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){say(reviewStatus,'Browser ini belum mendukung export video. Gunakan Chrome versi terbaru.');return;}
+ const btn=$('downloadAnalysisVideo');btn.disabled=true;
+ const wasPaused=reviewVideo.paused,oldTime=reviewVideo.currentTime;
+ say(reviewStatus,'Menyiapkan video hasil AI. Jangan pindah halaman selama proses export...');
+ const w=reviewVideo.videoWidth,h=reviewVideo.videoHeight,c=document.createElement('canvas');c.width=w;c.height=h;
+ const g=c.getContext('2d');const fps=Math.max(24,Math.min(60,Number($('referenceFps').value)||30));
+ const output=c.captureStream(fps),source=reviewVideo.captureStream?.()||reviewVideo.mozCaptureStream?.();
+ if(source)source.getAudioTracks().forEach(t=>output.addTrack(t));
+ const type=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+ let rec;
+ try{rec=new MediaRecorder(output,type?{mimeType:type}:undefined);}catch(e){output.getTracks().forEach(t=>t.stop());btn.disabled=false;say(reviewStatus,'Chrome tidak dapat membuat file WebM: '+e.message);return;}
+ let parts=[],rafId=0,stopped=false;
+ const mapSvg=new XMLSerializer().serializeToString($('landingMap'));
+ const mapUrl=URL.createObjectURL(new Blob([mapSvg],{type:'image/svg+xml;charset=utf-8'}));
+ const mapImage=new Image();
+ try{await new Promise((resolve,reject)=>{mapImage.onload=resolve;mapImage.onerror=reject;mapImage.src=mapUrl;});}
+ catch(e){URL.revokeObjectURL(mapUrl);output.getTracks().forEach(t=>t.stop());btn.disabled=false;say(reviewStatus,'Minimap gagal disiapkan untuk export.');return;}
+ const paint=()=>{
+  if(stopped||rec.state!=='recording')return;
+  if(reviewVideo.readyState>=2){
+   g.drawImage(reviewVideo,0,0,w,h);
+   if(overlay.width&&overlay.height)g.drawImage(overlay,0,0,overlay.width,overlay.height,0,0,w,h);
+   const mapH=Math.round(h*.29),mapW=Math.round(mapH*110/240),pad=Math.max(12,Math.round(w*.012)),mx=w-mapW-pad,my=pad;
+   g.save();g.fillStyle='rgba(8,14,10,.62)';g.fillRect(mx-4,my-4,mapW+8,mapH+8);g.drawImage(mapImage,mx,my,mapW,mapH);g.restore();
+   if(latestSpeed){
+    const font=Math.max(16,Math.round(w*.022));g.save();g.font='800 '+font+'px system-ui';const label='BALL SPEED  '+latestSpeed.kmh.toFixed(0)+' km/h',tw=g.measureText(label).width;
+    g.fillStyle='rgba(8,12,10,.68)';g.fillRect(Math.max(pad,w-tw-pad*2-mapW-16),pad,tw+pad*2,font*1.7);
+    g.fillStyle='#ffd34e';g.textBaseline='middle';g.fillText(label,Math.max(pad,w-tw-pad*2-mapW-16)+pad,pad+font*.85);g.restore();
+   }
+  }
+  rafId=requestAnimationFrame(paint);
+ };
+ const finish=()=>{
+  if(stopped)return;stopped=true;cancelAnimationFrame(rafId);
+  if(rec.state==='recording')rec.stop();
+ };
+ rec.ondataavailable=e=>{if(e.data?.size)parts.push(e.data);};
+ rec.onerror=e=>{say(reviewStatus,'Export video mengalami kendala: '+(e.error?.message||'unknown'));finish();};
+ rec.onstop=async()=>{
+  const blob=new Blob(parts,{type:rec.mimeType||'video/webm'}),base=activeRecording.name.replace(/\.[^.]+$/,'').replace(/[^a-z0-9-_]+/gi,'-'),name='GMTC-AI-Analysis-'+base+'.webm';
+  try{await dbRequest('readwrite','put',{id:makeId(),name,blob,type:blob.type,size:blob.size,createdAt:new Date().toISOString(),kind:'analyzed'});await renderRecordings();downloadBlob(blob,name);say(reviewStatus,'Video AI berhasil diunduh sebagai WebM, termasuk lintasan, speed, dan minimap.');}
+  catch(e){downloadBlob(blob,name);say(reviewStatus,'Video WebM berhasil diunduh. Penyimpanan library lokal gagal: '+e.message);}
+  URL.revokeObjectURL(mapUrl);output.getTracks().forEach(t=>t.stop());btn.disabled=false;
+ };
+ try{
+  reviewVideo.pause();reviewVideo.currentTime=0;
+  await new Promise((resolve,reject)=>{const done=()=>resolve();reviewVideo.addEventListener('seeked',done,{once:true});setTimeout(()=>reject(new Error('Gagal mengatur video ke awal.')),5000);});
+  rec.start(500);paint();await reviewVideo.play();
+  reviewVideo.addEventListener('ended',finish,{once:true});
+ }catch(e){finish();say(reviewStatus,'Gagal memulai export video: '+e.message);}
+}
+$('downloadAnalysisVideo').addEventListener('click',downloadAnalysisVideo);
 async function showAutomaticLanding(result){if(!activeRecording)return;const duplicate=landings.some(p=>Math.abs(p.time-result.time)<.8);if(duplicate)return;landings.push({id:makeId(),type:'auto',x:result.x,y:result.y,time:result.time,confidence:result.confidence||'estimated'});renderLandingHistory();await saveLandings();say($('aiStatus'),'Ball landing point estimated and saved to court map.');}
 $('visibleCalibrate').addEventListener('click',()=>{$('calibrateMode').click();$('visibleCalibrationStep').textContent='Tandai 6 titik pada video sesuai urutan petunjuk.';$('visibleCalibrationProgress').style.width='0%';});
 $('visibleSaveCalibration').addEventListener('click',()=>$('saveCalibration').click());
