@@ -305,6 +305,12 @@ let html = `
 
 export async function renderSkillByUserId(userId){
 
+  if(window.currentViewedUserId && window.currentViewedUserId !== userId){
+    window.playingLevelEditMode = false;
+    window.tempPlayingLevel = "";
+    window.skillEditMode = false;
+  }
+
   const content = document.getElementById("skillContent");
   if(!content) return;
 
@@ -592,8 +598,15 @@ window.savePlayingLevelEdit = async function(event){
   if(event){event.preventDefault();event.stopPropagation();}
   if(window.playingLevelSaving) return;
 
-  const viewer = window.userCache?.[auth.currentUser?.uid];
-  if(!canEditPlayingLevel(viewer)){
+  const viewerUid = auth.currentUser?.uid;
+  if(!viewerUid){
+    alert("Sesi login tidak ditemukan.");
+    return;
+  }
+  const viewerSnap = await getDoc(doc(db,"users",viewerUid));
+  const viewerData = viewerSnap.exists() ? viewerSnap.data() : {};
+  window.userCache[viewerUid] = viewerData;
+  if(!canEditPlayingLevel(viewerData)){
     alert("Akses ditolak. Hanya Admin dan SUPERCOACH.");
     return;
   }
