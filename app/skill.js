@@ -7,6 +7,24 @@ window.skillEditMode = false;
 window.tempSkillData = {};
 window.currentViewedUserId = null;
 window.currentSkillData = {};
+window.playingLevelEditMode = false;
+window.tempPlayingLevel = "";
+window.playingLevelSaving = false;
+
+const PLAYING_LEVEL_OPTIONS = [
+  "New Player (NTRP 1.0)",
+  "Beginner – Basic Strokes (NTRP 1.5)",
+  "Beginner – Limited Rally (NTRP 2.0)",
+  "Advanced Beginner (NTRP 2.5)",
+  "Lower Intermediate (NTRP 3.0)",
+  "Intermediate (NTRP 3.5)",
+  "Advanced Intermediate (NTRP 4.0)",
+  "Advanced (NTRP 4.5)",
+  "Expert / Tournament Player (NTRP 5.0)",
+  "Elite Amateur (NTRP 5.5)",
+  "National Level Player (NTRP 6.0)",
+  "Touring Professional (NTRP 7.0)"
+];
 
 
 /* ======================================================
@@ -306,6 +324,13 @@ export async function renderSkillByUserId(userId){
       userCache[userId] = userData;
     }
 
+    // Load current viewer profile for role-based controls; reuse existing cache.
+    const viewerUid = auth.currentUser?.uid;
+    if(viewerUid && !userCache[viewerUid]){
+      const viewerSnap = await getDoc(doc(db,"users",viewerUid));
+      userCache[viewerUid] = viewerSnap.exists() ? viewerSnap.data() : {};
+    }
+
     // 🔥 SKILL CACHE
     if(skillCache[userId]){
       skills = skillCache[userId];
@@ -329,6 +354,11 @@ if(editBtn){
   editBtn.type = "button";
   editBtn.addEventListener("click", window.enableSkillEdit);
 }
+const editLevelBtn = document.getElementById("editPlayingLevelBtn");
+if(editLevelBtn){
+  editLevelBtn.type = "button";
+  editLevelBtn.addEventListener("click", window.enablePlayingLevelEdit);
+}
   }catch(err){
     console.error(err);
     content.innerHTML = "Error load";
@@ -336,10 +366,13 @@ if(editBtn){
 }
 
 function canEditSkill(userData){
-
-  const role = (userData?.role || "").trim();
-
+  const role = (userData?.role || "").trim().toUpperCase();
   return ["COACH","ADMIN","SUPERCOACH"].includes(role);
+}
+
+function canEditPlayingLevel(userData){
+  const role = (userData?.role || "").trim().toUpperCase();
+  return ["ADMIN","SUPERCOACH"].includes(role);
 }
 
 
@@ -372,6 +405,7 @@ function buildSkillHTML(user, skills, userId){
   const currentUser = window.userCache?.[auth.currentUser?.uid];
 
 const editable = canEditSkill(currentUser);
+  const canEditLevel = canEditPlayingLevel(currentUser);
 
   const displayedSkills = window.skillEditMode ? (window.tempSkillData || skills || {}) : (skills || {});
   const totalStars = Object.values(displayedSkills).reduce((sum, value) => sum + Number(value || 0), 0);
@@ -394,7 +428,8 @@ const editable = canEditSkill(currentUser);
                   <button onclick="cancelSkillEdit()">✖ Cancel</button>
                 `
                 : `
-                  <button id="editSkillBtn">✏ Edit</button>
+                  <button id="editSkillBtn">✏ Edit Stars</button>
+                  ${canEditLevel ? '<button id="editPlayingLevelBtn">✏ Edit Playing Level</button>' : ''}
                 `
               }
             </div>
@@ -409,6 +444,18 @@ const editable = canEditSkill(currentUser);
         <div class="skill-level">${user.playingLevel || "Newbie"}</div>
         <div class="skill-total">⭐ ${totalStars}</div>
       </div>
+      ${canEditLevel && window.playingLevelEditMode ? `
+        <div class="skill-playing-level-editor">
+          <label for="skillPlayingLevelSelect">Playing Level Member</label>
+          <select id="skillPlayingLevelSelect">
+            ${PLAYING_LEVEL_OPTIONS.map(level => `<option value="${level}" ${level === (window.tempPlayingLevel || user.playingLevel) ? "selected" : ""}>${level}</option>`).join("")}
+          </select>
+          <div class="skill-playing-level-actions">
+            <button type="button" onclick="savePlayingLevelEdit()">💾 Save Level</button>
+            <button type="button" onclick="cancelPlayingLevelEdit()">✖ Cancel</button>
+          </div>
+        </div>
+      ` : ""}
   `;
 
   Object.entries(skillCategories).forEach(([category,list])=>{
@@ -518,4 +565,65 @@ window.saveSkillEdit = async function(event){
     window.skillSaving = false;
   }
 
+};
+
+
+window.enablePlayingLevelEdit = function(event){
+  if(event){event.preventDefault();event.stopPropagation();}
+  const viewer = window.userCache?.[auth.currentUser?.uid];
+  if(!canEditPlayingLevel(viewer)){
+    alert("Hanya Admin dan SUPERCOACH yang dapat mengubah Playing Level.");
+    return;
+  }
+  const target = window.userCache?.[window.currentViewedUserId] || {};
+  window.tempPlayingLevel = target.playingLevel || PLAYING_LEVEL_OPTIONS[0];
+  window.playingLevelEditMode = true;
+  renderSkillByUserId(window.currentViewedUserId);
+};
+
+window.cancelPlayingLevelEdit = function(event){
+  if(event){event.preventDefault();event.stopPropagation();}
+  window.playingLevelEditMode = false;
+  window.tempPlayingLevel = "";
+  renderSkillByUserId(window.currentViewedUserId);
+};
+
+window.savePlayingLevelEdit = async function(event){
+  if(event){event.preventDefault();event.stopPropagation();}
+  if(window.playingLevelSaving) return;
+
+  const viewer = window.userCache?.[auth.currentUser?.uid];
+  if(!canEditPlayingLevel(viewer)){
+    alert("Akses ditolak. Hanya Admin dan SUPERCOACH.");
+    return;
+  }
+
+  const uid = window.currentViewedUserId;
+  const select = document.getElementById("skillPlayingLevelSelect");
+  const playingLevel = select?.value;
+
+  if(!uid || !PLAYING_LEVEL_OPTIONS.includes(playingLevel)){
+    alert("Playing Level tidak valid.");
+    return;
+  }
+
+  window.playingLevelSaving = true;
+  try{
+    await updateDoc(doc(db,"users",uid), { playingLevel });
+
+    window.userCache[uid] = {
+      ...(window.userCache[uid] || {}),
+      playingLevel
+    };
+
+    window.playingLevelEditMode = false;
+    window.tempPlayingLevel = "";
+    await renderSkillByUserId(uid);
+    alert("Playing Level berhasil diperbarui.");
+  }catch(err){
+    console.error("SAVE PLAYING LEVEL ERROR:",err);
+    alert("Gagal memperbarui Playing Level.");
+  }finally{
+    window.playingLevelSaving = false;
+  }
 };
