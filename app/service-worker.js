@@ -1,15 +1,36 @@
-const CACHE = "giltclub-v3";
-const APP_SHELL = ["/app/", "/app/index.html"];
+const CACHE = "giltclub-v4";
+const APP_SHELL_URL = "/app/";
+
+// Keep only one canonical HTML entry in Cache Storage.
+// /app/ and /app/index.html serve the same app shell, so caching both wastes space.
 
 self.addEventListener("install", event => {
   self.skipWaiting();
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(APP_SHELL)));
+  event.waitUntil((async () => {
+    try {
+      const response = await fetch(APP_SHELL_URL, { cache: "no-store" });
+      if (!response.ok) throw new Error("App shell fetch failed: " + response.status);
+      const cache = await caches.open(CACHE);
+      try {
+        await cache.put(APP_SHELL_URL, response);
+      } catch (error) {
+        // Storage pressure must not prevent the new worker from installing.
+        console.warn("GMTC app-shell cache skipped:", error);
+      }
+    } catch (error) {
+      console.warn("GMTC app-shell pre-cache skipped:", error);
+    }
+  })());
 });
 
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith("giltclub-") && key !== CACHE).map(key => caches.delete(key)));
+    await Promise.all(
+      keys
+        .filter(key => key.startsWith("giltclub-") && key !== CACHE)
+        .map(key => caches.delete(key))
+    );
     await self.clients.claim();
   })());
 });
@@ -54,22 +75,32 @@ self.addEventListener("notificationclick", event => {
 self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET") return;
+
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
   const isAppShell = url.pathname === "/app/" || url.pathname === "/app/index.html";
-  if (isAppShell) {
-    event.respondWith((async () => {
-      try {
-        const fresh = await fetch(request, { cache: "no-store" });
-        const cache = await caches.open(CACHE);
-        cache.put(request, fresh.clone());
-        return fresh;
-      } catch (error) {
-        return (await caches.match(request)) || Response.error();
-      }
-    })());
-  } else {
+  if (!isAppShell) {
     event.respondWith(fetch(request, { cache: "no-store" }));
+    return;
   }
+
+  event.respondWith((async () => {
+    try {
+      const fresh = await fetch(request, { cache: "no-store" });
+      if (fresh.ok) {
+        try {
+          const cache = await caches.open(CACHE);
+          // Store only one canonical copy regardless of which shell URL was requested.
+          await cache.put(APP_SHELL_URL, fresh.clone());
+        } catch (error) {
+          // Do not let a cache quota failure break normal online navigation.
+          console.warn("GMTC app-shell cache update skipped:", error);
+        }
+      }
+      return fresh;
+    } catch (error) {
+      return (await caches.match(APP_SHELL_URL)) || Response.error();
+    }
+  })());
 });
