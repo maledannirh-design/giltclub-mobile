@@ -80,6 +80,8 @@ function shiftDate(date, days){
 }
 
 function changeWeek(days){
+  // Historical dates are checked from the monthly Calendar menu only.
+  if(days < 0) return;
   const selectedOffset = selectedDate && weekStart
     ? Math.max(0, Math.min(6, Math.round((parseDate(selectedDate) - weekStart) / 86400000)))
     : 0;
@@ -140,7 +142,7 @@ function renderDateCarousel(){
   return `
     <section class="gws-week-section">
       <div class="gws-week-heading">
-        <button type="button" class="gws-week-arrow" data-week-shift="-7" aria-label="${t("previous")}">‹</button>
+        <button type="button" class="gws-week-arrow" data-week-shift="-7" aria-label="${t("previous")}" disabled aria-hidden="true">‹</button>
         <div class="gws-week-label">${days[0].toLocaleDateString(locale,{day:"numeric",month:"short"})} – ${days[6].toLocaleDateString(locale,{day:"numeric",month:"short",year:"numeric"})}</div>
         <button type="button" class="gws-week-arrow" data-week-shift="7" aria-label="${t("next")}">›</button>
       </div>
@@ -274,7 +276,8 @@ function renderPage(){
     const delta = (event.changedTouches[0]?.clientX ?? touchStartX) - touchStartX;
     touchStartX = null;
     if(Math.abs(delta) < 45) return;
-    changeWeek(delta < 0 ? 7 : -7);
+    if(delta < 0) changeWeek(7); // swipe left to see upcoming week
+    // Swipe right to past weeks is intentionally disabled; use Calendar menu.
   }, {passive:true});
 
   content.querySelectorAll("[data-book-schedule]").forEach(button => {
@@ -289,8 +292,8 @@ function renderPage(){
       }
       button.disabled = true;
       try {
-        const bookingModule = await import("./booking.js");
-        await bookingModule.openWeeklyScheduleDate(schedule.date);
+        const navigationModule = await import("./navigation.js");
+        await navigationModule.navigateToBookingDate(schedule.date);
       } catch(error) {
         console.error("Open class reservation details failed:", error);
       } finally {
