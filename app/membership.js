@@ -9,6 +9,9 @@ const MEMBERSHIP = {
     regular: "Regular",
     yearly: "per tahun",
     vvipBenefits: ["Status keanggotaan VVIP", "Benefit dan fasilitas VVIP", "Kartu digital VVIP GMTC"],
+    paylater: "Limit PayLater",
+    paylaterNote: "Limit terpisah dari saldo G-Wallet. Aktif setelah kartu fisik diterima dan diaktivasi melalui QR kartu. Tagihan dibayar setiap akhir bulan.",
+    paylaterTerms: "Tidak dapat diuangkan dan tidak dapat digunakan untuk membayar membership.",
     regularBenefits: ["Status keanggotaan Regular", "Akses fasilitas member", "Kartu digital Regular GMTC"],
     pay: "BAYAR DENGAN G-WALLET",
     guest: "Silakan masuk atau daftar untuk membeli membership.",
@@ -48,12 +51,14 @@ const PLANS = [
   {
     id: "VVIP",
     price: 75000,
+    paylaterLimit: 350000,
     front: "./image/card/vvip_card.webp",
     back: "./image/card/vvip_card_back.png"
   },
   {
     id: "MEMBER",
     price: 50000,
+    paylaterLimit: 200000,
     front: "./image/card/member_card.webp",
     back: "./image/card/member_card_back.png"
   }
@@ -102,15 +107,18 @@ function planMarkup(plan, t, lang, balance){
       </div>
       <div class="membership-flip-card" data-membership-flip tabindex="0" role="button" aria-label="${t.flip}">
         <div class="membership-flip-inner">
-          <div class="membership-card-face membership-card-front">
+          <div class="gmtc-membership-face gmtc-membership-front">
             <img src="${plan.front}" alt="${title} membership card front" loading="lazy">
           </div>
-          <div class="membership-card-face membership-card-back">
+          <div class="gmtc-membership-face gmtc-membership-back">
             <img src="${plan.back}" alt="${title} membership card back" loading="lazy">
           </div>
         </div>
       </div>
       <p class="membership-flip-hint">${t.flip}</p>
+      <div class="membership-paylater-limit"><span>${t.paylater}</span><strong>${rupiah(plan.paylaterLimit)}</strong></div>
+      <p class="membership-paylater-note">${t.paylaterNote}</p>
+      <p class="membership-paylater-terms">${t.paylaterTerms}</p>
       <div class="membership-price-row">
         <strong>${rupiah(plan.price)}</strong>
         <span>/ ${t.yearly}</span>
