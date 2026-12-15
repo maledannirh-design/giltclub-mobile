@@ -12,6 +12,36 @@ let weekStart = null;
 let weeklySchedules = [];
 let renderToken = 0;
 
+const COPY = {
+  id: {
+    title: "Jadwal Tenis", subtitle: "Pilih tanggal untuk melihat sesi yang tersedia.",
+    today: "Hari ini", previous: "Minggu sebelumnya", next: "Minggu berikutnya",
+    sessions: "sesi", participants: "Partisipan", rate: "Rate / Jam",
+    noSessions: "${t("noSessions")}", loading: "${t("loading")}",
+    loadError: "${t("loadError")}",
+    open: "Open", closed: "Closed", finished: "Selesai", cancelled: "Dibatalkan",
+    cashbackMember: "Cashback Member", cashbackVVIP: "Cashback VVIP"
+  },
+  en: {
+    title: "Tennis Schedule", subtitle: "Select a date to view available sessions.",
+    today: "Today", previous: "Previous week", next: "Next week",
+    sessions: "sessions", participants: "Participants", rate: "Rate / Hour",
+    noSessions: "No tennis sessions scheduled for this date.", loading: "Loading schedule...",
+    loadError: "Schedule could not be loaded. Please try again.",
+    open: "Open", closed: "Closed", finished: "Finished", cancelled: "Cancelled",
+    cashbackMember: "Member Cashback", cashbackVVIP: "VVIP Cashback"
+  }
+};
+
+function getLanguage(){
+  try { return localStorage.getItem("gmtc-language") === "en" ? "en" : "id"; }
+  catch (_) { return "id"; }
+}
+
+function t(key){
+  return COPY[getLanguage()][key] || COPY.id[key] || key;
+}
+
 function getWitaDateString(date = new Date()){
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Makassar",
@@ -63,25 +93,27 @@ function escapeHtml(value){
 function getSessionStatus(schedule){
   const status = String(schedule.status || "open").toLowerCase();
   if(status === "cancelled" || status === "canceled"){
-    return {label:"Dibatalkan", className:"cancelled"};
+    return {label:t("cancelled"), className:"cancelled"};
   }
   if(status === "closed"){
-    return {label:"Closed", className:"closed"};
+    return {label:t("closed"), className:"closed"};
   }
 
   const endTime = schedule.endTime || "23:59";
   const endAt = Date.parse(`${schedule.date}T${endTime}:00+08:00`);
   if(Number.isFinite(endAt) && Date.now() > endAt){
-    return {label:"Selesai", className:"finished"};
+    return {label:t("finished"), className:"finished"};
   }
-  return {label:"Open", className:"open"};
+  return {label:t("open"), className:"open"};
 }
 
 function getSessionTitle(schedule){
-  const kind = String(schedule.sessionType || schedule.tier || "Sesi").trim();
-  const mode = String(schedule.mode || "").trim();
-  const title = [kind, mode].filter(Boolean).join(" ");
-  return escapeHtml(title);
+  const titleCase = value => String(value).trim().split(/([\\s-]+)/).map(part =>
+    /^[\\s-]+$/.test(part) ? part : part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()
+  ).join("");
+  const kind = titleCase(schedule.sessionType || schedule.tier || (getLanguage() === "en" ? "Session" : "Sesi"));
+  const mode = schedule.mode ? titleCase(schedule.mode) : "";
+  return escapeHtml([kind, mode].filter(Boolean).join(" "));
 }
 
 function renderDateCarousel(){
@@ -92,9 +124,9 @@ function renderDateCarousel(){
   return `
     <section class="gws-week-section">
       <div class="gws-week-heading">
-        <button type="button" class="gws-week-arrow" data-week-shift="-7" aria-label="Minggu sebelumnya">‹</button>
+        <button type="button" class="gws-week-arrow" data-week-shift="-7" aria-label="${t("previous")}">‹</button>
         <div class="gws-week-label">${days[0].toLocaleDateString("id-ID",{day:"numeric",month:"short"})} – ${days[6].toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})}</div>
-        <button type="button" class="gws-week-arrow" data-week-shift="7" aria-label="Minggu berikutnya">›</button>
+        <button type="button" class="gws-week-arrow" data-week-shift="7" aria-label="${t("next")}">›</button>
       </div>
       <div class="gws-date-carousel" aria-label="Pilih tanggal, geser untuk pindah minggu">
         ${days.map(day => {
@@ -105,7 +137,7 @@ function renderDateCarousel(){
             <button type="button" class="gws-date-item ${value === selected ? "selected" : ""} ${isToday ? "today" : ""}" data-select-date="${value}" aria-pressed="${value === selected}">
               <span class="gws-date-day">${escapeHtml(weekday)}</span>
               <strong>${day.getDate()}</strong>
-              ${isToday ? '<small>Hari ini</small>' : '<small>&nbsp;</small>'}
+              ${isToday ? '<small>${t("today")}</small>' : '<small>&nbsp;</small>'}
             </button>
           `;
         }).join("")}
@@ -122,8 +154,8 @@ function renderSessionCard(schedule){
   const memberCashback = Number(schedule.cashbackMember) || 0;
   const vvipCashback = Number(schedule.cashbackVVIP) || 0;
   const cashbackRows = [
-    memberCashback > 0 ? `<div class="gws-cashback-row"><span>Cashback Member</span><strong>${formatMoney(memberCashback)}</strong></div>` : "",
-    vvipCashback > 0 ? `<div class="gws-cashback-row"><span>Cashback VVIP</span><strong>${formatMoney(vvipCashback)}</strong></div>` : ""
+    memberCashback > 0 ? `<div class="gws-cashback-row"><span>${t("cashbackMember")}</span><strong>${formatMoney(memberCashback)}</strong></div>` : "",
+    vvipCashback > 0 ? `<div class="gws-cashback-row"><span>${t("cashbackVVIP")}</span><strong>${formatMoney(vvipCashback)}</strong></div>` : ""
   ].filter(Boolean).join("");
 
   return `
@@ -137,8 +169,8 @@ function renderSessionCard(schedule){
         ${escapeHtml(schedule.startTime || "--:--")} – ${escapeHtml(schedule.endTime || "--:--")}
       </div>
       <div class="gws-session-info">
-        <div><span>Partisipan</span><strong>${occupied} / ${maxPlayers}</strong></div>
-        <div><span>Rate / Jam</span><strong>${formatMoney(schedule.pricePerHour) || "—"}</strong></div>
+        <div><span>${t("participants")}</span><strong>${occupied} / ${maxPlayers}</strong></div>
+        <div><span>${t("rate")}</span><strong>${formatMoney(schedule.pricePerHour) || "—"}</strong></div>
       </div>
       ${cashbackRows ? `<div class="gws-cashback-list">${cashbackRows}</div>` : ""}
     </article>
@@ -161,7 +193,7 @@ function renderSelectedDay(){
   target.innerHTML = `
     <div class="gws-selected-heading">
       <h2>${escapeHtml(dayLabel)}</h2>
-      <span>${sessions.length} sesi</span>
+      <span>${sessions.length} ${t("sessions")}</span>
     </div>
     ${sessions.length
       ? sessions.map(renderSessionCard).join("")
@@ -178,8 +210,8 @@ function renderPage(){
     <section class="gws-page">
       <header class="gws-page-header">
         <div>
-          <h1>Jadwal Tenis</h1>
-          <p>Pilih tanggal untuk melihat sesi yang tersedia.</p>
+          <h1>${t("title")}</h1>
+          <p>${t("subtitle")}</p>
         </div>
       </header>
       ${renderDateCarousel()}
