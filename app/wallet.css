@@ -619,3 +619,17 @@ body.light .ledger-filter button:hover{
 }
 .wallet-paylater-limit span{opacity:.8;}
 .wallet-paylater-limit strong{font-size:14px;font-weight:800;}
+
+
+/* G-WALLET secondary action rows */
+.wallet-action-row-secondary{margin-top:10px;}
+.wallet-action-row-activation{margin-top:10px;}
+.wallet-action-row-secondary .wallet-action-card,.wallet-action-row-activation .wallet-action-card{min-height:38px;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.32);color:var(--color-text);box-shadow:0 4px 12px rgba(0,0,0,.06);}
+.wallet-action-row-activation .activate-paylater-card{width:100%;flex:1 1 100%;background:linear-gradient(135deg,rgba(226,166,185,.55),rgba(245,194,211,.7));border-color:rgba(255,255,255,.5);font-weight:700;}
+.paylater-camera-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.78);}
+.paylater-camera-dialog{width:min(100%,420px);padding:20px;border-radius:20px;background:var(--color-card,#fff);color:var(--color-text,#222);text-align:center;box-shadow:0 15px 45px rgba(0,0,0,.3);}
+.paylater-camera-dialog h3{margin:0 0 8px;}
+.paylater-camera-dialog p{font-size:13px;opacity:.75;margin:0 0 14px;}
+.paylater-camera-video{width:100%;max-height:55vh;min-height:220px;object-fit:cover;border-radius:14px;background:#111;}
+.paylater-camera-status{font-size:12px;margin:12px 0;}
+.paylater-camera-close{width:100%;padding:12px;border:0;border-radius:12px;background:var(--color-primary);color:#fff;font-weight:700;}
