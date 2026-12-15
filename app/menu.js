@@ -112,5 +112,8 @@ export function renderMainMenu(language = getMenuLanguage()){
     });
   }
 
+  const scheduleLabel = document.querySelector('[data-page="weeklySchedule"] span');
+  if(scheduleLabel) scheduleLabel.textContent = lang === "en" ? "SCHEDULE" : "JADWAL";
+
   window.setGmtcMenuLanguage = setMenuLanguage;
 }
