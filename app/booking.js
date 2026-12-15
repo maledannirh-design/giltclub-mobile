@@ -185,13 +185,18 @@ export async function renderBooking() {
   );
 }
 
-// Open the existing calendar-date session popup from the weekly schedule page.
-// This preserves the normal Join / waitlist / session-detail flow.
-export async function openWeeklyScheduleDate(dateStr){
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ""))) return;
+export function setWeeklySelectedDate(dateStr){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ""))) return false;
   const [year, month] = dateStr.split("-").map(Number);
   currentMonth = new Date(year, month - 1, 1);
   selectedSessionDate = dateStr;
+  return true;
+}
+
+// Open the existing calendar-date session popup from the weekly schedule page.
+// This preserves the normal Join / waitlist / session-detail flow.
+export async function openWeeklyScheduleDate(dateStr){
+  if(!setWeeklySelectedDate(dateStr)) return;
   const nav = await import("./navigation.js");
   await nav.navigate("booking");
 }
