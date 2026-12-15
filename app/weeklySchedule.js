@@ -153,7 +153,7 @@ function renderDateCarousel(){
   return `
     <section class="gws-week-section">
       <div class="gws-week-heading">
-        <button type="button" class="gws-week-arrow" data-week-shift="-7" aria-label="${t("previous")}" ${previousDisabled ? "disabled" : ""}>‹</button>
+        <button type="button" class="gws-week-arrow" data-week-shift="-7" aria-label="${t("previous")}" aria-disabled="${previousDisabled}">‹</button>
         <div class="gws-week-label">${weekLabelStart.toLocaleDateString(locale,{day:"numeric",month:"short"})} – ${days[6].toLocaleDateString(locale,{day:"numeric",month:"short",year:"numeric"})}</div>
         <button type="button" class="gws-week-arrow" data-week-shift="7" aria-label="${t("next")}">›</button>
       </div>
