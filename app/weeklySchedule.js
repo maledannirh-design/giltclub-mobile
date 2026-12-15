@@ -198,7 +198,7 @@ function renderSelectedDay(){
     </div>
     ${sessions.length
       ? sessions.map(renderSessionCard).join("")
-      : '<div class="gws-empty">Belum ada jadwal tenis pada tanggal ini.</div>'}
+      : '<div class="gws-empty">${t("noSessions")}</div>`}
   `;
 }
 
