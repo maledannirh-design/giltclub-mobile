@@ -1,0 +1,272 @@
+import { db } from "./firebase.js";
+import {
+  collection,
+  onSnapshot,
+  query,
+  where
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+let unsubscribeWeeklySchedules = null;
+let selectedDate = null;
+let weekStart = null;
+let weeklySchedules = [];
+let renderToken = 0;
+
+function getWitaDateString(date = new Date()){
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Makassar",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(date);
+  const value = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return `${value.year}-${value.month}-${value.day}`;
+}
+
+function parseDate(value){
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day, 12, 0, 0);
+}
+
+function dateString(date){
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function getMonday(date){
+  const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+  const offset = (monday.getDay() + 6) % 7;
+  monday.setDate(monday.getDate() - offset);
+  return monday;
+}
+
+function shiftDate(date, days){
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
+function formatMoney(value){
+  const amount = Number(value);
+  if(!Number.isFinite(amount) || amount <= 0) return "";
+  return "Rp " + amount.toLocaleString("id-ID");
+}
+
+function escapeHtml(value){
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;',"’":"&#39;","'":"&#39;"
+  })[char]);
+}
+
+function getSessionStatus(schedule){
+  const status = String(schedule.status || "open").toLowerCase();
+  if(status === "cancelled" || status === "canceled"){
+    return {label:"Dibatalkan", className:"cancelled"};
+  }
+  if(status === "closed"){
+    return {label:"Closed", className:"closed"};
+  }
+
+  const endTime = schedule.endTime || "23:59";
+  const endAt = Date.parse(`${schedule.date}T${endTime}:00+08:00`);
+  if(Number.isFinite(endAt) && Date.now() > endAt){
+    return {label:"Selesai", className:"finished"};
+  }
+  return {label:"Open", className:"open"};
+}
+
+function getSessionTitle(schedule){
+  const kind = String(schedule.sessionType || schedule.tier || "Sesi").trim();
+  const mode = String(schedule.mode || "").trim();
+  const title = [kind, mode].filter(Boolean).join(" ");
+  return escapeHtml(title);
+}
+
+function renderDateCarousel(){
+  const today = getWitaDateString();
+  const days = Array.from({length:7}, (_, index) => shiftDate(weekStart, index));
+  const selected = selectedDate || today;
+
+  return `
+    <section class="gws-week-section">
+      <div class="gws-week-heading">
+        <button type="button" class="gws-week-arrow" data-week-shift="-7" aria-label="Minggu sebelumnya">‹</button>
+        <div class="gws-week-label">${days[0].toLocaleDateString("id-ID",{day:"numeric",month:"short"})} – ${days[6].toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})}</div>
+        <button type="button" class="gws-week-arrow" data-week-shift="7" aria-label="Minggu berikutnya">›</button>
+      </div>
+      <div class="gws-date-carousel" aria-label="Pilih tanggal, geser untuk pindah minggu">
+        ${days.map(day => {
+          const value = dateString(day);
+          const weekday = new Intl.DateTimeFormat("id-ID",{weekday:"short"}).format(day);
+          const isToday = value === today;
+          return `
+            <button type="button" class="gws-date-item ${value === selected ? "selected" : ""} ${isToday ? "today" : ""}" data-select-date="${value}" aria-pressed="${value === selected}">
+              <span class="gws-date-day">${escapeHtml(weekday)}</span>
+              <strong>${day.getDate()}</strong>
+              ${isToday ? '<small>Hari ini</small>' : '<small>&nbsp;</small>'}
+            </button>
+          `;
+        }).join("")}
+      </div>
+    </section>
+  `;
+}
+
+function renderSessionCard(schedule){
+  const status = getSessionStatus(schedule);
+  const maxPlayers = Math.max(0, Number(schedule.maxPlayers) || 0);
+  const availableSlots = Math.max(0, Number(schedule.slots ?? maxPlayers) || 0);
+  const occupied = Math.min(maxPlayers, Math.max(0, maxPlayers - availableSlots));
+  const memberCashback = Number(schedule.cashbackMember) || 0;
+  const vvipCashback = Number(schedule.cashbackVVIP) || 0;
+  const cashbackRows = [
+    memberCashback > 0 ? `<div class="gws-cashback-row"><span>Cashback Member</span><strong>${formatMoney(memberCashback)}</strong></div>` : "",
+    vvipCashback > 0 ? `<div class="gws-cashback-row"><span>Cashback VVIP</span><strong>${formatMoney(vvipCashback)}</strong></div>` : ""
+  ].filter(Boolean).join("");
+
+  return `
+    <article class="gws-session-card">
+      <div class="gws-session-top">
+        <h3>${getSessionTitle(schedule)}</h3>
+        <span class="gws-status ${status.className}">${status.label}</span>
+      </div>
+      <div class="gws-session-time">
+        <i class="fa-regular fa-clock" aria-hidden="true"></i>
+        ${escapeHtml(schedule.startTime || "--:--")} – ${escapeHtml(schedule.endTime || "--:--")}
+      </div>
+      <div class="gws-session-info">
+        <div><span>Partisipan</span><strong>${occupied} / ${maxPlayers}</strong></div>
+        <div><span>Rate / Jam</span><strong>${formatMoney(schedule.pricePerHour) || "—"}</strong></div>
+      </div>
+      ${cashbackRows ? `<div class="gws-cashback-list">${cashbackRows}</div>` : ""}
+    </article>
+  `;
+}
+
+function renderSelectedDay(){
+  const target = document.getElementById("gws-session-list");
+  if(!target) return;
+  const date = selectedDate;
+  const sessions = weeklySchedules
+    .filter(schedule => schedule.date === date && (schedule.sportType || "tennis") === "tennis")
+    .sort((a,b) => String(a.startTime || "").localeCompare(String(b.startTime || "")));
+
+  const day = parseDate(date);
+  const dayLabel = day.toLocaleDateString("id-ID", {
+    weekday:"long", day:"numeric", month:"long"
+  });
+
+  target.innerHTML = `
+    <div class="gws-selected-heading">
+      <h2>${escapeHtml(dayLabel)}</h2>
+      <span>${sessions.length} sesi</span>
+    </div>
+    ${sessions.length
+      ? sessions.map(renderSessionCard).join("")
+      : '<div class="gws-empty">Belum ada jadwal tenis pada tanggal ini.</div>'}
+  `;
+}
+
+function renderPage(){
+  const content = document.getElementById("content");
+  if(!content) return;
+  const token = ++renderToken;
+
+  content.innerHTML = `
+    <section class="gws-page">
+      <header class="gws-page-header">
+        <div>
+          <h1>Jadwal Tenis</h1>
+          <p>Pilih tanggal untuk melihat sesi yang tersedia.</p>
+        </div>
+      </header>
+      ${renderDateCarousel()}
+      <div id="gws-session-list" class="gws-session-list">
+        <div class="gws-loading">Memuat jadwal...</div>
+      </div>
+    </section>
+  `;
+
+  content.querySelectorAll("[data-select-date]").forEach(button => {
+    button.addEventListener("click", () => {
+      selectedDate = button.dataset.selectDate;
+      content.querySelectorAll("[data-select-date]").forEach(item => {
+        const active = item.dataset.selectDate === selectedDate;
+        item.classList.toggle("selected", active);
+        item.setAttribute("aria-pressed", String(active));
+      });
+      renderSelectedDay();
+    });
+  });
+
+  content.querySelectorAll("[data-week-shift]").forEach(button => {
+    button.addEventListener("click", () => {
+      const shift = Number(button.dataset.weekShift);
+      weekStart = shiftDate(weekStart, shift);
+      selectedDate = dateString(weekStart);
+      subscribeToWeek();
+    });
+  });
+
+  const carousel = content.querySelector(".gws-date-carousel");
+  let touchStartX = null;
+  carousel?.addEventListener("touchstart", event => {
+    touchStartX = event.changedTouches[0]?.clientX ?? null;
+  }, {passive:true});
+  carousel?.addEventListener("touchend", event => {
+    if(touchStartX === null) return;
+    const delta = (event.changedTouches[0]?.clientX ?? touchStartX) - touchStartX;
+    touchStartX = null;
+    if(Math.abs(delta) < 45) return;
+    weekStart = shiftDate(weekStart, delta < 0 ? 7 : -7);
+    selectedDate = dateString(weekStart);
+    subscribeToWeek();
+  }, {passive:true});
+
+  renderSelectedDay();
+  if(token !== renderToken) return;
+}
+
+function subscribeToWeek(){
+  if(unsubscribeWeeklySchedules){
+    unsubscribeWeeklySchedules();
+    unsubscribeWeeklySchedules = null;
+  }
+  const startDate = dateString(weekStart);
+  const endDate = dateString(shiftDate(weekStart, 6));
+  const list = document.getElementById("gws-session-list");
+  if(list) list.innerHTML = '<div class="gws-loading">Memuat jadwal...</div>';
+
+  const weekQuery = query(
+    collection(db, "schedules"),
+    where("date", ">=", startDate),
+    where("date", "<=", endDate)
+  );
+
+  unsubscribeWeeklySchedules = onSnapshot(weekQuery, snapshot => {
+    weeklySchedules = snapshot.docs.map(item => ({id:item.id, ...item.data()}));
+    renderPage();
+  }, error => {
+    console.error("Weekly schedule listener failed:", error);
+    const target = document.getElementById("gws-session-list");
+    if(target) target.innerHTML = '<div class="gws-empty gws-error">Jadwal belum dapat dimuat. Silakan coba kembali.</div>';
+  });
+}
+
+export function renderWeeklySchedule(){
+  const today = getWitaDateString();
+  selectedDate = today;
+  weekStart = getMonday(parseDate(today));
+  renderPage();
+  subscribeToWeek();
+}
+
+export function cleanupWeeklySchedule(){
+  if(unsubscribeWeeklySchedules){
+    unsubscribeWeeklySchedules();
+    unsubscribeWeeklySchedules = null;
+  }
+  weeklySchedules = [];
+}
