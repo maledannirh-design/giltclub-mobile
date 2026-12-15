@@ -308,6 +308,19 @@ case "skill":
   }
 }
 
+// Navigate to the monthly Calendar page and open the exact date selected in Weekly Schedule.
+export async function navigateToBookingDate(dateStr){
+  const bookingModule = await import("./booking.js");
+  if(!bookingModule.setWeeklySelectedDate(dateStr)) return;
+
+  if(currentPage === "booking"){
+    await bookingModule.renderBooking();
+    updateActiveNav("booking");
+    return;
+  }
+  await navigate("booking");
+}
+
 /* ============================
    ACTIVE NAV HIGHLIGHT
 ============================ */
