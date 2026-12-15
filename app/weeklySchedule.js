@@ -349,3 +349,5 @@ export function cleanupWeeklySchedule(){
   weeklySchedules = [];
   isWeeklyLoading = false;
 }
+
+// Safe rebuild trigger: no runtime behavior change.
