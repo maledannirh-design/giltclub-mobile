@@ -52,5 +52,7 @@
 .gws-book-button:disabled{opacity:.55;cursor:not-allowed}
 
 
-/* Historical-week navigation is intentionally disabled in Weekly Schedule. */
-.gws-week-arrow:disabled{visibility:hidden;pointer-events:none;}
+/* Previous-week arrow is available when viewing future weeks, disabled at the current week. */
+.gws-week-arrow:disabled{opacity:.3;cursor:default;}
+
+.gws-date-empty{pointer-events:none;background:transparent;border-color:transparent;}
