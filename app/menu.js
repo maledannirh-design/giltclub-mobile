@@ -99,6 +99,19 @@ export function renderMainMenu(language = getMenuLanguage()){
     button.addEventListener("click", () => setMenuLanguage(button.dataset.language));
   });
 
+  const membershipCard = content.querySelector('[data-menu-card="membership"]');
+  if(membershipCard){
+    membershipCard.setAttribute("role", "button");
+    membershipCard.setAttribute("tabindex", "0");
+    membershipCard.addEventListener("click", () => window.navigate?.("membership"));
+    membershipCard.addEventListener("keydown", event => {
+      if(event.key === "Enter" || event.key === " "){
+        event.preventDefault();
+        window.navigate?.("membership");
+      }
+    });
+  }
+
   const scheduleCard = content.querySelector('[data-menu-card="schedule"]');
   if(scheduleCard){
     scheduleCard.setAttribute("role", "button");
