@@ -21,7 +21,7 @@ const COPY = {
     noSessions: "Belum ada jadwal tenis pada tanggal ini.", loading: "Memuat jadwal...",
     loadError: "Jadwal belum dapat dimuat. Silakan coba kembali.",
     open: "Open", closed: "Closed", finished: "Selesai", cancelled: "Dibatalkan",
-    cashbackMember: "Cashback Member", cashbackVVIP: "Cashback VVIP", book: "BOOK SESSION", signIn: "Masuk untuk Reservasi", full: "Slot Penuh"
+    cashbackMember: "Cashback Member", cashbackVVIP: "Cashback VVIP", book: "Reservasi Kelas", signIn: "Masuk untuk Reservasi", full: "Slot Penuh"
   },
   en: {
     title: "Tennis Schedule", subtitle: "Select a date to view available sessions.",
@@ -30,7 +30,7 @@ const COPY = {
     noSessions: "No tennis sessions scheduled for this date.", loading: "Loading schedule...",
     loadError: "Schedule could not be loaded. Please try again.",
     open: "Open", closed: "Closed", finished: "Finished", cancelled: "Cancelled",
-    cashbackMember: "Member Cashback", cashbackVVIP: "VVIP Cashback", book: "BOOK SESSION", signIn: "Sign in to reserve", full: "Fully Booked"
+    cashbackMember: "Member Cashback", cashbackVVIP: "VVIP Cashback", book: "Reserve Class", signIn: "Sign in to reserve", full: "Fully Booked"
   }
 };
 
@@ -281,6 +281,8 @@ function renderPage(){
     button.addEventListener("click", async () => {
       const scheduleId = button.dataset.bookSchedule;
       if(!scheduleId || button.disabled) return;
+      const schedule = weeklySchedules.find(item => item.id === scheduleId);
+      if(!schedule?.date) return;
       if(!auth.currentUser){
         await window.navigate?.("account");
         return;
@@ -288,7 +290,9 @@ function renderPage(){
       button.disabled = true;
       try {
         const bookingModule = await import("./booking.js");
-        await bookingModule.bookScheduleFromWeekly(scheduleId);
+        await bookingModule.openWeeklyScheduleDate(schedule.date);
+      } catch(error) {
+        console.error("Open class reservation details failed:", error);
       } finally {
         if(button.isConnected) button.disabled = false;
       }
