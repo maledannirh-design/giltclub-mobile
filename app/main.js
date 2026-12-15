@@ -535,10 +535,7 @@ onAuthStateChanged(auth, async (user)=>{
       unsubscribeAttendance = null;
     }
 
-    navigate("account");
-    // Re-render even when navigation is already on the account page.
-    const { renderAccountUI } = await import("./profile.js");
-    await renderAccountUI();
+    navigate("menu");
 
     if(label) label.innerText = "Not logged in";
     if(adminButton) adminButton.style.display = "none";
@@ -553,7 +550,7 @@ onAuthStateChanged(auth, async (user)=>{
 await syncVerifiedEmail();
   // ================= LOGIN FLOW =================
 
-  navigate("home");
+  navigate("menu");
 
   const statusRef = ref(rtdb, "status/" + user.uid);
 
