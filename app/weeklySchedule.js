@@ -95,9 +95,14 @@ function formatMoney(value){
 }
 
 function escapeHtml(value){
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;',"’":"&#39;","'":"&#39;"
-  })[char]);
+  const entities = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  };
+  return String(value ?? "").replace(/[&<>"']/g, char => entities[char]);
 }
 
 function getSessionStatus(schedule){
