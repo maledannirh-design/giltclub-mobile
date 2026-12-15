@@ -56,3 +56,18 @@
 .gws-week-arrow:disabled{opacity:.3;cursor:default;}
 
 .gws-date-empty{pointer-events:none;background:transparent;border-color:transparent;}
+
+
+/* Keep week navigation controls visible on every week. */
+.gws-week-heading .gws-week-arrow{
+  display:flex !important;
+  align-items:center;
+  justify-content:center;
+  visibility:visible !important;
+  flex:0 0 30px;
+  min-width:30px;
+}
+.gws-week-heading .gws-week-arrow[aria-disabled="true"]{
+  opacity:.35;
+  cursor:default;
+}
