@@ -40,6 +40,8 @@ function setMenuLanguage(language){
   const selected = language === "en" ? "en" : "id";
   try { localStorage.setItem("gmtc-language", selected); } catch (_) {}
   renderMainMenu(selected);
+  const scheduleLabel = document.querySelector('[data-page="weeklySchedule"] span');
+  if(scheduleLabel) scheduleLabel.textContent = selected === "en" ? "SCHEDULE" : "JADWAL";
 }
 
 export function renderMainMenu(language = getMenuLanguage()){
