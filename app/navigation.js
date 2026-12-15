@@ -318,7 +318,9 @@ export async function navigateToBookingDate(dateStr){
     updateActiveNav("booking");
     return;
   }
+
   await navigate("booking");
+  updateActiveNav("booking");
 }
 
 /* ============================
