@@ -133,6 +133,7 @@ if (!skipPin) {
     const userData = userSnap.exists() ? userSnap.data() : {};
 
     const balance = userData.walletBalance || 0;
+    const paylaterLimit = Number(userData.paylaterLimit || 0);
 
     // =============================
     // RENDER WALLET UI
@@ -154,6 +155,11 @@ if (!skipPin) {
 
           <div id="walletAmount" class="wallet-amount">
             Rp ******
+          </div>
+
+          <div class="wallet-paylater-limit">
+            <span>PayLater Limit</span>
+            <strong>Rp ${paylaterLimit.toLocaleString("id-ID")}</strong>
           </div>
 
           <div class="wallet-big-card" id="walletBigCard"></div>
