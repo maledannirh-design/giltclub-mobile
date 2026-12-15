@@ -105,6 +105,10 @@ export async function navigate(page){
       const bookingModule = await import("./booking.js");
       bookingModule.cleanupBookingListeners();
     }
+    if (previousPage === "weeklySchedule" && page !== "weeklySchedule") {
+      const weeklyScheduleModule = await import("./weeklySchedule.js");
+      weeklyScheduleModule.cleanupWeeklySchedule();
+    }
   } catch (cleanupError) {
     console.error("Booking listener cleanup failed:", cleanupError);
   }
@@ -141,6 +145,13 @@ export async function navigate(page){
       ====================== */
       case "menu":
         (await import("./menu.js")).renderMainMenu();
+        break;
+
+      /* ======================
+         JADWAL MINGGUAN (NEW)
+      ====================== */
+      case "weeklySchedule":
+        (await import("./weeklySchedule.js")).renderWeeklySchedule();
         break;
 
       /* ======================
@@ -208,7 +219,7 @@ case "skill":
   break;
         
       /* ======================
-         JADWAL (BOOKING)
+         CALENDAR LAMA (MONTHLY BOOKING)
       ====================== */
       case "booking":
         (await import("./booking.js")).renderBooking();

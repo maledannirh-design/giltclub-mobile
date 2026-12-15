@@ -1,0 +1,52 @@
+/* ============================
+   GMTC WEEKLY SCHEDULE
+============================ */
+.gws-page{max-width:900px;margin:0 auto;padding:14px 2px 28px;color:var(--color-text)}
+.gws-page-header h1{margin:0;font-size:21px;font-weight:800}
+.gws-page-header p{margin:5px 0 15px;color:var(--color-text-muted);font-size:12px}
+.gws-week-section{padding:12px;border:1px solid var(--color-border);border-radius:16px;background:var(--color-card)}
+.gws-week-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.gws-week-label{font-size:12px;font-weight:700;color:var(--color-text-muted)}
+.gws-week-arrow{width:30px;height:30px;border:1px solid var(--color-border);border-radius:9px;background:transparent;color:var(--color-text);font-size:21px;line-height:1;cursor:pointer}
+.gws-date-carousel{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;touch-action:pan-y;user-select:none}
+.gws-date-item{min-width:0;min-height:76px;padding:7px 2px;border:1px solid transparent;border-radius:11px;background:var(--color-bg,transparent);color:var(--color-text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer}
+.gws-date-item .gws-date-day{font-size:10px;color:var(--color-text-muted);text-transform:capitalize}
+.gws-date-item strong{font-size:18px;line-height:1.1}
+.gws-date-item small{min-height:11px;font-size:8px;color:var(--color-text-muted);white-space:nowrap}
+.gws-date-item.today{border-color:rgba(22,163,74,.35)}
+.gws-date-item.today small{color:#16a34a;font-weight:700}
+.gws-date-item.selected{background:rgba(22,163,74,.13);border-color:#269653}
+.gws-date-item.selected strong,.gws-date-item.selected .gws-date-day{color:var(--color-text)}
+.gws-session-list{margin-top:18px}
+.gws-selected-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.gws-selected-heading h2{margin:0;font-size:17px;font-weight:800;text-transform:capitalize}
+.gws-selected-heading span{font-size:11px;color:var(--color-text-muted)}
+.gws-session-card{margin-bottom:10px;padding:13px;border:1px solid var(--color-border);border-radius:14px;background:var(--color-card)}
+.gws-session-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.gws-session-top h3{margin:0;font-size:14px;line-height:1.35;font-weight:800}
+.gws-status{flex:0 0 auto;padding:4px 8px;border-radius:20px;font-size:10px;font-weight:750}
+.gws-status.open{background:rgba(22,163,74,.12);color:#16934b}
+.gws-status.closed,.gws-status.cancelled{background:rgba(148,163,184,.18);color:#64748b}
+.gws-status.finished{background:rgba(59,130,246,.12);color:#3b82f6}
+.gws-session-time{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:12px;color:var(--color-text-muted)}
+.gws-session-info{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--color-border)}
+.gws-session-info div{display:flex;flex-direction:column;gap:4px}
+.gws-session-info span{font-size:10px;color:var(--color-text-muted)}
+.gws-session-info strong{font-size:13px;font-weight:800}
+.gws-cashback-list{display:grid;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid var(--color-border)}
+.gws-cashback-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:var(--color-text-muted)}
+.gws-cashback-row strong{font-size:12px;color:#16934b}
+.gws-empty,.gws-loading{padding:22px 14px;text-align:center;border:1px dashed var(--color-border);border-radius:13px;color:var(--color-text-muted);font-size:12px}
+.gws-error{color:#b45309}
+@media(max-width:360px){
+ .gws-page{padding-top:10px}
+ .gws-week-section{padding:8px}
+ .gws-date-carousel{gap:3px}
+ .gws-date-item{min-height:70px}
+ .gws-date-item .gws-date-day{font-size:9px}
+ .gws-date-item strong{font-size:16px}
+ .gws-session-card{padding:11px}
+}
+
+.gws-book-button{display:flex;align-items:center;justify-content:center;width:100%;min-height:39px;margin-top:12px;padding:9px 12px;border:0;border-radius:10px;background:var(--color-highlight,#2c7a4b);color:#fff;font-size:11px;font-weight:850;letter-spacing:.45px;cursor:pointer}
+.gws-book-button:disabled{opacity:.55;cursor:not-allowed}

@@ -1541,6 +1541,20 @@ async function runMemberBookingFlow({ scheduleId, schedule, slotIndex = null }) 
   // Do not call renderBooking(): the existing snapshot updates the open session modal.
 }
 
+/* Entry point for weekly Jadwal; reuses the existing booking validation and payment flow. */
+export async function bookScheduleFromWeekly(scheduleId){
+  if(bookingLock) return;
+  bookingLock = true;
+  try {
+    await runMemberBookingFlow({ scheduleId });
+  } catch(error) {
+    console.error("Weekly booking failed:", error);
+    showToast(error.message || "Gagal melakukan reservasi", "error");
+  } finally {
+    bookingLock = false;
+  }
+}
+
 
 /* Admin-assisted assignment: add a real booking record without charging wallet. */
 async function openAdminMemberAssignment({ scheduleId, slotIndex }) {

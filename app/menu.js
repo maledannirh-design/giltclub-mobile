@@ -40,6 +40,8 @@ function setMenuLanguage(language){
   const selected = language === "en" ? "en" : "id";
   try { localStorage.setItem("gmtc-language", selected); } catch (_) {}
   renderMainMenu(selected);
+  const scheduleLabel = document.querySelector('[data-page="weeklySchedule"] span');
+  if(scheduleLabel) scheduleLabel.textContent = selected === "en" ? "SCHEDULE" : "JADWAL";
 }
 
 export function renderMainMenu(language = getMenuLanguage()){
@@ -96,6 +98,22 @@ export function renderMainMenu(language = getMenuLanguage()){
   content.querySelectorAll("[data-language]").forEach(button => {
     button.addEventListener("click", () => setMenuLanguage(button.dataset.language));
   });
+
+  const scheduleCard = content.querySelector('[data-menu-card="schedule"]');
+  if(scheduleCard){
+    scheduleCard.setAttribute("role", "button");
+    scheduleCard.setAttribute("tabindex", "0");
+    scheduleCard.addEventListener("click", () => window.navigate?.("weeklySchedule"));
+    scheduleCard.addEventListener("keydown", event => {
+      if(event.key === "Enter" || event.key === " "){
+        event.preventDefault();
+        window.navigate?.("weeklySchedule");
+      }
+    });
+  }
+
+  const scheduleLabel = document.querySelector('[data-page="weeklySchedule"] span');
+  if(scheduleLabel) scheduleLabel.textContent = lang === "en" ? "SCHEDULE" : "JADWAL";
 
   window.setGmtcMenuLanguage = setMenuLanguage;
 }
