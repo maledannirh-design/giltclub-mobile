@@ -110,6 +110,14 @@ function formatDate(value){
   if(Number.isNaN(date.getTime())) return "-";
   return date.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
 }
+
+function hasActiveMembershipPayment(userData){
+  if(userData[PAYMENT_FIELD] === true) return true;
+  const expiry = userData.membershipExpiresAt?.toDate
+    ? userData.membershipExpiresAt.toDate()
+    : (userData.membershipExpiresAt ? new Date(userData.membershipExpiresAt) : null);
+  return Boolean(userData.membershipPaidAt && expiry && expiry > new Date());
+}
 function bindFlip(card){
   if(!card || card.dataset.bound === "true") return;
   card.dataset.bound = "true";
@@ -238,7 +246,7 @@ export async function renderMembershipPage(){
     }catch(error){console.warn("Could not read membership data",error);}
   }
   const balance=Number(userData.walletBalance||0);
-  const isPaid=Boolean(userData[PAYMENT_FIELD]);
+  const isPaid=hasActiveMembershipPayment(userData);
   const paidPlan=isPaid?userData.membership:null;
 
   content.innerHTML=`
@@ -296,7 +304,7 @@ async function purchaseMembership(type,button){
       const userSnap=await transaction.get(userRef);
       if(!userSnap.exists())throw new Error("USER_NOT_FOUND");
       const userData=userSnap.data();
-      if(userData[PAYMENT_FIELD]===true)throw new Error("ALREADY_PAID");
+      if(hasActiveMembershipPayment(userData))throw new Error("ALREADY_PAID");
       const balance=Number(userData.walletBalance||0);
       if(balance<plan.price)throw new Error("INSUFFICIENT_BALANCE");
 
