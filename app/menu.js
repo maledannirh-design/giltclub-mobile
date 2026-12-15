@@ -1,6 +1,8 @@
 const MENU_COPY = {
   id: {
     welcome: "SELAMAT DATANG DI GMTC · MENU UTAMA",
+    launcherTag: "Menu Hybrid",
+    menuAria: "Menu Utama GMTC",
     schedule: "Jadwal",
     scheduleDesc: "Reservasi Kelas / Mabar",
     membership: "Membership",
@@ -12,6 +14,8 @@ const MENU_COPY = {
   },
   en: {
     welcome: "WELCOME TO GMTC · MAIN MENU",
+    launcherTag: "Hybrid launcher",
+    menuAria: "GMTC Main Menu",
     schedule: "Schedule",
     scheduleDesc: "Class / Gameplay reservation",
     membership: "Membership",
@@ -46,11 +50,11 @@ export function renderMainMenu(language = getMenuLanguage()){
   const t = MENU_COPY[lang];
 
   content.innerHTML = `
-    <section class="gmtc-launcher" aria-label="GMTC Main Menu">
+    <section class="gmtc-launcher" aria-label="${t.menuAria}">
       <header class="gmtc-launcher-header">
         <div class="gmtc-launcher-brand">GMTC COMMUNITY</div>
         <div class="gmtc-launcher-tools">
-          <span class="gmtc-launcher-tag">Hybrid launcher</span>
+          <span class="gmtc-launcher-tag">${t.launcherTag}</span>
           <div class="gmtc-language-switch" role="group" aria-label="Language">
             <button type="button" data-language="en" class="${lang === "en" ? "active" : ""}" aria-pressed="${lang === "en"}">EN</button>
             <span aria-hidden="true">|</span>
