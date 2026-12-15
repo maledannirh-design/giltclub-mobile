@@ -133,8 +133,11 @@ if (!skipPin) {
     const userData = userSnap.exists() ? userSnap.data() : {};
 
     const balance = userData.walletBalance || 0;
+    const hasPaidMembership = userData["2027_card_payment"] === true || Boolean(userData.membershipPaidAt);
     const membershipLimit = userData.membership === "VVIP" ? 350000 : userData.membership === "MEMBER" ? 200000 : 0;
-    const paylaterLimit = Number(userData.paylaterLimit ?? membershipLimit);
+    const paylaterLimit = hasPaidMembership
+      ? Number(userData.paylaterLimit ?? membershipLimit)
+      : 0;
 
     // =============================
     // RENDER WALLET UI
@@ -243,6 +246,10 @@ if (!skipPin) {
 
     // Mutasi dan Cetak Mutasi saat ini hanya elemen UI; fungsinya diaktifkan pada tahap berikutnya.
     document.querySelector(".activate-paylater-card").onclick = ()=>{
+      if(!hasPaidMembership){
+        alert("Silahkan pilih membership/ keanggotaan terlebih dahulu");
+        return;
+      }
       openPaylaterActivationCamera();
     };
 
@@ -255,6 +262,48 @@ if (!skipPin) {
         Failed to load wallet.
       </div>
     `;
+  }
+}
+
+/* =========================================
+   PAYLATER QR ACTIVATION - CAMERA PREVIEW ONLY
+========================================= */
+async function openPaylaterActivationCamera(){
+  const accepted=window.confirm("Silahkan scan QR code di bagian depan kartu fisik anda. Tekan OK untuk membuka kamera belakang.");
+  if(!accepted) return;
+
+  const overlay=document.createElement("div");
+  overlay.className="paylater-camera-overlay";
+  overlay.innerHTML=`
+    <div class="paylater-camera-dialog" role="dialog" aria-modal="true" aria-label="Aktivasi Limit PayLater">
+      <h3>Aktivasi Limit PayLater</h3>
+      <p>Arahkan kamera ke QR code pada bagian depan kartu fisik Anda.</p>
+      <video class="paylater-camera-video" autoplay playsinline muted></video>
+      <div class="paylater-camera-status">Mengaktifkan kamera...</div>
+      <button type="button" class="paylater-camera-close">Tutup Kamera</button>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  const video=overlay.querySelector("video");
+  const status=overlay.querySelector(".paylater-camera-status");
+  const close=()=>{
+    if(video.srcObject) video.srcObject.getTracks().forEach(track=>track.stop());
+    overlay.remove();
+  };
+  overlay.querySelector(".paylater-camera-close").onclick=close;
+
+  try{
+    if(!navigator.mediaDevices?.getUserMedia) throw new Error("Kamera tidak didukung browser ini.");
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+    if(!overlay.isConnected){stream.getTracks().forEach(track=>track.stop());return;}
+    video.srcObject=stream;
+    await video.play();
+    status.textContent="Kamera aktif. Pemindaian QR akan diaktifkan pada tahap berikutnya.";
+  }catch(error){
+    console.error("PayLater camera error:",error);
+    status.textContent=error.name==="NotAllowedError"
+      ? "Izin kamera ditolak. Izinkan akses kamera melalui pengaturan browser."
+      : (error.message||"Kamera tidak dapat dibuka pada perangkat ini.");
   }
 }
 
