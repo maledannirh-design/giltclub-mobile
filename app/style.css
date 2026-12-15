@@ -4897,3 +4897,14 @@ body.dashboard-gate-open .header{filter:blur(2px);-webkit-filter:blur(2px);}
 /* Dismiss welcome mascot for the current page view only. */
 .g-mascot-dismiss{position:absolute;top:-2px;right:-2px;z-index:8;display:flex;align-items:center;justify-content:center;width:27px;height:27px;padding:0;border:2px solid #fff;border-radius:50%;background:#e84d4d;color:#fff;font-size:21px;font-weight:700;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.24);cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
 .g-mascot-dismiss:active{transform:scale(.94)}
+
+
+/* Bottom navigation: the new Jadwal tab is added beside the existing Calendar. */
+body.admin-user .bottom-nav:not(.store-gate-open){
+  grid-template-columns:repeat(9,minmax(0,1fr)) !important;
+}
+body.admin-user .bottom-nav:not(.store-gate-open) button span{
+  font-size:9px;
+  letter-spacing:-.2px;
+  white-space:nowrap;
+}
