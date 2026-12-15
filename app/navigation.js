@@ -205,6 +205,13 @@ case "skill":
 
         
       /* ======================
+         MEMBERSHIP
+      ====================== */
+      case "membership":
+        (await import("./membership.js")).renderMembershipPage();
+        break;
+
+      /* ======================
          AKUN
       ====================== */
       case "account":
