@@ -601,3 +601,21 @@ body.light .ledger-filter button:hover{
 @media (prefers-reduced-motion:reduce){
   .membership-card-inner{transition:none;}
 }
+
+
+/* PayLater limit displayed on the G-Wallet card */
+.wallet-paylater-limit{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin:10px 0 2px;
+  padding:9px 12px;
+  border:1px solid rgba(255,255,255,.2);
+  border-radius:12px;
+  background:rgba(255,255,255,.10);
+  color:inherit;
+  font-size:12px;
+}
+.wallet-paylater-limit span{opacity:.8;}
+.wallet-paylater-limit strong{font-size:14px;font-weight:800;}
