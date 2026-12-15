@@ -365,6 +365,14 @@ function renderCalendarMonth() {
 
   const totalDays = lastDay.getDate();
 
+  // Gunakan tanggal WITA agar penanda hari ini konsisten untuk GMTC.
+  const todayWita = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Makassar",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(new Date());
+
   const monthName = currentMonth.toLocaleDateString("id-ID", {
     month: "long",
     year: "numeric"
@@ -421,6 +429,8 @@ function renderCalendarMonth() {
 
     const dateObj = new Date(year, month, d);
     const dateStr = formatDate(dateObj);
+    const isToday = dateStr === todayWita;
+    const isPastDay = dateStr < todayWita;
 
     // 🔥 AMBIL SEMUA SESSION DI HARI INI
     const sessionsToday = allSchedules.filter(s => {
@@ -465,7 +475,7 @@ function renderCalendarMonth() {
       <div class="month-day ${hasSession ? "has-session" : ""} ${isWeekend ? "weekend":""}"
            data-date="${dateStr}">
 
-        <div class="day-number ${hasSession ? "active-day" : ""}">${d}</div>
+        <div class="day-number ${hasSession ? "active-day" : ""} ${isPastDay && hasSession ? "past-day" : ""} ${isToday ? "today-day" : ""}">${d}</div>
 
         ${
           hasSession
