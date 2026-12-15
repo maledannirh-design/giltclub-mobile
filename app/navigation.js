@@ -117,6 +117,7 @@ export async function navigate(page){
   }
 
   currentPage = page;
+  document.body.classList.toggle("launcher-page", page === "menu");
 
   const content = document.getElementById("content");
   if (!content){
@@ -134,6 +135,13 @@ export async function navigate(page){
   try {
 
     switch(page){
+
+      /* ======================
+         MENU UTAMA (HYBRID LAUNCHER)
+      ====================== */
+      case "menu":
+        (await import("./menu.js")).renderMainMenu();
+        break;
 
       /* ======================
          TERAS (HOME)
