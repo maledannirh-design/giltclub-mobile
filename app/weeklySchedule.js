@@ -1,4 +1,4 @@
-import { db } from "./firebase.js";
+import { db, auth } from "./firebase.js";
 import {
   collection,
   onSnapshot,
@@ -21,7 +21,7 @@ const COPY = {
     noSessions: "Belum ada jadwal tenis pada tanggal ini.", loading: "Memuat jadwal...",
     loadError: "Jadwal belum dapat dimuat. Silakan coba kembali.",
     open: "Open", closed: "Closed", finished: "Selesai", cancelled: "Dibatalkan",
-    cashbackMember: "Cashback Member", cashbackVVIP: "Cashback VVIP"
+    cashbackMember: "Cashback Member", cashbackVVIP: "Cashback VVIP", book: "BOOK SESSION", signIn: "Masuk untuk Reservasi", full: "Slot Penuh"
   },
   en: {
     title: "Tennis Schedule", subtitle: "Select a date to view available sessions.",
@@ -30,7 +30,7 @@ const COPY = {
     noSessions: "No tennis sessions scheduled for this date.", loading: "Loading schedule...",
     loadError: "Schedule could not be loaded. Please try again.",
     open: "Open", closed: "Closed", finished: "Finished", cancelled: "Cancelled",
-    cashbackMember: "Member Cashback", cashbackVVIP: "VVIP Cashback"
+    cashbackMember: "Member Cashback", cashbackVVIP: "VVIP Cashback", book: "BOOK SESSION", signIn: "Sign in to reserve", full: "Fully Booked"
   }
 };
 
@@ -184,6 +184,11 @@ function renderSessionCard(schedule){
         <div><span>${t("rate")}</span><strong>${formatMoney(schedule.pricePerHour) || "—"}</strong></div>
       </div>
       ${cashbackRows ? `<div class="gws-cashback-list">${cashbackRows}</div>` : ""}
+      ${status.className === "open" ? `
+        <button type="button" class="gws-book-button" data-book-schedule="${escapeHtml(schedule.id)}" ${availableSlots <= 0 ? "disabled" : ""}>
+          ${availableSlots <= 0 ? t("full") : (auth.currentUser ? t("book") : t("signIn"))}
+        </button>
+      ` : ""}
     </article>
   `;
 }
@@ -266,6 +271,24 @@ function renderPage(){
     if(Math.abs(delta) < 45) return;
     changeWeek(delta < 0 ? 7 : -7);
   }, {passive:true});
+
+  content.querySelectorAll("[data-book-schedule]").forEach(button => {
+    button.addEventListener("click", async () => {
+      const scheduleId = button.dataset.bookSchedule;
+      if(!scheduleId || button.disabled) return;
+      if(!auth.currentUser){
+        await window.navigate?.("account");
+        return;
+      }
+      button.disabled = true;
+      try {
+        const bookingModule = await import("./booking.js");
+        await bookingModule.bookScheduleFromWeekly(scheduleId);
+      } finally {
+        if(button.isConnected) button.disabled = false;
+      }
+    });
+  });
 
   renderSelectedDay();
   if(token !== renderToken) return;
