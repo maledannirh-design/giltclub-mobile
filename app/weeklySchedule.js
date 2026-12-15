@@ -10,6 +10,7 @@ let unsubscribeWeeklySchedules = null;
 let selectedDate = null;
 let weekStart = null;
 let weeklySchedules = [];
+let isWeeklyLoading = false;
 let renderToken = 0;
 
 const COPY = {
@@ -182,6 +183,10 @@ function renderSelectedDay(){
   const target = document.getElementById("gws-session-list");
   if(!target) return;
   const date = selectedDate;
+  if(isWeeklyLoading){
+    target.innerHTML = `<div class="gws-loading">${t("loading")}</div>`;
+    return;
+  }
   const sessions = weeklySchedules
     .filter(schedule => schedule.date === date && (schedule.sportType || "tennis") === "tennis")
     .sort((a,b) => String(a.startTime || "").localeCompare(String(b.startTime || "")));
@@ -267,6 +272,7 @@ function subscribeToWeek(){
     unsubscribeWeeklySchedules();
     unsubscribeWeeklySchedules = null;
   }
+  isWeeklyLoading = true;
   const startDate = dateString(weekStart);
   const endDate = dateString(shiftDate(weekStart, 6));
   const list = document.getElementById("gws-session-list");
@@ -280,8 +286,10 @@ function subscribeToWeek(){
 
   unsubscribeWeeklySchedules = onSnapshot(weekQuery, snapshot => {
     weeklySchedules = snapshot.docs.map(item => ({id:item.id, ...item.data()}));
+    isWeeklyLoading = false;
     renderPage();
   }, error => {
+    isWeeklyLoading = false;
     console.error("Weekly schedule listener failed:", error);
     const target = document.getElementById("gws-session-list");
     if(target) target.innerHTML = `<div class="gws-empty gws-error">${t("loadError")}</div>`;
@@ -302,4 +310,5 @@ export function cleanupWeeklySchedule(){
     unsubscribeWeeklySchedules = null;
   }
   weeklySchedules = [];
+  isWeeklyLoading = false;
 }
