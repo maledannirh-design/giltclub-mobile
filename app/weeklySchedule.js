@@ -325,7 +325,10 @@ function subscribeToWeek(){
     unsubscribeWeeklySchedules = null;
   }
   isWeeklyLoading = true;
-  const startDate = dateString(weekStart);
+  const today = getWitaDateString();
+  const weekFirstDate = dateString(weekStart);
+  // Query only today onward; do not read historical schedule documents.
+  const startDate = weekFirstDate < today ? today : weekFirstDate;
   const endDate = dateString(shiftDate(weekStart, 6));
   const list = document.getElementById("gws-session-list");
   if(list) list.innerHTML = `<div class="gws-loading">${t("loading")}</div>`;
