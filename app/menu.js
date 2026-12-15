@@ -97,5 +97,18 @@ export function renderMainMenu(language = getMenuLanguage()){
     button.addEventListener("click", () => setMenuLanguage(button.dataset.language));
   });
 
+  const scheduleCard = content.querySelector('[data-menu-card="schedule"]');
+  if(scheduleCard){
+    scheduleCard.setAttribute("role", "button");
+    scheduleCard.setAttribute("tabindex", "0");
+    scheduleCard.addEventListener("click", () => window.navigate?.("weeklySchedule"));
+    scheduleCard.addEventListener("keydown", event => {
+      if(event.key === "Enter" || event.key === " "){
+        event.preventDefault();
+        window.navigate?.("weeklySchedule");
+      }
+    });
+  }
+
   window.setGmtcMenuLanguage = setMenuLanguage;
 }
