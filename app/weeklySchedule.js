@@ -80,13 +80,21 @@ function shiftDate(date, days){
 }
 
 function changeWeek(days){
-  // Historical dates are checked from the monthly Calendar menu only.
-  if(days < 0) return;
+  const today = getWitaDateString();
+  const todayDate = parseDate(today);
+  const minimumWeekStart = getMonday(todayDate);
   const selectedOffset = selectedDate && weekStart
     ? Math.max(0, Math.min(6, Math.round((parseDate(selectedDate) - weekStart) / 86400000)))
     : 0;
-  weekStart = shiftDate(weekStart, days);
-  selectedDate = dateString(shiftDate(weekStart, selectedOffset));
+
+  const requestedWeek = shiftDate(weekStart, days);
+  // Previous-week navigation remains available from future weeks, but clamps
+  // at the current week so dates before today can never be displayed.
+  weekStart = requestedWeek < minimumWeekStart ? minimumWeekStart : requestedWeek;
+
+  let nextSelected = shiftDate(weekStart, selectedOffset);
+  if(dateString(nextSelected) < today) nextSelected = todayDate;
+  selectedDate = dateString(nextSelected);
   subscribeToWeek();
 }
 
@@ -135,20 +143,24 @@ function getSessionTitle(schedule){
 
 function renderDateCarousel(){
   const today = getWitaDateString();
+  const todayDate = parseDate(today);
   const days = Array.from({length:7}, (_, index) => shiftDate(weekStart, index));
   const locale = getLanguage() === "en" ? "en-US" : "id-ID";
   const selected = selectedDate || today;
+  const weekLabelStart = days.find(day => dateString(day) >= today) || days[0];
+  const previousDisabled = dateString(weekStart) <= dateString(getMonday(todayDate));
 
   return `
     <section class="gws-week-section">
       <div class="gws-week-heading">
-        <button type="button" class="gws-week-arrow" data-week-shift="-7" aria-label="${t("previous")}" disabled aria-hidden="true">‹</button>
-        <div class="gws-week-label">${days[0].toLocaleDateString(locale,{day:"numeric",month:"short"})} – ${days[6].toLocaleDateString(locale,{day:"numeric",month:"short",year:"numeric"})}</div>
+        <button type="button" class="gws-week-arrow" data-week-shift="-7" aria-label="${t("previous")}" ${previousDisabled ? "disabled" : ""}>‹</button>
+        <div class="gws-week-label">${weekLabelStart.toLocaleDateString(locale,{day:"numeric",month:"short"})} – ${days[6].toLocaleDateString(locale,{day:"numeric",month:"short",year:"numeric"})}</div>
         <button type="button" class="gws-week-arrow" data-week-shift="7" aria-label="${t("next")}">›</button>
       </div>
       <div class="gws-date-carousel" aria-label="${getLanguage() === "en" ? "Select a date, swipe to change week" : "Pilih tanggal, geser untuk pindah minggu"}">
         ${days.map(day => {
           const value = dateString(day);
+          if(value < today) return '<span class="gws-date-item gws-date-empty" aria-hidden="true"></span>';
           const weekday = new Intl.DateTimeFormat(locale,{weekday:"short"}).format(day);
           const isToday = value === today;
           return `
@@ -276,8 +288,7 @@ function renderPage(){
     const delta = (event.changedTouches[0]?.clientX ?? touchStartX) - touchStartX;
     touchStartX = null;
     if(Math.abs(delta) < 45) return;
-    if(delta < 0) changeWeek(7); // swipe left to see upcoming week
-    // Swipe right to past weeks is intentionally disabled; use Calendar menu.
+    changeWeek(delta < 0 ? 7 : -7);
   }, {passive:true});
 
   content.querySelectorAll("[data-book-schedule]").forEach(button => {
@@ -292,8 +303,10 @@ function renderPage(){
       }
       button.disabled = true;
       try {
+        const bookingModule = await import("./booking.js");
+        if(!bookingModule.setWeeklySelectedDate(schedule.date)) return;
         const navigationModule = await import("./navigation.js");
-        await navigationModule.navigateToBookingDate(schedule.date);
+        await navigationModule.navigate("booking");
       } catch(error) {
         console.error("Open class reservation details failed:", error);
       } finally {
