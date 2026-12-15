@@ -133,7 +133,8 @@ if (!skipPin) {
     const userData = userSnap.exists() ? userSnap.data() : {};
 
     const balance = userData.walletBalance || 0;
-    const paylaterLimit = Number(userData.paylaterLimit || 0);
+    const membershipLimit = userData.membership === "VVIP" ? 350000 : userData.membership === "MEMBER" ? 200000 : 0;
+    const paylaterLimit = Number(userData.paylaterLimit ?? membershipLimit);
 
     // =============================
     // RENDER WALLET UI
@@ -180,9 +181,22 @@ if (!skipPin) {
 
         </div>
 
-        <div class="wallet-action-card ledger-card">
-          <div class="action-icon">📄</div>
-          <div class="action-title">Mutasi</div>
+        <div class="wallet-action-row wallet-action-row-secondary">
+          <div class="wallet-action-card ledger-card" role="button" tabindex="0">
+            <div class="action-icon">📄</div>
+            <div class="action-title">Mutasi</div>
+          </div>
+          <div class="wallet-action-card print-ledger-card" role="button" tabindex="0">
+            <div class="action-icon">🖨️</div>
+            <div class="action-title">Cetak Mutasi</div>
+          </div>
+        </div>
+
+        <div class="wallet-action-row wallet-action-row-activation">
+          <div class="wallet-action-card activate-paylater-card" role="button" tabindex="0">
+            <div class="action-icon">🔓</div>
+            <div class="action-title">Aktivasi Limit PayLater</div>
+          </div>
         </div>
 
       </div>
@@ -227,8 +241,9 @@ if (!skipPin) {
       alert("Sementara penarikan saldo langsung menghubungi admin club.");
     };
 
-    document.querySelector(".ledger-card").onclick = ()=>{
-      renderLedger();
+    // Mutasi dan Cetak Mutasi saat ini hanya elemen UI; fungsinya diaktifkan pada tahap berikutnya.
+    document.querySelector(".activate-paylater-card").onclick = ()=>{
+      openPaylaterActivationCamera();
     };
 
   }catch(error){
