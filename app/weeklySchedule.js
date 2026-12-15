@@ -79,6 +79,15 @@ function shiftDate(date, days){
   return next;
 }
 
+function changeWeek(days){
+  const selectedOffset = selectedDate && weekStart
+    ? Math.max(0, Math.min(6, Math.round((parseDate(selectedDate) - weekStart) / 86400000)))
+    : 0;
+  weekStart = shiftDate(weekStart, days);
+  selectedDate = dateString(shiftDate(weekStart, selectedOffset));
+  subscribeToWeek();
+}
+
 function formatMoney(value){
   const amount = Number(value);
   if(!Number.isFinite(amount) || amount <= 0) return "";
@@ -241,10 +250,7 @@ function renderPage(){
 
   content.querySelectorAll("[data-week-shift]").forEach(button => {
     button.addEventListener("click", () => {
-      const shift = Number(button.dataset.weekShift);
-      weekStart = shiftDate(weekStart, shift);
-      selectedDate = dateString(weekStart);
-      subscribeToWeek();
+      changeWeek(Number(button.dataset.weekShift));
     });
   });
 
@@ -258,9 +264,7 @@ function renderPage(){
     const delta = (event.changedTouches[0]?.clientX ?? touchStartX) - touchStartX;
     touchStartX = null;
     if(Math.abs(delta) < 45) return;
-    weekStart = shiftDate(weekStart, delta < 0 ? 7 : -7);
-    selectedDate = dateString(weekStart);
-    subscribeToWeek();
+    changeWeek(delta < 0 ? 7 : -7);
   }, {passive:true});
 
   renderSelectedDay();
@@ -300,6 +304,7 @@ export function renderWeeklySchedule(){
   const today = getWitaDateString();
   selectedDate = today;
   weekStart = getMonday(parseDate(today));
+  isWeeklyLoading = true;
   renderPage();
   subscribeToWeek();
 }
