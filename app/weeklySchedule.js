@@ -108,8 +108,8 @@ function getSessionStatus(schedule){
 }
 
 function getSessionTitle(schedule){
-  const titleCase = value => String(value).trim().split(/([\\s-]+)/).map(part =>
-    /^[\\s-]+$/.test(part) ? part : part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()
+  const titleCase = value => String(value).trim().split(/([ -]+)/).map(part =>
+    /^[ -]+$/.test(part) ? part : part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()
   ).join("");
   const kind = titleCase(schedule.sessionType || schedule.tier || (getLanguage() === "en" ? "Session" : "Sesi"));
   const mode = schedule.mode ? titleCase(schedule.mode) : "";
@@ -129,7 +129,7 @@ function renderDateCarousel(){
         <div class="gws-week-label">${days[0].toLocaleDateString(locale,{day:"numeric",month:"short"})} – ${days[6].toLocaleDateString(locale,{day:"numeric",month:"short",year:"numeric"})}</div>
         <button type="button" class="gws-week-arrow" data-week-shift="7" aria-label="${t("next")}">›</button>
       </div>
-      <div class="gws-date-carousel" aria-label="Pilih tanggal, geser untuk pindah minggu">
+      <div class="gws-date-carousel" aria-label="${getLanguage() === "en" ? "Select a date, swipe to change week" : "Pilih tanggal, geser untuk pindah minggu"}">
         ${days.map(day => {
           const value = dateString(day);
           const weekday = new Intl.DateTimeFormat(locale,{weekday:"short"}).format(day);
