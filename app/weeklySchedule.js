@@ -303,10 +303,8 @@ function renderPage(){
       }
       button.disabled = true;
       try {
-        const bookingModule = await import("./booking.js");
-        if(!bookingModule.setWeeklySelectedDate(schedule.date)) return;
         const navigationModule = await import("./navigation.js");
-        await navigationModule.navigate("booking");
+        await navigationModule.navigateToBookingDate(schedule.date);
       } catch(error) {
         console.error("Open class reservation details failed:", error);
       } finally {
