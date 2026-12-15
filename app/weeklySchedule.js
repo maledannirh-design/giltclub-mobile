@@ -17,8 +17,8 @@ const COPY = {
     title: "Jadwal Tenis", subtitle: "Pilih tanggal untuk melihat sesi yang tersedia.",
     today: "Hari ini", previous: "Minggu sebelumnya", next: "Minggu berikutnya",
     sessions: "sesi", participants: "Partisipan", rate: "Rate / Jam",
-    noSessions: "${t("noSessions")}", loading: "${t("loading")}",
-    loadError: "${t("loadError")}",
+    noSessions: "Belum ada jadwal tenis pada tanggal ini.", loading: "Memuat jadwal...",
+    loadError: "Jadwal belum dapat dimuat. Silakan coba kembali.",
     open: "Open", closed: "Closed", finished: "Selesai", cancelled: "Dibatalkan",
     cashbackMember: "Cashback Member", cashbackVVIP: "Cashback VVIP"
   },
@@ -119,25 +119,26 @@ function getSessionTitle(schedule){
 function renderDateCarousel(){
   const today = getWitaDateString();
   const days = Array.from({length:7}, (_, index) => shiftDate(weekStart, index));
+  const locale = getLanguage() === "en" ? "en-US" : "id-ID";
   const selected = selectedDate || today;
 
   return `
     <section class="gws-week-section">
       <div class="gws-week-heading">
         <button type="button" class="gws-week-arrow" data-week-shift="-7" aria-label="${t("previous")}">‹</button>
-        <div class="gws-week-label">${days[0].toLocaleDateString("id-ID",{day:"numeric",month:"short"})} – ${days[6].toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})}</div>
+        <div class="gws-week-label">${days[0].toLocaleDateString(locale,{day:"numeric",month:"short"})} – ${days[6].toLocaleDateString(locale,{day:"numeric",month:"short",year:"numeric"})}</div>
         <button type="button" class="gws-week-arrow" data-week-shift="7" aria-label="${t("next")}">›</button>
       </div>
       <div class="gws-date-carousel" aria-label="Pilih tanggal, geser untuk pindah minggu">
         ${days.map(day => {
           const value = dateString(day);
-          const weekday = new Intl.DateTimeFormat("id-ID",{weekday:"short"}).format(day);
+          const weekday = new Intl.DateTimeFormat(locale,{weekday:"short"}).format(day);
           const isToday = value === today;
           return `
             <button type="button" class="gws-date-item ${value === selected ? "selected" : ""} ${isToday ? "today" : ""}" data-select-date="${value}" aria-pressed="${value === selected}">
               <span class="gws-date-day">${escapeHtml(weekday)}</span>
               <strong>${day.getDate()}</strong>
-              ${isToday ? '<small>${t("today")}</small>' : '<small>&nbsp;</small>'}
+              ${isToday ? `<small>${t("today")}</small>` : '<small>&nbsp;</small>'}
             </button>
           `;
         }).join("")}
@@ -186,7 +187,7 @@ function renderSelectedDay(){
     .sort((a,b) => String(a.startTime || "").localeCompare(String(b.startTime || "")));
 
   const day = parseDate(date);
-  const dayLabel = day.toLocaleDateString("id-ID", {
+  const dayLabel = day.toLocaleDateString(getLanguage() === "en" ? "en-US" : "id-ID", {
     weekday:"long", day:"numeric", month:"long"
   });
 
@@ -216,7 +217,7 @@ function renderPage(){
       </header>
       ${renderDateCarousel()}
       <div id="gws-session-list" class="gws-session-list">
-        <div class="gws-loading">Memuat jadwal...</div>
+        <div class="gws-loading">${t("loading")}</div>
       </div>
     </section>
   `;
@@ -269,7 +270,7 @@ function subscribeToWeek(){
   const startDate = dateString(weekStart);
   const endDate = dateString(shiftDate(weekStart, 6));
   const list = document.getElementById("gws-session-list");
-  if(list) list.innerHTML = '<div class="gws-loading">Memuat jadwal...</div>';
+  if(list) list.innerHTML = `<div class="gws-loading">${t("loading")}</div>`;
 
   const weekQuery = query(
     collection(db, "schedules"),
@@ -283,7 +284,7 @@ function subscribeToWeek(){
   }, error => {
     console.error("Weekly schedule listener failed:", error);
     const target = document.getElementById("gws-session-list");
-    if(target) target.innerHTML = '<div class="gws-empty gws-error">Jadwal belum dapat dimuat. Silakan coba kembali.</div>';
+    if(target) target.innerHTML = `<div class="gws-empty gws-error">${t("loadError")}</div>`;
   });
 }
 
