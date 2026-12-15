@@ -1027,6 +1027,25 @@ body.dark .edit-session-btn{
   border:2px solid #00c896;
 }
 
+/* Hari yang sudah lewat: lingkaran sesi berubah abu-abu. */
+.day-number.active-day.past-day{
+  border-color:#aeb4b8;
+  color:#92999e;
+  background:rgba(160,168,174,.10);
+}
+
+/* Hari ini: lingkaran biru lebih besar dan tetap terlihat meski tanpa sesi. */
+.day-number.today-day{
+  width:36px;
+  height:36px;
+  border:3px solid #2563eb;
+  color:#1d4ed8;
+  font-weight:800;
+  background:rgba(37,99,235,.08);
+  position:relative;
+  z-index:1;
+}
+
 .month-day *{
   box-shadow:none !important;
   outline:none !important;
