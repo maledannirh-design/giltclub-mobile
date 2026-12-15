@@ -144,6 +144,13 @@ export async function navigate(page){
         break;
 
       /* ======================
+         JADWAL MINGGUAN (NEW)
+      ====================== */
+      case "weeklySchedule":
+        (await import("./weeklySchedule.js")).renderWeeklySchedule();
+        break;
+
+      /* ======================
          TERAS (HOME)
       ====================== */
       case "home":
@@ -208,7 +215,7 @@ case "skill":
   break;
         
       /* ======================
-         JADWAL (BOOKING)
+         CALENDAR LAMA (MONTHLY BOOKING)
       ====================== */
       case "booking":
         (await import("./booking.js")).renderBooking();
