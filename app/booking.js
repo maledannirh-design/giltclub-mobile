@@ -188,7 +188,7 @@ export async function renderBooking() {
 // Open the existing calendar-date session popup from the weekly schedule page.
 // This preserves the normal Join / waitlist / session-detail flow.
 export async function openWeeklyScheduleDate(dateStr){
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(dateStr || ""))) return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ""))) return;
   const [year, month] = dateStr.split("-").map(Number);
   currentMonth = new Date(year, month - 1, 1);
   selectedSessionDate = dateStr;
