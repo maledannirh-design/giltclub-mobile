@@ -317,7 +317,8 @@ async function purchaseMembership(type,button){
         membershipPaidAt:serverTimestamp(),
         membershipExpiresAt:expiresAt,
         [PAYMENT_FIELD]:true,
-        nama_kartu:name
+        nama_kartu:name,
+        paylaterLimit:Number(plan.paylaterLimit)||0
       });
       transaction.set(mutationRef,{
         userId:user.uid,
@@ -333,8 +334,9 @@ async function purchaseMembership(type,button){
       });
     });
 
-    alert(t.success);
+    // Refresh from the committed user document before showing the success alert.
     await renderMembershipPage();
+    alert(t.success);
   }catch(error){
     console.error("Membership payment failed:",error);
     const messages={
