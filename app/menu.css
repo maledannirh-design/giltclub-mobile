@@ -95,9 +95,6 @@
   font-size:13px;
   line-height:1.45;
 }
-body.launcher-page .bottom-nav{
-  display:none;
-}
 @media(max-width:520px){
   .gmtc-launcher{padding-top:12px}
   .gmtc-launcher-brand{font-size:16px}
