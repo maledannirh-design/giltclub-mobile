@@ -297,7 +297,7 @@ html, body {
   right: 0;
 
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   justify-content: stretch;
   align-items: stretch;
 
@@ -4028,7 +4028,7 @@ body.store-gate-open .bottom-nav {
   pointer-events: auto;
   z-index: 10060;
   display: grid !important;
-  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
   grid-auto-flow: column !important;
 }
 body.store-gate-open .bottom-nav button {
