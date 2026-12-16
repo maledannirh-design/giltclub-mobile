@@ -18,7 +18,7 @@ const MENU_COPY = {
     informationDesc: "Panduan, aturan, tentang GMTC, FAQ.",
     sportstainment: "Sportstainment", sportstainmentDesc: "Permainan, hiburan, bioskop.",
     marketplace: "Marketplace", marketplaceDesc: "GMTC Store, buka tokomu sendiri, berjualan antar-member.",
-    profile: "Profile Akun", profileDesc: "Foto, pendaftaran member, bio, dan Skill Dashboard.",
+    profile: "Profile Akun", profileDesc: "Foto, biodata, atur privasi, daftar anggota, dan Skill Dashboard.",
     financial: "Financial", financialDesc: "Keuangan, saldo, mutasi, deposit, dan voucher."
   },
   en: {
@@ -40,7 +40,7 @@ const MENU_COPY = {
     informationDesc: "Tutorial, Governance, About GMTC, FAQ.",
     sportstainment: "Sportstainment", sportstainmentDesc: "Games, entertainment, and cinema.",
     marketplace: "Marketplace", marketplaceDesc: "GMTC Store, open your own store, sell among members.",
-    profile: "Account Profile", profileDesc: "Photo, membership registration, bio, and Skill Dashboard.",
+    profile: "Account Profile", profileDesc: "Photo, personal details, privacy settings, member list, and Skill Dashboard.",
     financial: "Financial", financialDesc: "Finance, balance, transactions, deposits, and vouchers."
   }
 };
