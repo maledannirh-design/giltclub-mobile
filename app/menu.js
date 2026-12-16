@@ -58,53 +58,6 @@ function setMenuLanguage(language){
   const selected = language === "en" ? "en" : "id";
   try { localStorage.setItem("gmtc-language", selected); } catch (_) {}
   renderMainMenu(selected);
-  const learningCard = content.querySelector('[data-menu-card="learning"]');
-  if(learningCard){
-    learningCard.setAttribute("role", "button");
-    learningCard.setAttribute("tabindex", "0");
-    const openLearning = () => window.navigate?.("videolab");
-    learningCard.addEventListener("click", openLearning);
-    learningCard.addEventListener("keydown", event => {
-      if(event.key === "Enter" || event.key === " "){
-        event.preventDefault();
-        openLearning();
-      }
-    });
-  }
-
-  const sportstainmentCard = content.querySelector('[data-menu-card="sportstainment"]');
-  if(sportstainmentCard){
-    sportstainmentCard.setAttribute("role", "button");
-    sportstainmentCard.setAttribute("tabindex", "0");
-    const openSportstainment = () => showSportstainmentChoices(content, lang);
-    sportstainmentCard.addEventListener("click", openSportstainment);
-    sportstainmentCard.addEventListener("keydown", event => {
-      if(event.key === "Enter" || event.key === " "){
-        event.preventDefault();
-        openSportstainment();
-      }
-    });
-  }
-
-  const menuDestinations = {
-    marketplace: "store",
-    profile: "account",
-    financial: "wallet"
-  };
-  Object.entries(menuDestinations).forEach(([cardName, destination]) => {
-    const card = content.querySelector(`[data-menu-card="${cardName}"]`);
-    if(!card) return;
-    card.setAttribute("role", "button");
-    card.setAttribute("tabindex", "0");
-    card.addEventListener("click", () => window.navigate?.(destination));
-    card.addEventListener("keydown", event => {
-      if(event.key === "Enter" || event.key === " "){
-        event.preventDefault();
-        window.navigate?.(destination);
-      }
-    });
-  });
-
   const scheduleLabel = document.querySelector('[data-page="weeklySchedule"] span');
   if(scheduleLabel) scheduleLabel.textContent = selected === "en" ? "SCHEDULE" : "JADWAL";
 }
@@ -200,6 +153,35 @@ export function renderMainMenu(language = getMenuLanguage()){
       }
     });
   }
+
+  const learningCard = content.querySelector('[data-menu-card="learning"]');
+  if(learningCard){
+    learningCard.setAttribute("role", "button");
+    learningCard.setAttribute("tabindex", "0");
+    const openLearning = () => window.navigate?.("videolab");
+    learningCard.addEventListener("click", openLearning);
+    learningCard.addEventListener("keydown", event => {
+      if(event.key === "Enter" || event.key === " "){
+        event.preventDefault();
+        openLearning();
+      }
+    });
+  }
+
+  const menuDestinations = { marketplace: "store", profile: "account", financial: "wallet" };
+  Object.entries(menuDestinations).forEach(([cardName, destination]) => {
+    const card = content.querySelector(`[data-menu-card="${cardName}"]`);
+    if(!card) return;
+    card.setAttribute("role", "button");
+    card.setAttribute("tabindex", "0");
+    card.addEventListener("click", () => window.navigate?.(destination));
+    card.addEventListener("keydown", event => {
+      if(event.key === "Enter" || event.key === " "){
+        event.preventDefault();
+        window.navigate?.(destination);
+      }
+    });
+  });
 
   const sportstainmentCard = content.querySelector('[data-menu-card="sportstainment"]');
   if(sportstainmentCard){
