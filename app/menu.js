@@ -15,7 +15,11 @@ const MENU_COPY = {
     learning: "Pembelajaran",
     learningDesc: "Kurikulum, Video Lab., materi.",
     information: "Informasi",
-    informationDesc: "Panduan, aturan, tentang GMTC, FAQ."
+    informationDesc: "Panduan, aturan, tentang GMTC, FAQ.",
+    sportstainment: "Sportstainment", sportstainmentDesc: "Permainan, hiburan, bioskop.",
+    marketplace: "Marketplace", marketplaceDesc: "GMTC Store, buka tokomu sendiri, berjualan antar-member.",
+    profile: "Profile Akun", profileDesc: "Foto, pendaftaran member, bio, dan Skill Dashboard.",
+    financial: "Financial", financialDesc: "Keuangan, saldo, mutasi, deposit, dan voucher."
   },
   en: {
     welcome: "WELCOME TO GMTC · MAIN MENU",
@@ -33,7 +37,11 @@ const MENU_COPY = {
     learning: "Learning",
     learningDesc: "Curriculum, Video Lab., Drill Subjects.",
     information: "Information",
-    informationDesc: "Tutorial, Governance, About GMTC, FAQ."
+    informationDesc: "Tutorial, Governance, About GMTC, FAQ.",
+    sportstainment: "Sportstainment", sportstainmentDesc: "Games, entertainment, and cinema.",
+    marketplace: "Marketplace", marketplaceDesc: "GMTC Store, open your own store, sell among members.",
+    profile: "Account Profile", profileDesc: "Photo, membership registration, bio, and Skill Dashboard.",
+    financial: "Financial", financialDesc: "Finance, balance, transactions, deposits, and vouchers."
   }
 };
 
@@ -50,6 +58,26 @@ function setMenuLanguage(language){
   const selected = language === "en" ? "en" : "id";
   try { localStorage.setItem("gmtc-language", selected); } catch (_) {}
   renderMainMenu(selected);
+  const menuDestinations = {
+    sportstainment: "cinema",
+    marketplace: "store",
+    profile: "account",
+    financial: "wallet"
+  };
+  Object.entries(menuDestinations).forEach(([cardName, destination]) => {
+    const card = content.querySelector(`[data-menu-card="${cardName}"]`);
+    if(!card) return;
+    card.setAttribute("role", "button");
+    card.setAttribute("tabindex", "0");
+    card.addEventListener("click", () => window.navigate?.(destination));
+    card.addEventListener("keydown", event => {
+      if(event.key === "Enter" || event.key === " "){
+        event.preventDefault();
+        window.navigate?.(destination);
+      }
+    });
+  });
+
   const scheduleLabel = document.querySelector('[data-page="weeklySchedule"] span');
   if(scheduleLabel) scheduleLabel.textContent = selected === "en" ? "SCHEDULE" : "JADWAL";
 }
@@ -100,6 +128,30 @@ export function renderMainMenu(language = getMenuLanguage()){
           <span class="gmtc-launcher-icon" aria-hidden="true"><i class="fa-regular fa-circle-question"></i></span>
           <h2>${t.information}</h2>
           <p>${t.informationDesc}</p>
+        </article>
+
+        <article class="gmtc-launcher-card" data-menu-card="sportstainment">
+          <span class="gmtc-launcher-icon" aria-hidden="true"><i class="fa-solid fa-gamepad"></i></span>
+          <h2>${t.sportstainment}</h2>
+          <p>${t.sportstainmentDesc}</p>
+        </article>
+
+        <article class="gmtc-launcher-card" data-menu-card="marketplace">
+          <span class="gmtc-launcher-icon" aria-hidden="true"><i class="fa-solid fa-store"></i></span>
+          <h2>${t.marketplace}</h2>
+          <p>${t.marketplaceDesc}</p>
+        </article>
+
+        <article class="gmtc-launcher-card" data-menu-card="profile">
+          <span class="gmtc-launcher-icon" aria-hidden="true"><i class="fa-solid fa-id-card"></i></span>
+          <h2>${t.profile}</h2>
+          <p>${t.profileDesc}</p>
+        </article>
+
+        <article class="gmtc-launcher-card" data-menu-card="financial">
+          <span class="gmtc-launcher-icon" aria-hidden="true"><i class="fa-solid fa-wallet"></i></span>
+          <h2>${t.financial}</h2>
+          <p>${t.financialDesc}</p>
         </article>
       </div>
     </section>
