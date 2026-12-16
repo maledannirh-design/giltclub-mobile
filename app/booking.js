@@ -1,4 +1,5 @@
 import { db, auth } from "./firebase.js";
+import { getOfficialPhotoUrl } from "./profilePhoto.js";
 import { createBooking, cancelBooking } from "./services/bookingService.js";
 import { showToast, showConfirm } from "./ui.js";
 import { 
@@ -648,6 +649,10 @@ async function openSessionPopup(dateStr) {
             bookingData.username ||
             "Member";
 
+        const officialPhotoUrl = shouldHideName || !bookingData.userId
+          ? ""
+          : await getOfficialPhotoUrl(bookingData.userId);
+
         members.push({
           bookingId: bookingItem.id,
           userId: bookingData.userId,
@@ -657,7 +662,7 @@ async function openSessionPopup(dateStr) {
           avatarInitial: resolvedName.charAt(0).toUpperCase(),
           photoURL: shouldHideName
             ? null
-            : memberProfile.photoURL || bookingData.photoURL || null,
+            : officialPhotoUrl || memberProfile.photoURL || bookingData.photoURL || null,
         });
 
       }
