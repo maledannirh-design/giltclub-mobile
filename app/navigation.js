@@ -157,6 +157,11 @@ export async function navigate(page){
         (await import("./mySchedule.js")).renderMySchedule();
         break;
 
+      /* ======================\n         SPORTSTAINMENT HUB\n      ====================== */
+      case "sportstainment":
+        (await import("./sportstainment.js")).renderSportstainment();
+        break;
+
       /* ======================
          TERAS (HOME)
       ====================== */
