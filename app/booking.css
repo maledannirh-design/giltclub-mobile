@@ -2014,11 +2014,14 @@ body.dark .session-status-btn[data-status="cancelled"]:disabled {
 
 /* Blue outer ring marks the date handed off from Weekly Schedule.
    Existing green session indicator remains unchanged. */
-.day-number.calendar-target-day{
+
+
+/* Highlight the date handed off from Weekly Schedule (date cell owns the class). */
+.month-day.calendar-target-day .day-number{
   position:relative;
   z-index:1;
 }
-.day-number.calendar-target-day:not(.today-day)::after{
+.month-day.calendar-target-day:not(.today-day) .day-number::after{
   content:"";
   position:absolute;
   inset:-7px;
