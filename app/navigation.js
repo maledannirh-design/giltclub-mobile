@@ -152,6 +152,11 @@ export async function navigate(page){
         (await import("./weeklySchedule.js")).renderWeeklySchedule();
         break;
 
+      /* ======================\n         MY ACTIVE BOOKINGS\n      ====================== */
+      case "mySchedule":
+        (await import("./mySchedule.js")).renderMySchedule();
+        break;
+
       /* ======================
          TERAS (HOME)
       ====================== */
