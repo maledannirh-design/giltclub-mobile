@@ -310,17 +310,37 @@ case "skill":
 // Navigate to the monthly Calendar page and open the exact date selected in Weekly Schedule.
 export async function navigateToBookingDate(dateStr){
   const bookingModule = await import("./booking.js");
-  if(!bookingModule.setWeeklySelectedDate(dateStr)) return;
+  if(!bookingModule.setWeeklySelectedDate(dateStr)) return false;
+
+  // Calendar should become the active page through the app's own lifecycle.
+  // If another navigation is finishing, wait briefly and retry instead of
+  // silently dropping the user's click due to navLock.
+  if(navLock){
+    await new Promise(resolve => setTimeout(resolve, 80));
+    if(navLock){
+      console.warn("Navigation transition still active; retrying Calendar handoff.");
+      await new Promise(resolve => setTimeout(resolve, 180));
+    }
+  }
 
   if(currentPage === "booking"){
     await bookingModule.renderBooking();
     updateActiveNav("booking");
-    return;
+    return true;
   }
 
-  // Use the normal app navigation lifecycle; this closes the weekly listener
-  // and renders the existing monthly Calendar page at the requested month.
   await navigate("booking");
+
+  // If navigate() returned early because a navigation was still locked,
+  // verify the page really changed before reporting completion.
+  if(currentPage !== "booking"){
+    console.warn("Calendar navigation did not complete on first attempt; retrying.");
+    navLock = false;
+    await navigate("booking");
+  }
+
+  updateActiveNav("booking");
+  return currentPage === "booking";
 }
 
 /* ============================
