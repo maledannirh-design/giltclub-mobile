@@ -190,10 +190,11 @@ export function setWeeklySelectedDate(dateStr){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ""))) return false;
   const [year, month] = dateStr.split("-").map(Number);
   currentMonth = new Date(year, month - 1, 1);
-  calendarFocusDate = dateStr;
-  // This is only a handoff to the Calendar page, not a request to open
-  // the date's session popup. Booking actions remain inside Calendar.
-  selectedSessionDate = null;
+
+  // Treat the handoff exactly like tapping this date in the monthly Calendar:
+  // renderFullUI() will open that date's session list after schedule data loads.
+  calendarFocusDate = null;
+  selectedSessionDate = dateStr;
   return true;
 }
 
@@ -485,7 +486,7 @@ function renderCalendarMonth() {
     };
 
     html += `
-      <div class="month-day ${hasSession ? "has-session" : ""} ${isWeekend ? "weekend":""} ${dateStr === calendarFocusDate ? "calendar-target-day" : ""}"
+      <div class="month-day ${hasSession ? "has-session" : ""} ${isWeekend ? "weekend":""}"
            data-date="${dateStr}">
 
         <div class="day-number ${hasSession ? "active-day" : ""} ${isPastDay && hasSession ? "past-day" : ""} ${isToday ? "today-day" : ""}">${d}</div>
