@@ -160,6 +160,10 @@ export async function navigate(page){
       /* ======================
          TERAS (HOME)
       ====================== */
+      case "sportstainment":
+        (await import("./sportstainment.js")).renderSportstainment();
+        break;
+
       case "home":
         (await import("./home.js")).renderHome();
         break;
