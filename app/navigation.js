@@ -46,7 +46,6 @@ function showMemberAccessForChat(){
   overlay.classList.add("show");
 }
 
-
 function showSkillMemberAccess(){
   let overlay=document.getElementById("skillMemberAccessOverlay");
   if(!overlay){
