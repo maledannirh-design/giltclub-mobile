@@ -280,12 +280,19 @@ function renderPage(){
     changeWeek(delta < 0 ? 7 : -7);
   }, {passive:true});
 
-  content.querySelectorAll("[data-book-schedule]").forEach(button => {
-    button.addEventListener("click", async () => {
+  // Event delegation is required because renderSelectedDay() creates/replaces
+  // the session cards AFTER this page's HTML has been rendered.
+  // Binding directly to [data-book-schedule] here misses the button entirely.
+  if(content.dataset.weeklyBookingDelegate !== "true"){
+    content.dataset.weeklyBookingDelegate = "true";
+    content.addEventListener("click", async event => {
+      const button = event.target.closest("[data-book-schedule]");
+      if(!button || !content.contains(button) || button.disabled) return;
+
       const scheduleId = button.dataset.bookSchedule;
-      if(!scheduleId || button.disabled) return;
       const schedule = weeklySchedules.find(item => item.id === scheduleId);
       if(!schedule?.date) return;
+
       button.disabled = true;
       const originalLabel = button.textContent;
       button.textContent = getLanguage() === "en" ? "Opening Calendar..." : "Membuka Kalender...";
@@ -296,7 +303,6 @@ function renderPage(){
       } catch(error) {
         console.error("Open Calendar on selected date failed:", error);
         alert("Kalender belum dapat dibuka. Silakan coba kembali.");
-        if(button.isConnected) button.textContent = originalLabel;
       } finally {
         if(button.isConnected){
           button.disabled = false;
@@ -304,7 +310,7 @@ function renderPage(){
         }
       }
     });
-  });
+  }
 
   renderSelectedDay();
   if(token !== renderToken) return;
