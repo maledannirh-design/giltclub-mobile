@@ -77,20 +77,6 @@ function setMenuLanguage(language){
     });
   });
 
-  const sportstainmentCard = content.querySelector('[data-menu-card="sportstainment"]');
-  if(sportstainmentCard){
-    sportstainmentCard.setAttribute("role", "button");
-    sportstainmentCard.setAttribute("tabindex", "0");
-    const openSportstainment = () => showSportstainmentChoices(content, lang);
-    sportstainmentCard.addEventListener("click", openSportstainment);
-    sportstainmentCard.addEventListener("keydown", event => {
-      if(event.key === "Enter" || event.key === " "){
-        event.preventDefault();
-        openSportstainment();
-      }
-    });
-  }
-
   const scheduleLabel = document.querySelector('[data-page="weeklySchedule"] span');
   if(scheduleLabel) scheduleLabel.textContent = selected === "en" ? "SCHEDULE" : "JADWAL";
 }
@@ -183,6 +169,20 @@ export function renderMainMenu(language = getMenuLanguage()){
       if(event.key === "Enter" || event.key === " "){
         event.preventDefault();
         window.navigate?.("membership");
+      }
+    });
+  }
+
+  const sportstainmentCard = content.querySelector('[data-menu-card="sportstainment"]');
+  if(sportstainmentCard){
+    sportstainmentCard.setAttribute("role", "button");
+    sportstainmentCard.setAttribute("tabindex", "0");
+    const openSportstainment = () => window.navigate?.("sportstainment");
+    sportstainmentCard.addEventListener("click", openSportstainment);
+    sportstainmentCard.addEventListener("keydown", event => {
+      if(event.key === "Enter" || event.key === " "){
+        event.preventDefault();
+        openSportstainment();
       }
     });
   }
