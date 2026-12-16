@@ -4931,3 +4931,18 @@ body.admin-user .bottom-nav:not(.store-gate-open) button span{
   .home-progress-group.home-checkin-focus{padding:20px 17px;}
   .home-progress-group.home-checkin-focus .daily-days > .daily-box{flex-basis:94px;min-width:94px;}
 }
+
+
+/* GMTC NAV CLEANUP — keep routes intact; hide selected bottom navigation entries only. */
+.bottom-nav:not(.store-gate-open){
+  grid-template-columns:repeat(5,minmax(0,1fr)) !important;
+}
+body.admin-user .bottom-nav:not(.store-gate-open){
+  grid-template-columns:repeat(5,minmax(0,1fr)) !important;
+}
+.bottom-nav button[data-page="wallet"],
+.bottom-nav button[data-page="store"],
+.bottom-nav button[data-page="account"],
+.bottom-nav button[data-page="admin"]{
+  display:none !important;
+}
