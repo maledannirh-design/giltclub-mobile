@@ -1,0 +1,3 @@
+{
+  "_comment": "Isi dengan UID Firebase sebagai key dan path foto resmi relatif terhadap folder app sebagai value. Contoh: \"firebaseUid\": \"assets/member-photos/firebaseUid.webp\""
+}
