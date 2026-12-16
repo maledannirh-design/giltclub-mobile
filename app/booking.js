@@ -36,6 +36,7 @@ let userBookings = [];
 let currentMonth = new Date();
 let selectedSport = "all";
 let selectedSessionDate = null;
+let calendarFocusDate = null;
 let slideDirection = "next";
 let players = [];
 let matches = [];
@@ -189,7 +190,10 @@ export function setWeeklySelectedDate(dateStr){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ""))) return false;
   const [year, month] = dateStr.split("-").map(Number);
   currentMonth = new Date(year, month - 1, 1);
-  selectedSessionDate = dateStr;
+  calendarFocusDate = dateStr;
+  // This is only a handoff to the Calendar page, not a request to open
+  // the date's session popup. Booking actions remain inside Calendar.
+  selectedSessionDate = null;
   return true;
 }
 
@@ -489,7 +493,7 @@ function renderCalendarMonth() {
     };
 
     html += `
-      <div class="month-day ${hasSession ? "has-session" : ""} ${isWeekend ? "weekend":""}"
+      <div class="month-day ${hasSession ? "has-session" : ""} ${isWeekend ? "weekend":""} ${dateStr === calendarFocusDate ? "calendar-target-day" : ""}"
            data-date="${dateStr}">
 
         <div class="day-number ${hasSession ? "active-day" : ""} ${isPastDay && hasSession ? "past-day" : ""} ${isToday ? "today-day" : ""}">${d}</div>
@@ -2088,6 +2092,7 @@ function attachGlobalEvents(){
     // ===== Klik tanggal kalender =====
     const monthDay = e.target.closest(".month-day");
     if (monthDay && !monthDay.classList.contains("empty")) {
+      calendarFocusDate = monthDay.dataset.date;
       openSessionPopup(monthDay.dataset.date);
       return;
     }
