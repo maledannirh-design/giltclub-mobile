@@ -313,30 +313,15 @@ export async function navigateToBookingDate(dateStr){
   const bookingModule = await import("./booking.js");
   if(!bookingModule.setWeeklySelectedDate(dateStr)) return;
 
-  // Stop the weekly Firestore listener before switching to Calendar.
-  if(currentPage === "weeklySchedule"){
-    const weeklyModule = await import("./weeklySchedule.js");
-    weeklyModule.cleanupWeeklySchedule();
-  }
   if(currentPage === "booking"){
     await bookingModule.renderBooking();
     updateActiveNav("booking");
     return;
   }
 
-  currentPage = "booking";
-  document.body.classList.remove("launcher-page");
-  const content = document.getElementById("content");
-  if(!content) return;
-  content.innerHTML = '<div style="padding:20px;text-align:center;opacity:.6;">Loading...</div>';
-  updateActiveNav("booking");
-
-  try{
-    await bookingModule.renderBooking();
-  }catch(error){
-    console.error("Calendar date navigation failed:",error);
-    content.innerHTML = '<div style="padding:20px;color:#b91c1c;">Kalender gagal dibuka. Silakan coba kembali.</div>';
-  }
+  // Use the normal app navigation lifecycle; this closes the weekly listener
+  // and renders the existing monthly Calendar page at the requested month.
+  await navigate("booking");
 }
 
 /* ============================
