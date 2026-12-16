@@ -287,14 +287,21 @@ function renderPage(){
       const schedule = weeklySchedules.find(item => item.id === scheduleId);
       if(!schedule?.date) return;
       button.disabled = true;
+      const originalLabel = button.textContent;
+      button.textContent = getLanguage() === "en" ? "Opening Calendar..." : "Membuka Kalender...";
       try {
         const navigationModule = await import("./navigation.js");
-        await navigationModule.navigateToBookingDate(schedule.date);
+        const opened = await navigationModule.navigateToBookingDate(schedule.date);
+        if(!opened) throw new Error("Calendar navigation was not completed.");
       } catch(error) {
         console.error("Open Calendar on selected date failed:", error);
         alert("Kalender belum dapat dibuka. Silakan coba kembali.");
+        if(button.isConnected) button.textContent = originalLabel;
       } finally {
-        if(button.isConnected) button.disabled = false;
+        if(button.isConnected){
+          button.disabled = false;
+          button.textContent = originalLabel;
+        }
       }
     });
   });
