@@ -285,16 +285,13 @@ function renderPage(){
       if(!scheduleId || button.disabled) return;
       const schedule = weeklySchedules.find(item => item.id === scheduleId);
       if(!schedule?.date) return;
-      if(!auth.currentUser){
-        await window.navigate?.("account");
-        return;
-      }
       button.disabled = true;
       try {
         const navigationModule = await import("./navigation.js");
         await navigationModule.navigateToBookingDate(schedule.date);
       } catch(error) {
-        console.error("Open class reservation details failed:", error);
+        console.error("Open Calendar on selected date failed:", error);
+        alert("Kalender belum dapat dibuka. Silakan coba kembali.");
       } finally {
         if(button.isConnected) button.disabled = false;
       }
