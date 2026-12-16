@@ -4908,3 +4908,26 @@ body.admin-user .bottom-nav:not(.store-gate-open) button span{
   letter-spacing:-.2px;
   white-space:nowrap;
 }
+
+
+/* TERAS CHECK-IN FOCUS — larger single-purpose card after removing monthly verification */
+.home-progress-group.home-checkin-focus{
+  margin-top:28px;padding:24px;border-radius:24px;
+}
+.home-progress-group.home-checkin-focus .daily-header{margin-bottom:20px;}
+.home-progress-group.home-checkin-focus .daily-title{font-size:18px;font-weight:750;}
+.home-progress-group.home-checkin-focus .daily-info{font-size:13px;}
+.home-progress-group.home-checkin-focus .daily-days{gap:11px;padding:2px 1px 12px;}
+.home-progress-group.home-checkin-focus .daily-days > .daily-box{
+  flex:0 0 100px;min-width:100px;min-height:82px;padding:15px 10px;border-radius:16px;
+}
+.home-progress-group.home-checkin-focus .daily-day{font-size:13px;}
+.home-progress-group.home-checkin-focus .daily-reward{font-size:14px;font-weight:750;}
+.home-progress-group.home-checkin-focus .daily-status{
+  margin-top:16px;min-height:46px;display:flex;align-items:center;justify-content:center;
+  padding:13px 15px;font-size:13px;line-height:1.5;
+}
+@media(max-width:380px){
+  .home-progress-group.home-checkin-focus{padding:20px 17px;}
+  .home-progress-group.home-checkin-focus .daily-days > .daily-box{flex-basis:94px;min-width:94px;}
+}
