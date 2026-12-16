@@ -9,7 +9,7 @@ import {
   getDoc, setDoc, addDoc, serverTimestamp, writeBatch } from "./firestore.js";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "./storage.js";
 import {
-  getDatabase, ref, set, onDisconnect, onValue
+  getDatabase, ref as databaseRef, set, onDisconnect, onValue
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 // 🔥 TARUH DI SINI
@@ -519,10 +519,11 @@ export function bindPhotoUpload() {
         return;
       }
 
-      const storageRef = ref(storage, `profilePhotos/${user.uid}`);
+      // Gunakan Firebase Storage ref, bukan Realtime Database ref.
+      const photoStorageRef = storageRef(storage, `profilePhotos/${user.uid}`);
 
-      await uploadBytes(storageRef, file);
-      const downloadURL = await getDownloadURL(storageRef);
+      await uploadBytes(photoStorageRef, file);
+      const downloadURL = await getDownloadURL(photoStorageRef);
 
       await updateDoc(doc(db, "users", user.uid), {
         photoURL: downloadURL
@@ -612,7 +613,7 @@ const rtdb = getDatabase();
 auth.onAuthStateChanged(user=>{
   if(!user) return;
 
-  const statusRef = ref(rtdb, "status/" + user.uid);
+  const statusRef = databaseRef(rtdb, "status/" + user.uid);
 
   set(statusRef,{
     online: true,
