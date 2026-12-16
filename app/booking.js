@@ -196,14 +196,6 @@ export function setWeeklySelectedDate(dateStr){
   return true;
 }
 
-// Open the existing calendar-date session popup from the weekly schedule page.
-// This preserves the normal Join / waitlist / session-detail flow.
-export async function openWeeklyScheduleDate(dateStr){
-  if(!setWeeklySelectedDate(dateStr)) return;
-  const nav = await import("./navigation.js");
-  await nav.navigate("booking");
-}
-
 // Stop Firestore listeners when leaving the Booking page.
 export function cleanupBookingListeners(){
   selectedSessionDate = null;
