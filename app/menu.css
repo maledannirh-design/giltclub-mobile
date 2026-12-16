@@ -112,5 +112,7 @@
   .gmtc-launcher-card{min-height:116px}
 }
 
-.gmtc-launcher-card[data-menu-card="schedule"]{cursor:pointer}
-.gmtc-launcher-card[data-menu-card="schedule"]:focus-visible{outline:2px solid var(--color-highlight);outline-offset:3px}
+.gmtc-launcher-card[data-menu-card]{cursor:pointer;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.gmtc-launcher-card[data-menu-card]:active{transform:scale(.985)}
+.gmtc-launcher-card[data-menu-card]:focus-visible{outline:2px solid var(--color-highlight);outline-offset:3px}
+@media(min-width:521px){.gmtc-launcher-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
