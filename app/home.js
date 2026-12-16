@@ -1,12 +1,10 @@
-import { auth, db, rtdb } from "./firebase.js";
-import { ref as rtdbRef, onValue as rtdbOnValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { auth, db } from "./firebase.js";
 import {
   doc,
   getDoc
 } from "./firestore.js";
 import { renderMemberCard } from "./utils.js";
 import { onSnapshot, getDocs, query, collection, where, addDoc, serverTimestamp } from "./firestore.js";
-import { getVerifiedProgress } from "./verifiedlist/verifiedProgressEngine.js";
 import { listenBroadcast } from "./broadcastListener.js";
 
 let userUnsubscribe = null;
@@ -76,16 +74,12 @@ content.innerHTML = `
             <div class="home-gpoint">${userData.gPoint || 0} G-Point</div>
           </div>
         </div>
-        <div class="home-media-actions cinema-only-actions">
-          <div class="videolab-btn cinema-room-btn" role="button" tabindex="0" aria-label="Buka Bioskop dan Karaoke"><i class="fa-solid fa-microphone"></i><span>Bioskop &amp; Karaoke</span></div>
         </div>
       </div>
 
       <div class="home-profile-right">
         <div class="leaderboard-btn"><i class="fa-solid fa-crown"></i><span>Leaderboard</span></div>
         <div class="championclub-btn"><i class="fa-solid fa-trophy"></i><span>Champion Club</span></div>
-        <div class="home-media-actions video-only-actions">
-          <div class="videolab-btn" role="button" tabindex="0" aria-label="Buka Video Lab"><i class="fa-solid fa-film"></i><span>Video Lab</span></div>
         </div>
       </div>
 
@@ -94,7 +88,7 @@ content.innerHTML = `
         ${await renderPromoCarousel()}
 
     <!-- DAILY CHECK-IN -->
-    <div class="home-progress-group">
+    <div class="home-progress-group home-checkin-focus">
     <div class="daily-card">
 
       <div class="daily-header">
@@ -126,7 +120,6 @@ content.innerHTML = `
       </div>
 
     </div>
-    ${renderVerifiedProgress(userData)}
     </div>
     ${await renderActivitySummaryCard()}
 
@@ -163,38 +156,6 @@ content.innerHTML = `
       }
     });
 
-  // Video Lab opens as a separate static page; no additional Firebase listeners.
-  const videoLabButton = document.querySelector(".home-media-actions .videolab-btn:not(.cinema-room-btn)");
-  const openVideoLab = () => { window.location.href = new URL("./videolab/", import.meta.url).href; };
-  videoLabButton?.addEventListener("click", openVideoLab);
-  videoLabButton?.addEventListener("keydown", event => {
-    if(event.key === "Enter" || event.key === " "){ event.preventDefault(); openVideoLab(); }
-  });
-
-  // Live room occupancy badge (presence is written by the Cinema page).
-  const cinemaCountButton = document.querySelector(".cinema-room-btn");
-  if (window.stopCinemaCountListener) window.stopCinemaCountListener();
-  const stopCinemaCountListener = rtdbOnValue(rtdbRef(rtdb, "cinema/rooms/main/presence"), snapshot => {
-    const count = snapshot.size;
-    const label = cinemaCountButton?.querySelector("span");
-    if (label) label.textContent = `Bioskop & Karaoke (${count})`;
-  }, error => {
-    // Realtime Database Rules may deny presence reads until access is configured.
-    // Avoid a red console error on the home page before Cinema is opened.
-    if (error?.code !== "PERMISSION_DENIED") console.warn("Cinema member count unavailable:", error?.message || error);
-    const label = cinemaCountButton?.querySelector("span");
-    if (label) label.textContent = "Bioskop & Karaoke";
-  });
-  window.stopCinemaCountListener = stopCinemaCountListener;
-
-  const cinemaRoomButton = document.querySelector(".cinema-room-btn");
-  const openCinemaRoom = () => { window.location.href = new URL("./cinema/", import.meta.url).href; };
-  cinemaRoomButton?.addEventListener("click", openCinemaRoom);
-  cinemaRoomButton?.addEventListener("keydown", event => {
-    if(event.key === "Enter" || event.key === " "){ event.preventDefault(); openCinemaRoom(); }
-  });
-
-  // Video Lab is an independent static page; no Firebase listeners are added.
   /* =============================
      REALTIME GPOINT LISTENER
   ============================= */
@@ -551,7 +512,6 @@ async function renderPublicActivitySummary(content){
         <div class="home-profile-right">
           <div class="leaderboard-btn"><i class="fa-solid fa-crown"></i><span>Leaderboard</span></div>
           <div class="championclub-btn"><i class="fa-solid fa-trophy"></i><span>Champion Club</span></div>
-          <div class="videolab-btn" role="button" tabindex="0" aria-label="Buka Video Lab"><i class="fa-solid fa-film"></i><span>Video Lab</span></div>
         </div>
       </div>
       <div class="home-progress-group guest-progress-group"><div class="daily-card guest-protected-card">
@@ -561,13 +521,7 @@ async function renderPublicActivitySummary(content){
         </div>
         <div class="daily-status guest-checkin-box" role="button" tabindex="0" onclick="openGuestCheckinAccess()">Scan kartu Anda untuk check-in hari ini</div>
       </div>
-      <div class="verified-progress-card guest-protected-card" role="button" tabindex="0" onclick="openGuestCheckinAccess()">
-        <div class="verified-title">Progress Verified (Bulan Ini)</div>
-        <div class="verified-row"><div>Kehadiran bulan ini</div><div>0 / 2</div></div>
-        <div class="verified-bar"><div class="verified-fill" style="width:0%"></div></div>
-        <div class="verified-row"><div>Kontribusi bulan ini</div><div>Rp 0 / Rp 250.000</div></div>
-        <div class="verified-bar"><div class="verified-fill gold" style="width:0%"></div></div>
-      </div></div>
+      </div>
       ${await renderActivitySummaryCard()}
     </div>
     <div id="guestCheckinAccessOverlay" class="member-access-overlay" onclick="if(event.target===this)closeGuestCheckinAccess()">
@@ -596,10 +550,6 @@ async function renderPublicActivitySummary(content){
   renderWelcomeMascot(true);
   document.querySelector(".leaderboard-btn")?.addEventListener("click",()=>window.navigate?.("leaderboard"));
   document.querySelector(".championclub-btn")?.addEventListener("click",()=>window.navigate?.("championClub"));
-  // Guest launcher: separate static page, no app listeners.
-  const guestVideoLabButton = document.querySelector(".videolab-btn");
-  guestVideoLabButton?.addEventListener("click", () => { window.location.href = new URL("./videolab/", import.meta.url).href; });
-  guestVideoLabButton?.addEventListener("keydown", event => { if(event.key === "Enter" || event.key === " "){ event.preventDefault(); window.location.href = new URL("./videolab/", import.meta.url).href; } });
 }
 window.openGuestCheckinAccess = function(){document.getElementById("guestCheckinAccessOverlay")?.classList.add("show");};
 window.closeGuestCheckinAccess = function(){document.getElementById("guestCheckinAccessOverlay")?.classList.remove("show");};
@@ -721,80 +671,6 @@ function startResetCountdown(){
 
   update();
   countdownInterval = setInterval(update,1000);
-}
-
-function renderVerifiedProgress(userData){
-
-  const data = getVerifiedProgress(userData);
-  if(!data) return "";
-
-  // ✅ SAFE + CLAMP
-  const attPercent = Math.min(
-    data.attendance.max > 0
-      ? (data.attendance.value / data.attendance.max) * 100
-      : 0,
-    100
-  );
-
-  const finPercent = Math.min(
-    data.financial.max > 0
-      ? (data.financial.value / data.financial.max) * 100
-      : 0,
-    100
-  );
-
-  const attendanceDone = data.attendance.value >= data.attendance.max;
-  const financialDone = data.financial.value >= data.financial.max;
-
-  return `
-    <div class="verified-progress-card">
-
-      <div class="verified-title">
-        Progress Verified (Bulan Ini)
-      </div>
-
-      <!-- ATTENDANCE -->
-      <div class="verified-row">
-        <div>Kehadiran bulan ini (tanpa voucher)</div>
-        <div>
-          ${data.attendance.value} / ${data.attendance.max}
-          ${attendanceDone ? '<span class="verified-check">✔</span>' : ''}
-        </div>
-      </div>
-
-      <div class="verified-bar">
-        <div class="verified-fill ${attendanceDone ? 'full' : ''}"
-             style="width:${attPercent}%">
-        </div>
-      </div>
-
-      <!-- FINANCIAL -->
-      <div class="verified-row">
-        <div>Kontribusi bulan ini</div>
-        <div>
-          ${formatRupiah(data.financial.value)} /
-          ${formatRupiah(data.financial.max)}
-          ${financialDone ? '<span class="verified-check">✔</span>' : ''}
-        </div>
-      </div>
-
-      <div class="verified-bar">
-        <div class="verified-fill ${
-          financialDone ? 'full' : 'gold'
-        }"
-             style="width:${finPercent}%">
-        </div>
-      </div>
-
-    </div>
-  `;
-}
-
-
-function formatRupiah(num){
-  return "Rp " + (num || 0)
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g,".");
 }
 
 window.openDailyScan = function(day){
