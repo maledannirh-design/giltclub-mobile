@@ -72,6 +72,25 @@ function setMenuLanguage(language){
     });
   }
 
+  const menuDestinations = {
+    marketplace: "store",
+    profile: "account",
+    financial: "wallet"
+  };
+  Object.entries(menuDestinations).forEach(([cardName, destination]) => {
+    const card = content.querySelector(`[data-menu-card="${cardName}"]`);
+    if(!card) return;
+    card.setAttribute("role", "button");
+    card.setAttribute("tabindex", "0");
+    card.addEventListener("click", () => window.navigate?.(destination));
+    card.addEventListener("keydown", event => {
+      if(event.key === "Enter" || event.key === " "){
+        event.preventDefault();
+        window.navigate?.(destination);
+      }
+    });
+  });
+
   const scheduleLabel = document.querySelector('[data-page="weeklySchedule"] span');
   if(scheduleLabel) scheduleLabel.textContent = selected === "en" ? "SCHEDULE" : "JADWAL";
 }
