@@ -183,14 +183,12 @@ export function bindPhotoUpload() {
 
     try {
       await saveLocalPhoto(currentUser.uid, file);
-      showToast("Preview foto tersimpan di perangkat ini.", "success");
     } catch (error) {
       console.error("Local photo persistence failed:", error);
-      showToast("Preview tampil, tetapi gagal disimpan untuk refresh.", "error");
+      showToast("Foto tampil, tetapi belum tersimpan di perangkat.", "error");
     }
 
     try {
-      showToast("Mengirim foto asli ke Google Drive...", "default");
 
       const idToken = await currentUser.getIdToken();
       const base64 = await fileToBase64(file);
@@ -215,12 +213,12 @@ export function bindPhotoUpload() {
       });
 
       showToast(
-        "Permintaan upload dikirim. Periksa Drive untuk memastikan file tersimpan.",
+        "Foto berhasil dikirim, menunggu verifikasi admin untuk ditampilkan publik.",
         "success"
       );
     } catch (error) {
       console.error("GMTC photo upload dispatch failed:", error);
-      showToast("Pengiriman ke Drive gagal. Preview lokal tetap tersimpan.", "error");
+      showToast("Upload foto gagal. Silakan coba lagi.", "error");
     } finally {
       photoInput.value = "";
     }
