@@ -206,8 +206,9 @@ export async function renderMySchedule(){
       .filter(schedule => {
         if(!schedule.date || schedule.date < today) return false;
         if(["cancelled","canceled"].includes(String(schedule.status || "").toLowerCase())) return false;
-        const start = sessionTimestamp(schedule);
-        return Number.isFinite(start) && start >= now;
+        const endTime = String(schedule.endTime || schedule.startTime || "23:59");
+        const end = Date.parse(String(schedule.date) + "T" + endTime + ":00+08:00");
+        return Number.isFinite(end) && end >= now;
       })
       .sort((a,b) => sessionTimestamp(a) - sessionTimestamp(b));
 
