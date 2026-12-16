@@ -671,12 +671,14 @@ export function renderMembers(){
     }, 50);
   }
 
-  function renderUI(){
+  async function renderUI(){
 
     if(!usersCache.length){
       listEl.innerHTML = "Belum ada member.";
       return;
     }
+
+    const officialPhotos = new Map(await Promise.all(usersCache.map(async userDoc => [userDoc.id, await getOfficialPhotoUrl(userDoc.id)])));
 
     let html = "";
 
@@ -700,8 +702,8 @@ export function renderMembers(){
       if(data.role === "supercoach") badgeClass = "badge-supercoach";
       if(data.role === "coach") badgeClass = "badge-coach";
 
-      const avatar = data.photoURL
-        ? `<img src="${data.photoURL}" class="member-avatar-img">`
+      const avatar = officialPhotos.get(uid)
+        ? `<img src="${officialPhotos.get(uid)}" class="member-avatar-img">`
         : `👤`;
 
       html += `
@@ -1053,11 +1055,11 @@ window.handleChat = async function(targetUid){
         userMap: {
           [myUid]: {
             username: myData.username || "User",
-            avatar: myData.photoURL || ""
+            avatar: await getOfficialPhotoUrl(myUid)
           },
           [targetUid]: {
             username: targetData.username || "User",
-            avatar: targetData.photoURL || ""
+            avatar: await getOfficialPhotoUrl(targetUid)
           }
         },
 
