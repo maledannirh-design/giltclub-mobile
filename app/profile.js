@@ -1,4 +1,5 @@
-import { auth, db, storage } from "./firebase.js";
+import { auth, db } from "./firebase.js";
+import { bindPhotoUpload, getOfficialPhotoUrl } from "./profilePhoto.js";
 import { login, register, logout } from "./auth.js";
 import { showToast } from "./ui.js";
 let currentUserData = null;
@@ -7,7 +8,6 @@ import {
   doc, updateDoc, where, collection, query, increment,
   orderBy, onSnapshot, getDocs, runTransaction,
   getDoc, setDoc, addDoc, serverTimestamp, writeBatch } from "./firestore.js";
-import { ref as storageRef, uploadBytes, getDownloadURL } from "./storage.js";
 import {
   getDatabase, ref as databaseRef, set, onDisconnect, onValue
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -272,6 +272,8 @@ export async function renderAccountUI(){
     }
   }
 
+  const officialPhotoUrl = user ? await getOfficialPhotoUrl(user.uid) : "";
+
   content.innerHTML = `
   <div class="account-container page-fade">
 
@@ -280,9 +282,9 @@ export async function renderAccountUI(){
       <div class="account-top">
         <div class="account-avatar" id="avatarTrigger">
           ${
-            currentUserData?.photoURL
-              ? `<img src="${currentUserData.photoURL}" class="account-avatar-img">`
-              : `<div class="avatar-icon">👩</div>`
+            officialPhotoUrl
+              ? `<img src="${officialPhotoUrl}" class="account-avatar-img" alt="Foto profil">`
+              : `<div class="avatar-icon">👤</div>`
           }
         </div>
 
@@ -499,45 +501,6 @@ const menuMembers  = document.getElementById("menuMembers");
 /* =========================================
    PHOTO UPLOAD
 ========================================= */
-export function bindPhotoUpload() {
-
-  const photoInput = document.getElementById("photoInput");
-  if (!photoInput) return;
-
-  photoInput.addEventListener("change", async (e) => {
-
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const user = auth.currentUser;
-    if (!user) return;
-
-    try {
-
-      if (file.size > 500 * 1024) {
-        alert("Max 500kb only");
-        return;
-      }
-
-      // Gunakan Firebase Storage ref, bukan Realtime Database ref.
-      const photoStorageRef = storageRef(storage, `profilePhotos/${user.uid}`);
-
-      await uploadBytes(photoStorageRef, file);
-      const downloadURL = await getDownloadURL(photoStorageRef);
-
-      await updateDoc(doc(db, "users", user.uid), {
-        photoURL: downloadURL
-      });
-
-      location.reload();
-
-    } catch (err) {
-      console.error("Upload error:", err);
-      alert("Upload failed");
-    }
-
-  });
-}
 /* =========================================
    EVENTS - LEMBAR AKUN LOG OUT AND REGISTER
 ========================================= */
