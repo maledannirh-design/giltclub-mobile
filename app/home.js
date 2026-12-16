@@ -74,13 +74,11 @@ content.innerHTML = `
             <div class="home-gpoint">${userData.gPoint || 0} G-Point</div>
           </div>
         </div>
-        </div>
       </div>
 
       <div class="home-profile-right">
         <div class="leaderboard-btn"><i class="fa-solid fa-crown"></i><span>Leaderboard</span></div>
         <div class="championclub-btn"><i class="fa-solid fa-trophy"></i><span>Champion Club</span></div>
-        </div>
       </div>
 
     </div>
