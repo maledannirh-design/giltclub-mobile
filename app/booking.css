@@ -2009,3 +2009,19 @@ body.dark .session-status-btn[data-status="cancelled"]:disabled {
   color: #ffc0c4;
 }
 
+
+
+/* Blue outer ring marks the date handed off from Weekly Schedule.
+   Existing green session indicator remains unchanged. */
+.day-number.calendar-target-day{
+  position:relative;
+  z-index:1;
+}
+.day-number.calendar-target-day:not(.today-day)::after{
+  content:"";
+  position:absolute;
+  inset:-7px;
+  border:3px solid #2563eb;
+  border-radius:50%;
+  pointer-events:none;
+}
