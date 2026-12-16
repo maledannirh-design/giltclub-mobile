@@ -58,6 +58,20 @@ function setMenuLanguage(language){
   const selected = language === "en" ? "en" : "id";
   try { localStorage.setItem("gmtc-language", selected); } catch (_) {}
   renderMainMenu(selected);
+  const learningCard = content.querySelector('[data-menu-card="learning"]');
+  if(learningCard){
+    learningCard.setAttribute("role", "button");
+    learningCard.setAttribute("tabindex", "0");
+    const openLearning = () => window.navigate?.("videolab");
+    learningCard.addEventListener("click", openLearning);
+    learningCard.addEventListener("keydown", event => {
+      if(event.key === "Enter" || event.key === " "){
+        event.preventDefault();
+        openLearning();
+      }
+    });
+  }
+
   const sportstainmentCard = content.querySelector('[data-menu-card="sportstainment"]');
   if(sportstainmentCard){
     sportstainmentCard.setAttribute("role", "button");
