@@ -3,9 +3,89 @@ import { showToast } from "./ui.js";
 
 const DRIVE_UPLOAD_URL = "https://script.google.com/macros/s/AKfycbx2vL7uvJdevfJQH_A1jRtNHWQYKs9VVK6UXYJpaVUkI4O9UKz3uMMnqze3aDktxr7U/exec";
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const LOCAL_DB_NAME = "gmtc-member-photo-cache";
+const LOCAL_STORE_NAME = "pending-photos";
+const LOCAL_DB_VERSION = 1;
 
 let photoMapPromise = null;
 let previewObjectUrl = null;
+let localDbPromise = null;
+
+function openLocalPhotoDB() {
+  if (!("indexedDB" in window)) {
+    return Promise.reject(new Error("Browser tidak mendukung penyimpanan foto lokal."));
+  }
+
+  if (!localDbPromise) {
+    localDbPromise = new Promise((resolve, reject) => {
+      const request = indexedDB.open(LOCAL_DB_NAME, LOCAL_DB_VERSION);
+
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(LOCAL_STORE_NAME)) {
+          db.createObjectStore(LOCAL_STORE_NAME, { keyPath: "uid" });
+        }
+      };
+
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Gagal membuka penyimpanan foto lokal."));
+      request.onblocked = () => reject(new Error("Penyimpanan foto lokal sedang diblokir tab lain."));
+    }).catch(error => {
+      localDbPromise = null;
+      throw error;
+    });
+  }
+
+  return localDbPromise;
+}
+
+async function saveLocalPhoto(uid, file) {
+  const db = await openLocalPhotoDB();
+
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(LOCAL_STORE_NAME, "readwrite");
+    transaction.objectStore(LOCAL_STORE_NAME).put({
+      uid,
+      blob: file,
+      fileName: file.name,
+      mimeType: file.type,
+      savedAt: Date.now()
+    });
+
+    transaction.oncomplete = () => resolve(true);
+    transaction.onerror = () => reject(transaction.error || new Error("Gagal menyimpan preview foto."));
+    transaction.onabort = () => reject(transaction.error || new Error("Penyimpanan preview foto dibatalkan."));
+  });
+}
+
+async function getLocalPhoto(uid) {
+  const db = await openLocalPhotoDB();
+
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(LOCAL_STORE_NAME, "readonly");
+    const request = transaction.objectStore(LOCAL_STORE_NAME).get(uid);
+
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => reject(request.error || new Error("Gagal membaca preview foto lokal."));
+  });
+}
+
+function applyLocalPreview(avatarTrigger, blob) {
+  if (!avatarTrigger || !blob) return;
+
+  if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+  previewObjectUrl = URL.createObjectURL(blob);
+
+  let image = avatarTrigger.querySelector("img.account-avatar-img");
+  if (!image) {
+    image = document.createElement("img");
+    image.className = "account-avatar-img";
+    image.alt = "Preview foto profil";
+    avatarTrigger.replaceChildren(image);
+  }
+
+  image.src = previewObjectUrl;
+}
 
 export async function getOfficialPhotoUrl(uid) {
   if (!uid) return "";
@@ -28,8 +108,6 @@ export async function getOfficialPhotoUrl(uid) {
 
     if (typeof photoPath !== "string" || !photoPath.trim()) return "";
 
-    // Mapping values are paths relative to the app directory, e.g.
-    // assets/member-photos/UID.webp
     return new URL(photoPath, import.meta.url).href;
   } catch (error) {
     console.warn("Official member photo mapping could not be loaded:", error);
@@ -59,16 +137,30 @@ function fileToBase64(file) {
 export function bindPhotoUpload() {
   const photoInput = document.getElementById("photoInput");
   const avatarTrigger = document.getElementById("avatarTrigger");
+  const user = auth.currentUser;
 
-  if (!photoInput || photoInput.dataset.photoUploadBound === "true") return;
+  if (!photoInput || !avatarTrigger || !user) return;
+
+  // Restore the member's own pending preview after page refresh.
+  getLocalPhoto(user.uid)
+    .then(savedPhoto => {
+      if (savedPhoto && savedPhoto.blob && auth.currentUser?.uid === user.uid) {
+        applyLocalPreview(avatarTrigger, savedPhoto.blob);
+      }
+    })
+    .catch(error => {
+      console.warn("Could not restore local profile photo preview:", error);
+    });
+
+  if (photoInput.dataset.photoUploadBound === "true") return;
   photoInput.dataset.photoUploadBound = "true";
 
   photoInput.addEventListener("change", async event => {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
 
-    const user = auth.currentUser;
-    if (!user) {
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
       showToast("Silakan login terlebih dahulu.", "error");
       photoInput.value = "";
       return;
@@ -86,38 +178,33 @@ export function bindPhotoUpload() {
       return;
     }
 
-    // Local preview is immediate and does not change the official photo.
-    if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
-    previewObjectUrl = URL.createObjectURL(file);
+    // Display immediately, then persist the original Blob in IndexedDB.
+    applyLocalPreview(avatarTrigger, file);
 
-    if (avatarTrigger) {
-      let image = avatarTrigger.querySelector("img.account-avatar-img");
-      if (!image) {
-        image = document.createElement("img");
-        image.className = "account-avatar-img";
-        image.alt = "Preview foto profil";
-        avatarTrigger.replaceChildren(image);
-      }
-      image.src = previewObjectUrl;
+    try {
+      await saveLocalPhoto(currentUser.uid, file);
+      showToast("Preview foto tersimpan di perangkat ini.", "success");
+    } catch (error) {
+      console.error("Local photo persistence failed:", error);
+      showToast("Preview tampil, tetapi gagal disimpan untuk refresh.", "error");
     }
 
     try {
-      showToast("Foto dipilih. Mengirim foto asli ke Drive...", "default");
+      showToast("Mengirim foto asli ke Google Drive...", "default");
 
-      const idToken = await user.getIdToken();
+      const idToken = await currentUser.getIdToken();
       const base64 = await fileToBase64(file);
 
       const payload = {
-        uid: user.uid,
+        uid: currentUser.uid,
         idToken,
         fileName: file.name,
         mimeType: file.type,
         base64
       };
 
-      // Apps Script ContentService redirects its response cross-origin.
-      // no-cors avoids a preflight; the browser will not expose the response
-      // body/status, so this confirms dispatch, not Drive-side acceptance.
+      // no-cors prevents preflight, but the browser cannot inspect the
+      // Apps Script response. A dispatch is not proof of Drive acceptance.
       await fetch(DRIVE_UPLOAD_URL, {
         method: "POST",
         mode: "no-cors",
@@ -128,14 +215,13 @@ export function bindPhotoUpload() {
       });
 
       showToast(
-        "Permintaan upload dikirim. Periksa folder Drive untuk memastikan file tersimpan.",
+        "Permintaan upload dikirim. Periksa Drive untuk memastikan file tersimpan.",
         "success"
       );
     } catch (error) {
       console.error("GMTC photo upload dispatch failed:", error);
-      showToast("Pengiriman foto gagal. Silakan coba lagi.", "error");
+      showToast("Pengiriman ke Drive gagal. Preview lokal tetap tersimpan.", "error");
     } finally {
-      // Allow selecting the same file again.
       photoInput.value = "";
     }
   });
