@@ -111,7 +111,7 @@ function renderSession(schedule){
         </div>
         <section class="gms-session-notes">
           <div class="gms-notes-heading"><i class="fa-regular fa-note-sticky"></i><strong>${t("notes")}</strong></div>
-          <div class="gms-notes-content ${notes ? "" : "is-empty"}">${notes ? escapeHtml(notes).replace(/\\r?\\n/g, "<br>") : t("noNotes")}</div>
+          <div class="gms-notes-content ${notes ? "" : "is-empty"}">${notes ? escapeHtml(notes).replace(/\r?\n/g, "<br>") : t("noNotes")}</div>
         </section>
       </div>
     </article>
