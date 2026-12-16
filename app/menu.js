@@ -5,6 +5,11 @@ const MENU_COPY = {
     menuAria: "Menu Utama GMTC",
     schedule: "Jadwal",
     scheduleDesc: "Reservasi Kelas / Mabar",
+    scheduleChoicesTitle: "Pilih Tampilan Jadwal",
+    scheduleChoicesSubtitle: "Akses jadwal tenis Anda dengan lebih mudah.",
+    mySchedule: "Jadwal Saya", myScheduleDesc: "Seluruh booking aktif Anda.",
+    weeklyView: "Tampilan Mingguan", weeklyViewDesc: "Lihat jadwal dalam carousel 7 hari.",
+    calendarView: "Tampilan Calendar", calendarViewDesc: "Buka kalender bulanan GMTC.",
     membership: "Membership",
     membershipDesc: "Status member, keuntungan, daftar.",
     learning: "Pembelajaran",
@@ -18,6 +23,11 @@ const MENU_COPY = {
     menuAria: "GMTC Main Menu",
     schedule: "Schedule",
     scheduleDesc: "Class / Gameplay reservation",
+    scheduleChoicesTitle: "Choose Schedule View",
+    scheduleChoicesSubtitle: "Access your tennis schedule more easily.",
+    mySchedule: "My Schedule", myScheduleDesc: "All your active bookings.",
+    weeklyView: "Weekly View", weeklyViewDesc: "Browse the 7-day schedule carousel.",
+    calendarView: "Calendar View", calendarViewDesc: "Open the GMTC monthly calendar.",
     membership: "Membership",
     membershipDesc: "Status, benefit, register.",
     learning: "Learning",
@@ -116,11 +126,12 @@ export function renderMainMenu(language = getMenuLanguage()){
   if(scheduleCard){
     scheduleCard.setAttribute("role", "button");
     scheduleCard.setAttribute("tabindex", "0");
-    scheduleCard.addEventListener("click", () => window.navigate?.("weeklySchedule"));
+    const openScheduleChoices = () => showScheduleChoices(content, t);
+    scheduleCard.addEventListener("click", openScheduleChoices);
     scheduleCard.addEventListener("keydown", event => {
       if(event.key === "Enter" || event.key === " "){
         event.preventDefault();
-        window.navigate?.("weeklySchedule");
+        openScheduleChoices();
       }
     });
   }
@@ -129,4 +140,66 @@ export function renderMainMenu(language = getMenuLanguage()){
   if(scheduleLabel) scheduleLabel.textContent = lang === "en" ? "SCHEDULE" : "JADWAL";
 
   window.setGmtcMenuLanguage = setMenuLanguage;
+}
+
+
+function showScheduleChoices(content, t){
+  content.querySelector("#gmtc-schedule-choice-overlay")?.remove();
+  const overlay = document.createElement("div");
+  overlay.id = "gmtc-schedule-choice-overlay";
+  overlay.className = "gmtc-schedule-choice-overlay";
+  overlay.innerHTML = `
+    <style>
+      .gmtc-schedule-choice-overlay{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,12,24,.68);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+      .gmtc-schedule-choice-panel{width:min(100%,440px);max-height:calc(100dvh - 36px);overflow:auto;background:var(--card-bg, #111827);color:var(--text-color, #f8fafc);border:1px solid rgba(148,163,184,.22);border-radius:22px;padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.38)}
+      .gmtc-schedule-choice-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:17px}
+      .gmtc-schedule-choice-head h2{margin:0 0 5px;font-size:21px;font-weight:800}
+      .gmtc-schedule-choice-head p{margin:0;color:var(--muted-color,#94a3b8);font-size:12px;line-height:1.5}
+      .gmtc-schedule-choice-close{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:50%;background:rgba(148,163,184,.14);color:inherit;font-size:23px;line-height:1;cursor:pointer}
+      .gmtc-schedule-choice-list{display:grid;gap:11px}
+      .gmtc-schedule-choice-item{width:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:15px;border:1px solid rgba(148,163,184,.2);border-radius:15px;background:rgba(148,163,184,.07);color:inherit;cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease}
+      .gmtc-schedule-choice-item:active{transform:scale(.985)}
+      .gmtc-schedule-choice-item:hover{border-color:rgba(59,130,246,.6);background:rgba(59,130,246,.09)}
+      .gmtc-schedule-choice-icon{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;border-radius:12px;background:rgba(59,130,246,.13);color:#60a5fa;font-size:20px}
+      .gmtc-schedule-choice-copy{min-width:0;flex:1}
+      .gmtc-schedule-choice-copy strong{display:block;font-size:14px;font-weight:800;margin-bottom:4px}
+      .gmtc-schedule-choice-copy span{display:block;font-size:11px;line-height:1.45;color:var(--muted-color,#94a3b8)}
+      .gmtc-schedule-choice-arrow{font-size:22px;color:var(--muted-color,#94a3b8)}
+      @media(min-width:600px){.gmtc-schedule-choice-panel{padding:24px}.gmtc-schedule-choice-item{padding:17px}}
+    </style>
+    <section class="gmtc-schedule-choice-panel" role="dialog" aria-modal="true" aria-labelledby="gmtc-schedule-choice-title">
+      <header class="gmtc-schedule-choice-head">
+        <div><h2 id="gmtc-schedule-choice-title">${t.scheduleChoicesTitle}</h2><p>${t.scheduleChoicesSubtitle}</p></div>
+        <button type="button" class="gmtc-schedule-choice-close" aria-label="Close">×</button>
+      </header>
+      <div class="gmtc-schedule-choice-list">
+        <button type="button" class="gmtc-schedule-choice-item" data-schedule-destination="mySchedule">
+          <span class="gmtc-schedule-choice-icon"><i class="fa-regular fa-calendar-check"></i></span>
+          <span class="gmtc-schedule-choice-copy"><strong>01. ${t.mySchedule}</strong><span>${t.myScheduleDesc}</span></span>
+          <span class="gmtc-schedule-choice-arrow">›</span>
+        </button>
+        <button type="button" class="gmtc-schedule-choice-item" data-schedule-destination="weeklySchedule">
+          <span class="gmtc-schedule-choice-icon"><i class="fa-solid fa-calendar-week"></i></span>
+          <span class="gmtc-schedule-choice-copy"><strong>02. ${t.weeklyView}</strong><span>${t.weeklyViewDesc}</span></span>
+          <span class="gmtc-schedule-choice-arrow">›</span>
+        </button>
+        <button type="button" class="gmtc-schedule-choice-item" data-schedule-destination="booking">
+          <span class="gmtc-schedule-choice-icon"><i class="fa-regular fa-calendar-days"></i></span>
+          <span class="gmtc-schedule-choice-copy"><strong>03. ${t.calendarView}</strong><span>${t.calendarViewDesc}</span></span>
+          <span class="gmtc-schedule-choice-arrow">›</span>
+        </button>
+      </div>
+    </section>
+  `;
+  content.appendChild(overlay);
+  const close = () => overlay.remove();
+  overlay.querySelector(".gmtc-schedule-choice-close")?.addEventListener("click", close);
+  overlay.addEventListener("click", event => { if(event.target === overlay) close(); });
+  overlay.querySelectorAll("[data-schedule-destination]").forEach(button => {
+    button.addEventListener("click", async () => {
+      const destination = button.dataset.scheduleDestination;
+      close();
+      await window.navigate?.(destination);
+    });
+  });
 }
