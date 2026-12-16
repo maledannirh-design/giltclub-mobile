@@ -187,6 +187,20 @@ export function renderMainMenu(language = getMenuLanguage()){
     });
   }
 
+  const sportstainmentCard = content.querySelector('[data-menu-card="sportstainment"]');
+  if(sportstainmentCard){
+    sportstainmentCard.setAttribute("role", "button");
+    sportstainmentCard.setAttribute("tabindex", "0");
+    const openSportstainment = () => window.navigate?.("sportstainment");
+    sportstainmentCard.addEventListener("click", openSportstainment);
+    sportstainmentCard.addEventListener("keydown", event => {
+      if(event.key === "Enter" || event.key === " "){
+        event.preventDefault();
+        openSportstainment();
+      }
+    });
+  }
+
   const scheduleCard = content.querySelector('[data-menu-card="schedule"]');
   if(scheduleCard){
     scheduleCard.setAttribute("role", "button");
