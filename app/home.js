@@ -6,6 +6,7 @@ import {
 import { renderMemberCard } from "./utils.js";
 import { onSnapshot, getDocs, query, collection, where, addDoc, serverTimestamp } from "./firestore.js";
 import { listenBroadcast } from "./broadcastListener.js";
+import { getOfficialPhotoUrl } from "./profilePhoto.js";
 
 let userUnsubscribe = null;
 
@@ -51,6 +52,7 @@ export async function renderHome(){
       : [10,10,10,10,10,10,150];
 
     const streak = userData.currentStreak || 0;
+    const officialPhotoUrl = await getOfficialPhotoUrl(user.uid);
 
   /* =============================
    RENDER UI (CLEAN)
@@ -64,8 +66,8 @@ content.innerHTML = `
         <div class="home-profile-identity">
           <div class="home-avatar">
             ${
-              userData.photoURL
-                ? `<img src="${userData.photoURL}" />`
+              officialPhotoUrl
+                ? `<img src="${officialPhotoUrl}" alt="Foto profil" />`
                 : `<div class="avatar-placeholder">👤</div>`
             }
           </div>
