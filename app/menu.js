@@ -59,7 +59,6 @@ function setMenuLanguage(language){
   try { localStorage.setItem("gmtc-language", selected); } catch (_) {}
   renderMainMenu(selected);
   const menuDestinations = {
-    sportstainment: "cinema",
     marketplace: "store",
     profile: "account",
     financial: "wallet"
@@ -77,6 +76,20 @@ function setMenuLanguage(language){
       }
     });
   });
+
+  const sportstainmentCard = content.querySelector('[data-menu-card="sportstainment"]');
+  if(sportstainmentCard){
+    sportstainmentCard.setAttribute("role", "button");
+    sportstainmentCard.setAttribute("tabindex", "0");
+    const openSportstainment = () => showSportstainmentChoices(content, lang);
+    sportstainmentCard.addEventListener("click", openSportstainment);
+    sportstainmentCard.addEventListener("keydown", event => {
+      if(event.key === "Enter" || event.key === " "){
+        event.preventDefault();
+        openSportstainment();
+      }
+    });
+  }
 
   const scheduleLabel = document.querySelector('[data-page="weeklySchedule"] span');
   if(scheduleLabel) scheduleLabel.textContent = selected === "en" ? "SCHEDULE" : "JADWAL";
@@ -252,6 +265,60 @@ function showScheduleChoices(content, t){
       const destination = button.dataset.scheduleDestination;
       close();
       await window.navigate?.(destination);
+    });
+  });
+}
+
+
+function showSportstainmentChoices(content, lang){
+  content.querySelector("#gmtc-sportstainment-overlay")?.remove();
+  const isEnglish = lang === "en";
+  const copy = isEnglish ? {
+    title:"Sportstainment", subtitle:"Choose your entertainment experience.",
+    games:"Games & Olympus", gamesDesc:"Explore GMTC games and Zeus — Olympus.",
+    cinema:"Cinema & Karaoke", cinemaDesc:"Enjoy the GMTC entertainment room.",
+    close:"Close"
+  } : {
+    title:"Sportstainment", subtitle:"Pilih pengalaman hiburan GMTC.",
+    games:"Games & Olympus", gamesDesc:"Jelajahi permainan GMTC dan Zeus — Olympus.",
+    cinema:"Bioskop & Karaoke", cinemaDesc:"Nikmati ruang hiburan GMTC.",
+    close:"Tutup"
+  };
+  const overlay=document.createElement("div");
+  overlay.id="gmtc-sportstainment-overlay";
+  overlay.className="gmtc-schedule-choice-overlay";
+  overlay.innerHTML=`
+    <section class="gmtc-schedule-choice-panel" role="dialog" aria-modal="true" aria-labelledby="gmtc-sportstainment-title">
+      <header class="gmtc-schedule-choice-head">
+        <div><h2 id="gmtc-sportstainment-title">${copy.title}</h2><p>${copy.subtitle}</p></div>
+        <button type="button" class="gmtc-schedule-choice-close" aria-label="${copy.close}">×</button>
+      </header>
+      <div class="gmtc-schedule-choice-list">
+        <button type="button" class="gmtc-schedule-choice-item" data-sportstainment-destination="games">
+          <span class="gmtc-schedule-choice-icon"><i class="fa-solid fa-gamepad"></i></span>
+          <span class="gmtc-schedule-choice-copy"><strong>01. ${copy.games}</strong><span>${copy.gamesDesc}</span></span>
+          <span class="gmtc-schedule-choice-arrow">›</span>
+        </button>
+        <button type="button" class="gmtc-schedule-choice-item" data-sportstainment-destination="cinema">
+          <span class="gmtc-schedule-choice-icon"><i class="fa-solid fa-film"></i></span>
+          <span class="gmtc-schedule-choice-copy"><strong>02. ${copy.cinema}</strong><span>${copy.cinemaDesc}</span></span>
+          <span class="gmtc-schedule-choice-arrow">›</span>
+        </button>
+      </div>
+    </section>`;
+  content.appendChild(overlay);
+  const close=()=>overlay.remove();
+  overlay.querySelector(".gmtc-schedule-choice-close")?.addEventListener("click",close);
+  overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
+  overlay.querySelectorAll("[data-sportstainment-destination]").forEach(button=>{
+    button.addEventListener("click",async()=>{
+      const destination=button.dataset.sportstainmentDestination;
+      close();
+      if(destination==="games"){
+        window.location.href=new URL("./zeus/",import.meta.url).href;
+      }else{
+        await window.navigate?.("cinema");
+      }
     });
   });
 }
