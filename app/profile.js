@@ -1336,7 +1336,7 @@ window.renderChatUI = async function(roomId, targetUid){
   content.innerHTML = `
     <div class="chat-room">
       <div class="chat-header">
-        <button onclick="renderMembers()">← Back</button>
+        <button type="button" class="chat-back-button" onclick="renderMembers()" aria-label="Kembali ke daftar anggota"><span class="chat-back-arrow" aria-hidden="true">←</span><span>Kembali</span></button>
         <div>Chat</div>
       </div>
 
