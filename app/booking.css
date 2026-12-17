@@ -2030,7 +2030,9 @@ body.dark .session-status-btn[data-status="cancelled"]:disabled {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.82);
+  background: rgba(0, 0, 0, 0.42);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
 }
 .member-photo-zoom img {
   display: block;
