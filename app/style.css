@@ -4961,3 +4961,46 @@ body.admin-user .bottom-nav:not(.store-gate-open){
 .bottom-nav button[data-page="admin"]{
   display:none !important;
 }
+
+
+/* Shared official profile photo zoom for TERAS and Member List. */
+.home-avatar img[data-profile-zoom="true"],
+.member-avatar-img[data-profile-zoom="true"] {
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+}
+.member-photo-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.42);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+.member-photo-zoom img {
+  display: block;
+  width: min(280px, 78vw);
+  height: min(280px, 78vw);
+  border-radius: 50%;
+  object-fit: cover;
+  background: #f3eadb;
+  box-shadow: 0 12px 42px rgba(0, 0, 0, 0.38);
+}
+.member-photo-zoom-close {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #244b32;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+}
