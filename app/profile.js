@@ -805,7 +805,7 @@ export function renderMembers(){
     });
 
     // CHAT
-    document.querySelectorAll(".chat-btn").forEach(btn=>{
+    listEl.querySelectorAll(".chat-btn").forEach(btn=>{
       const uid = btn.dataset.uid;
 
       btn.addEventListener("click", ()=>{
@@ -1005,6 +1005,11 @@ async function renderChatList(){
 
 // 🔥 FUNGSI CHAT
 window.handleChat = async function(targetUid){
+
+  if(typeof targetUid !== "string" || !targetUid.trim()){
+    console.warn("Chat dibatalkan: UID tujuan tidak tersedia.");
+    return;
+  }
 
   const user = auth.currentUser;
   if(!user){
