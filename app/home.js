@@ -6,7 +6,7 @@ import {
 import { renderMemberCard } from "./utils.js";
 import { onSnapshot, getDocs, query, collection, where, addDoc, serverTimestamp } from "./firestore.js";
 import { listenBroadcast } from "./broadcastListener.js";
-import { getOfficialPhotoUrl } from "./profilePhoto.js";
+import { getOfficialPhotoUrl, bindProfilePhotoZoom } from "./profilePhoto.js";
 
 let userUnsubscribe = null;
 
@@ -36,6 +36,7 @@ export async function renderHome(){
   const content = document.getElementById("content");
   const user = auth.currentUser;
   if(!content) return;
+  bindProfilePhotoZoom(content);
   if(!user){
     await renderPublicActivitySummary(content);
     return;
@@ -67,7 +68,7 @@ content.innerHTML = `
           <div class="home-avatar">
             ${
               officialPhotoUrl
-                ? `<img src="${officialPhotoUrl}" alt="Foto profil" />`
+                ? `<img src="${officialPhotoUrl}" alt="Foto profil" data-profile-zoom="true" />`
                 : `<div class="avatar-placeholder">👤</div>`
             }
           </div>
