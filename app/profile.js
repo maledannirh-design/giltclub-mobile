@@ -2,6 +2,7 @@ import { auth, db } from "./firebase.js";
 import { bindPhotoUpload, getOfficialPhotoUrl, bindProfilePhotoZoom } from "./profilePhoto.js";
 import { login, register, logout } from "./auth.js";
 import { showToast } from "./ui.js";
+import { initPushForUser } from "./pushNotification.js";
 let currentUserData = null;
 
 import {
@@ -228,6 +229,7 @@ function renderSheetContent(mode){
 
         closeSheet();
         renderAccountUI();
+        if (auth.currentUser) initPushForUser(auth.currentUser);
 
       }catch(err){
         showToast(err.message, "error");
