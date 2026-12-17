@@ -52,8 +52,9 @@ export async function initPushForUser(user) {
     return;
   }
 
+  const promptKey = "gmtcPushPromptSeen:" + user.uid;
   if (Notification.permission === "denied" ||
-      localStorage.getItem("gmtcPushPromptSeen") === "1" ||
+      localStorage.getItem(promptKey) === "1" ||
       loginPushPromptShown) return;
 
   loginPushPromptShown = true;
@@ -73,7 +74,7 @@ export async function initPushForUser(user) {
       </div>`;
     document.body.appendChild(panel);
     panel.querySelector("#gmtcPushLater").onclick = () => {
-      localStorage.setItem("gmtcPushPromptSeen", "1");
+      localStorage.setItem(promptKey, "1");
       panel.remove();
     };
     panel.querySelector("#gmtcPushAllow").onclick = async (event) => {
@@ -82,18 +83,18 @@ export async function initPushForUser(user) {
       try {
         const permission = await Notification.requestPermission();
         if (permission !== "granted") {
-          localStorage.setItem("gmtcPushPromptSeen", "1");
+          localStorage.setItem(promptKey, "1");
           throw new Error("Izin notifikasi belum diberikan.");
         }
         await saveCurrentPushToken(user);
-        localStorage.setItem("gmtcPushPromptSeen", "1");
+        localStorage.setItem(promptKey, "1");
         showToast("Notifikasi GMTC aktif di perangkat ini.", "success");
         panel.remove();
       } catch (error) {
         button.disabled = false;
         showToast(error.message || "Gagal mengaktifkan notifikasi.", "error");
         if (Notification.permission === "denied") {
-          localStorage.setItem("gmtcPushPromptSeen", "1");
+          localStorage.setItem(promptKey, "1");
           panel.remove();
         }
       }
