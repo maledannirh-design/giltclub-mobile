@@ -750,7 +750,6 @@ export function renderMembers(){
 
             <div>Level: ${data.level || 1}</div>
             <div>Playing: ${data.playingLevel || "newbie"}</div>
-            <div>Status: ${data.status || "active"}</div>
 
             <div class="member-actions">
 
