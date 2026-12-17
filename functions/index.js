@@ -26,7 +26,7 @@ exports.sendChatPush = onDocumentCreated(
       .filter(uid => uid && uid !== message.senderId);
     if (!recipients.length) return;
 
-    const senderInfo = room.participantsInfo?.[message.senderId] || {};
+    const senderInfo = room.userMap?.[message.senderId] || {};
     const senderName = String(senderInfo.fullName || senderInfo.username || "Member GMTC")
       .slice(0, 70);
     const messageText = String(message.text || "Mengirim pesan")
