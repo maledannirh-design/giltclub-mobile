@@ -842,7 +842,7 @@ if((s.sportType || "tennis") !== "tennis"){
               <div class="member-avatar">
                 ${
                   member.photoURL
-                    ? `<img src="${member.photoURL}">`
+                    ? `<img src="${member.photoURL}" data-profile-zoom="true" alt="Foto profil ${member.username}">`
                     : `<div class="avatar-initial">${member.avatarInitial}</div>`
                 }
               </div>
@@ -991,7 +991,7 @@ if((s.sportType || "tennis") !== "tennis"){
                 ${waitlistedMembers.map(member => `
                   <div class="member-wrapper">
                     <div class="member-avatar">
-                      ${member.photoURL ? `<img src="${member.photoURL}">` : `<div class="avatar-initial">${member.avatarInitial}</div>`}
+                      ${member.photoURL ? `<img src="${member.photoURL}" data-profile-zoom="true" alt="Foto profil ${member.username}">` : `<div class="avatar-initial">${member.avatarInitial}</div>`}
                     </div>
                     <div class="member-name">${member.username}</div>
                   </div>
@@ -1019,6 +1019,49 @@ html += `
 `;
 
 popup.innerHTML = html;
+
+// Profile photo zoom: stop propagation so tapping an avatar never triggers slot assignment.
+popup.addEventListener("click", event => {
+  const photo = event.target.closest("img[data-profile-zoom='true']");
+  if (photo) {
+    event.stopPropagation();
+    event.preventDefault();
+
+    const overlay = document.createElement("div");
+    overlay.className = "member-photo-zoom";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", "Foto profil member");
+
+    const enlarged = document.createElement("img");
+    enlarged.src = photo.currentSrc || photo.src;
+    enlarged.alt = photo.alt || "Foto profil member";
+
+    const closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.className = "member-photo-zoom-close";
+    closeButton.setAttribute("aria-label", "Tutup foto");
+    closeButton.textContent = "×";
+
+    const closeZoom = () => {
+      overlay.remove();
+      document.removeEventListener("keydown", handleZoomKey);
+    };
+    const handleZoomKey = keyEvent => {
+      if (keyEvent.key === "Escape") closeZoom();
+    };
+
+    closeButton.addEventListener("click", closeZoom);
+    overlay.addEventListener("click", zoomEvent => {
+      if (zoomEvent.target === overlay) closeZoom();
+    });
+    overlay.append(enlarged, closeButton);
+    document.body.appendChild(overlay);
+    document.addEventListener("keydown", handleZoomKey);
+    closeButton.focus();
+    return;
+  }
+});
 
 // Manual session status controls: admin-only UI, no additional listeners/queries.
 if (["ADMIN", "SUPERCOACH"].includes(currentUserRole)) {
