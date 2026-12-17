@@ -356,7 +356,7 @@ export async function renderAccountUI(){
 
 <div class="account-group">
   <div class="group-row" id="menuKeamanan">Akun & Keamanan <span>›</span></div>
-  <div class="group-row" id="menuPushNotifications">Notifikasi Play Session <span>›</span></div>
+  <div class="group-row" id="menuPushNotifications">Notifikasi GMTC <span>›</span></div>
   <div class="group-row" id="menuProfil">Informasi Pribadi <span>›</span></div>
   <div class="group-row" id="menuSosial">Sosial Media <span>›</span></div>
   <div class="group-row" id="menuPrivasi">Pengaturan Privasi <span>›</span></div>
