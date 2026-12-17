@@ -11,6 +11,7 @@ let photoMapPromise = null;
 let previewObjectUrl = null;
 let localDbPromise = null;
 
+
 function openLocalPhotoDB() {
   if (!("indexedDB" in window)) {
     return Promise.reject(new Error("Browser tidak mendukung penyimpanan foto lokal."));
