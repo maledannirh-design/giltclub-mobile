@@ -579,6 +579,13 @@ await syncVerifiedEmail();
       // Register this device automatically after prior consent, or offer a one-time opt-in.
       initPushForUser(user);
 
+      const chatRoomFromPush = new URLSearchParams(window.location.search).get("chatRoom");
+      if (chatRoomFromPush) {
+        localStorage.setItem("activeChatRoom", chatRoomFromPush);
+        window.history.replaceState(null, "", window.location.pathname);
+        navigate("chat");
+      }
+
       // VERIFIED SYSTEM CHECK
       setTimeout(()=>{
         runVerifiedCheck(data);
