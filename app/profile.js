@@ -1,5 +1,5 @@
 import { auth, db } from "./firebase.js";
-import { bindPhotoUpload, getOfficialPhotoUrl } from "./profilePhoto.js";
+import { bindPhotoUpload, getOfficialPhotoUrl, bindProfilePhotoZoom } from "./profilePhoto.js";
 import { login, register, logout } from "./auth.js";
 import { showToast } from "./ui.js";
 let currentUserData = null;
@@ -649,6 +649,7 @@ export function renderMembers(){
   `;
 
   const listEl = document.getElementById("memberList");
+  bindProfilePhotoZoom(listEl);
   const currentUser = auth.currentUser;
 
   let followingSet = new Set();
@@ -703,7 +704,7 @@ export function renderMembers(){
       if(data.role === "coach") badgeClass = "badge-coach";
 
       const avatar = officialPhotos.get(uid)
-        ? `<img src="${officialPhotos.get(uid)}" class="member-avatar-img">`
+        ? `<img src="${officialPhotos.get(uid)}" class="member-avatar-img" data-profile-zoom="true" alt="Foto profil ${data.username || "member"}">`
         : `👤`;
 
       html += `
