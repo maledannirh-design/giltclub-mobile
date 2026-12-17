@@ -9,6 +9,7 @@ import { showToast } from "./ui.js";
 import { initChatUnreadGlobal } from "./services/chatUnreadGlobal.js";
 import { runVerifiedCheck } from "./verifiedlist/verifiedService.js";
 import { recordUserOnlineLog } from "./services/userService.js";
+import { initPushForUser } from "./pushNotification.js";
 
 import {
   doc,
@@ -574,6 +575,9 @@ await syncVerifiedEmail();
     if(snap.exists()){
 
       const data = snap.data();
+
+      // Register this device automatically after prior consent, or offer a one-time opt-in.
+      initPushForUser(user);
 
       // VERIFIED SYSTEM CHECK
       setTimeout(()=>{
