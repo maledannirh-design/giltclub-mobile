@@ -2015,3 +2015,43 @@ body.dark .session-status-btn[data-status="cancelled"]:disabled {
 /* Blue outer ring marks the date handed off from Weekly Schedule.
    Existing green session indicator remains unchanged. */
 
+
+
+/* Member profile photo: tap to enlarge inside booking session popup. */
+.member-avatar img[data-profile-zoom="true"] {
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+}
+.member-photo-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.82);
+}
+.member-photo-zoom img {
+  display: block;
+  width: min(280px, 78vw);
+  height: min(280px, 78vw);
+  border-radius: 50%;
+  object-fit: cover;
+  background: #f3eadb;
+  box-shadow: 0 12px 42px rgba(0, 0, 0, 0.38);
+}
+.member-photo-zoom-close {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #244b32;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+}
