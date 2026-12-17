@@ -739,15 +739,17 @@ export function renderMembers(){
               }
             </div>
 
-            <div>
+            <div class="member-badges">
               <span class="role-badge ${badgeClass}">
                 ${data.role}
+              </span>
+              <span class="role-badge membership-badge ${String(data.membership || "MEMBER").toUpperCase() === "VVIP" ? "membership-vvip" : "membership-regular"}">
+                ${String(data.membership || "MEMBER").toUpperCase() === "VVIP" ? "VVIP" : "REGULER"}
               </span>
             </div>
 
             <div>Level: ${data.level || 1}</div>
             <div>Playing: ${data.playingLevel || "newbie"}</div>
-            <div>${data.membership || "MEMBER"}</div>
             <div>Status: ${data.status || "active"}</div>
 
             <div class="member-actions">
