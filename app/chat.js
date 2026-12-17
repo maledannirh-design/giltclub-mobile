@@ -18,6 +18,8 @@ import {
   rtdb
 } from "./firebase.js";
 
+import { getOfficialPhotoUrl } from "./profilePhoto.js";
+
 import {
   ref,
   onValue,
@@ -109,8 +111,11 @@ export async function renderChat(){
             }
           }
 
-          if(otherInfo.photoURL){
-            avatar = `<img src="${otherInfo.photoURL}" class="chatlist-avatar-img"/>`;
+          const officialPhotoUrl = otherUid ? await getOfficialPhotoUrl(otherUid) : "";
+          const chatListPhotoUrl = officialPhotoUrl || otherInfo.photoURL || "";
+
+          if(chatListPhotoUrl){
+            avatar = `<img src="${chatListPhotoUrl}" class="chatlist-avatar-img" alt="Foto profil ${username}"/>`;
           }
         }
 
@@ -199,8 +204,11 @@ if(isBroadcast){
     }
   }
 
-  if(otherInfo.photoURL){
-    avatar = `<img src="${otherInfo.photoURL}" class="chat-avatar-img"/>`;
+  const officialPhotoUrl = otherUid ? await getOfficialPhotoUrl(otherUid) : "";
+  const chatHeaderPhotoUrl = officialPhotoUrl || otherInfo.photoURL || "";
+
+  if(chatHeaderPhotoUrl){
+    avatar = `<img src="${chatHeaderPhotoUrl}" class="chat-avatar-img" alt="Foto profil ${username}"/>`;
   }
 }
 
