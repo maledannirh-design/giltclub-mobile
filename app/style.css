@@ -5090,45 +5090,57 @@ body.admin-user .bottom-nav:not(.store-gate-open){
 }
 
 
-/* Direct message view: keep composer visible without scrolling the whole page. */
-#content:has(.chat-container) {
-  min-height: 0;
-  height: calc(100dvh - 160px);
-  padding-bottom: 0;
-  overflow: hidden;
+/* Direct chat viewport: composer sits directly ABOVE the fixed bottom navigation. */
+#content:has(> .chat-container) {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: visible !important;
+}
+#content > .chat-container {
+  position: fixed;
+  top: 84px;
+  right: 0;
+  bottom: 60px;
+  left: 0;
+  z-index: 50;
   display: flex;
   flex-direction: column;
-}
-.chat-container {
-  height: 100%;
+  width: 100%;
+  height: auto;
   min-height: 0;
-  flex: 1 1 auto;
   overflow: hidden;
-}
-.chat-container .chat-header {
-  flex: 0 0 auto;
-}
-.chat-container .chat-messages {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.chat-container .chat-input {
-  flex: 0 0 auto;
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  padding-bottom: max(10px, env(safe-area-inset-bottom));
   background: var(--color-bg);
 }
-.chat-container .chat-input textarea {
+#content > .chat-container .chat-header {
+  flex: 0 0 auto;
+}
+#content > .chat-container .chat-messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#content > .chat-container .chat-input {
+  position: relative;
+  flex: 0 0 auto;
+  bottom: auto;
+  z-index: 2;
+  padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-border);
+}
+#content > .chat-container .chat-input textarea {
   min-height: 42px;
-  max-height: 112px;
+  max-height: 96px;
   overflow-y: auto;
 }
-@media (max-height: 650px) {
-  #content:has(.chat-container) {
-    height: calc(100dvh - 145px);
-  }
+/* Bottom navigation remains the app's fixed, non-scrolling navigation bar. */
+.bottom-nav {
+  position: fixed !important;
+  bottom: 0 !important;
+  z-index: 10060 !important;
 }
