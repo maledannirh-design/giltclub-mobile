@@ -1051,9 +1051,11 @@ popup.addEventListener("click", event => {
       if (keyEvent.key === "Escape") closeZoom();
     };
 
-    closeButton.addEventListener("click", closeZoom);
+    // Any tap on the enlarged photo or its backdrop closes the zoom in one action.
     overlay.addEventListener("click", zoomEvent => {
-      if (zoomEvent.target === overlay) closeZoom();
+      zoomEvent.preventDefault();
+      zoomEvent.stopPropagation();
+      closeZoom();
     });
     overlay.append(enlarged, closeButton);
     document.body.appendChild(overlay);
