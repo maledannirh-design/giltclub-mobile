@@ -5024,3 +5024,32 @@ body.admin-user .bottom-nav:not(.store-gate-open){
   background: #e8eee9;
   color: #2e5d3a;
 }
+
+
+/* Member List actions: equal button dimensions across Skill, Follow and Chat. */
+.member-card .member-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+.member-card .member-actions .skill-dashboard-btn,
+.member-card .member-actions .follow-btn,
+.member-card .member-actions .chat-btn {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  height: 36px;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  border-radius: 10px;
+}
+.member-card .member-actions .chat-btn {
+  border-radius: 10px;
+}
