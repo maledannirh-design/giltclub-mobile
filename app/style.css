@@ -5144,3 +5144,14 @@ body.admin-user .bottom-nav:not(.store-gate-open){
   bottom: 0 !important;
   z-index: 10060 !important;
 }
+
+
+/* Admin navigation: show ADMIN as a sixth item on the same fixed navigation row. */
+body.admin-user .bottom-nav:not(.store-gate-open) {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  grid-auto-flow: row !important;
+}
+body.admin-user .bottom-nav:not(.store-gate-open) button[data-page="admin"] {
+  display: grid !important;
+}
