@@ -224,3 +224,49 @@ export function bindPhotoUpload() {
     }
   });
 }
+
+
+// Shared click-to-zoom behavior for official profile photos in TERAS and Member List.
+export function bindProfilePhotoZoom(root) {
+  if (!root || root.dataset.profilePhotoZoomBound === "true") return;
+  root.dataset.profilePhotoZoomBound = "true";
+
+  root.addEventListener("click", event => {
+    const photo = event.target.closest("img[data-profile-zoom='true']");
+    if (!photo || !root.contains(photo)) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    const overlay = document.createElement("div");
+    overlay.className = "member-photo-zoom";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", "Foto profil member");
+
+    const enlarged = document.createElement("img");
+    enlarged.src = photo.currentSrc || photo.src;
+    enlarged.alt = photo.alt || "Foto profil member";
+
+    const closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.className = "member-photo-zoom-close";
+    closeButton.setAttribute("aria-label", "Tutup foto");
+    closeButton.textContent = "×";
+
+    const closeZoom = () => {
+      overlay.remove();
+      document.removeEventListener("keydown", handleZoomKey);
+    };
+    const handleZoomKey = keyEvent => {
+      if (keyEvent.key === "Escape") closeZoom();
+    };
+
+    // One tap anywhere on the enlarged view or translucent backdrop closes it.
+    overlay.addEventListener("click", closeZoom);
+    overlay.append(enlarged, closeButton);
+    document.body.appendChild(overlay);
+    document.addEventListener("keydown", handleZoomKey);
+    closeButton.focus();
+  });
+}
