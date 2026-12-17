@@ -5004,3 +5004,23 @@ body.admin-user .bottom-nav:not(.store-gate-open){
   line-height: 1;
   cursor: pointer;
 }
+
+
+/* Role and membership badges displayed together on Member List cards. */
+.member-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.membership-badge {
+  text-transform: uppercase;
+}
+.membership-vvip {
+  background: #e3c565;
+  color: #2e5d3a;
+}
+.membership-regular {
+  background: #e8eee9;
+  color: #2e5d3a;
+}
