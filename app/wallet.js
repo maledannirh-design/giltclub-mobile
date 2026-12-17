@@ -189,7 +189,7 @@ if (!skipPin) {
             <div class="action-icon">📄</div>
             <div class="action-title">Mutasi</div>
           </div>
-          <div class="wallet-action-card print-ledger-card" role="button" tabindex="0">
+          <div class="wallet-action-card print-ledger-card is-disabled" aria-disabled="true" tabindex="-1" title="Fitur cetak mutasi sementara dinonaktifkan" style="opacity:.45;cursor:not-allowed;pointer-events:none;">
             <div class="action-icon">🖨️</div>
             <div class="action-title">Cetak Mutasi</div>
           </div>
@@ -244,7 +244,18 @@ if (!skipPin) {
       alert("Sementara penarikan saldo langsung menghubungi admin club.");
     };
 
-    // Mutasi dan Cetak Mutasi saat ini hanya elemen UI; fungsinya diaktifkan pada tahap berikutnya.
+    // Mutasi tetap aktif; fitur Cetak Mutasi sengaja di-freeze sementara.
+    const ledgerButton = document.querySelector(".ledger-card");
+    if(ledgerButton){
+      ledgerButton.onclick = ()=>renderLedger("ALL");
+      ledgerButton.onkeydown = event=>{
+        if(event.key === "Enter" || event.key === " "){
+          event.preventDefault();
+          renderLedger("ALL");
+        }
+      };
+    }
+
     document.querySelector(".activate-paylater-card").onclick = ()=>{
       if(!hasPaidMembership){
         alert("Silahkan pilih membership/ keanggotaan terlebih dahulu");
