@@ -53,6 +53,8 @@ export async function initPushForUser(user) {
   }
 
   const promptKey = "gmtcPushPromptSeen:" + user.uid;
+  const disabledKey = "gmtcPushDisabled:" + user.uid;
+  if (localStorage.getItem(disabledKey) === "1") return;
   if (Notification.permission === "denied" ||
       localStorage.getItem(promptKey) === "1" ||
       loginPushPromptShown) return;
@@ -156,6 +158,7 @@ export async function renderPushSettings() {
       enableBtn.disabled = true;
       const permission = await Notification.requestPermission();
       if (permission !== "granted") throw new Error("Izin notifikasi belum diberikan.");
+      localStorage.removeItem("gmtcPushDisabled:" + user.uid);
       const registration = await navigator.serviceWorker.ready;
       const messaging = getMessaging(getApps()[0]);
       const token = await getToken(messaging, {
@@ -171,6 +174,8 @@ export async function renderPushSettings() {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
+      localStorage.removeItem("gmtcPushDisabled:" + user.uid);
+      localStorage.setItem("gmtcPushPromptSeen:" + user.uid, "1");
       status.textContent = "Notifikasi aktif di perangkat ini.";
       showToast("Notifikasi GMTC berhasil diaktifkan.", "success");
     } catch (error) {
@@ -185,6 +190,7 @@ export async function renderPushSettings() {
   disableBtn.onclick = async () => {
     try {
       disableBtn.disabled = true;
+      localStorage.setItem("gmtcPushDisabled:" + user.uid, "1");
       const registration = await navigator.serviceWorker.ready;
       const messaging = getMessaging(getApps()[0]);
       const currentToken = await getToken(messaging, {
