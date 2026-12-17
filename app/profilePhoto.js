@@ -92,8 +92,11 @@ export async function getOfficialPhotoUrl(uid) {
 
   try {
     if (!photoMapPromise) {
-      photoMapPromise = fetch(new URL("./member-photos.json", import.meta.url), {
-        cache: "no-cache"
+      const mappingUrl = new URL("./member-photos.json", import.meta.url);
+      // Versioned URL prevents an older service-worker/browser cache from hiding new approvals.
+      mappingUrl.searchParams.set("v", "20261217-photos-2");
+      photoMapPromise = fetch(mappingUrl, {
+        cache: "reload"
       }).then(response => {
         if (!response.ok) throw new Error("Photo mapping unavailable");
         return response.json();
