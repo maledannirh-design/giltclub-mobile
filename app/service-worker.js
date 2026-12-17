@@ -48,9 +48,9 @@ self.addEventListener("push", event => {
       body: data.body || "Ada pengingat sesi GMTC untuk kamu.",
       icon: "/app/image/logo_giltclub.webp",
       badge: "/app/image/logo_giltclub.webp",
-      tag: data.scheduleId ? "gmtc-session-" + data.scheduleId : "gmtc-push",
+      tag: data.type === "chat-message" && data.roomId ? "gmtc-chat-" + data.roomId : (data.scheduleId ? "gmtc-session-" + data.scheduleId : "gmtc-push"),
       renotify: false,
-      data: { url: data.url || "/app/" }
+      data: { url: data.url || "/app/", type: data.type || "", roomId: data.roomId || "" }
     };
     await self.registration.showNotification(title, options);
   })());
