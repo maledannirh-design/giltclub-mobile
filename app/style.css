@@ -5016,13 +5016,13 @@ body.admin-user .bottom-nav:not(.store-gate-open){
 .membership-badge {
   text-transform: uppercase;
 }
-.membership-vvip {
-  background: #e3c565;
-  color: #2e5d3a;
+.membership-active {
+  background: #35b85a;
+  color: #fff;
 }
-.membership-regular {
-  background: #e8eee9;
-  color: #2e5d3a;
+.membership-inactive {
+  background: #e5e7eb;
+  color: #59616b;
 }
 
 
@@ -5156,6 +5156,4 @@ body.admin-user .bottom-nav:not(.store-gate-open) button[data-page="admin"] {
   display: grid !important;
 }
 
-
-.member-username .gmtc-2027-membership-icon{display:inline-block;width:21px;height:21px;flex:0 0 21px;object-fit:contain;vertical-align:middle;filter:drop-shadow(0 1px 2px rgba(137,95,18,.28));}
 
