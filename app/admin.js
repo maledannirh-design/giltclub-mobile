@@ -184,6 +184,19 @@ export async function renderAdmin() {
 
   <hr style="margin:30px 0;">
 
+  <div class="admin-card" id="vvipEligibilityManagerCard">
+    <h3>VVIP Eligibility Manager</h3>
+    <p style="font-size:13px;opacity:.75;line-height:1.5;">Upload Excel dengan tiga kolom: UID, username, vvip_eligibility. Sistem memeriksa UID dan username sebelum perubahan disimpan.</p>
+    <input id="vvipEligibilityFile" type="file" accept=".xlsx,.xls,.csv" style="display:none;">
+    <button id="vvipEligibilityChooseBtn" class="admin-btn" type="button">UPLOAD EXCEL</button>
+    <div id="vvipEligibilityFileName" style="font-size:13px;margin-top:8px;overflow-wrap:anywhere;"></div>
+    <div id="vvipEligibilityPreview" style="font-size:13px;line-height:1.6;margin-top:12px;white-space:pre-wrap;">Belum ada file dipilih.</div>
+    <button id="vvipEligibilityRunBtn" class="admin-btn" type="button" disabled style="margin-top:12px;opacity:.55;">UPDATE VVIP ELIGIBILITY</button>
+    <div id="vvipEligibilityStatus" style="font-size:12px;line-height:1.5;margin-top:10px;"></div>
+  </div>
+
+  <hr style="margin:30px 0;">
+
   <div class="admin-card">
     <h3>Export & Audit Tools</h3>
 
@@ -248,6 +261,13 @@ export async function renderAdmin() {
 
   const runMassiveTemplateBtn = document.getElementById("runMassiveTemplateBtn");
   if (runMassiveTemplateBtn) runMassiveTemplateBtn.onclick = runMassiveTemplate;
+  const vvipFileInput = document.getElementById("vvipEligibilityFile");
+  const vvipChooseBtn = document.getElementById("vvipEligibilityChooseBtn");
+  const vvipRunBtn = document.getElementById("vvipEligibilityRunBtn");
+  if (vvipChooseBtn && vvipFileInput) vvipChooseBtn.onclick = () => vvipFileInput.click();
+  if (vvipFileInput) vvipFileInput.onchange = handleVvipEligibilityFile;
+  if (vvipRunBtn) vvipRunBtn.onclick = runVvipEligibilityUpdate;
+
 
   document.getElementById("adminBalanceAdjustment").innerHTML = `
   <div class="admin-card">
@@ -296,6 +316,121 @@ async function setAllDashboardVisibilityPublic() {
     alert("Perubahan belum tentu selesai untuk semua user. " + updated + " user berhasil diproses sebelum error.");
   } finally {
     btn.disabled = false;
+  }
+}
+
+
+let parsedVvipEligibilityRows = [];
+
+// Spreadsheet header vvip_eligibility maps to the existing Firestore field
+// "vvip eligibility", which is the field checked by membership.js.
+async function handleVvipEligibilityFile(event) {
+  const file = event.target.files?.[0];
+  const preview = document.getElementById("vvipEligibilityPreview");
+  const fileName = document.getElementById("vvipEligibilityFileName");
+  const runBtn = document.getElementById("vvipEligibilityRunBtn");
+  const status = document.getElementById("vvipEligibilityStatus");
+  parsedVvipEligibilityRows = [];
+  if (runBtn) { runBtn.disabled = true; runBtn.style.opacity = ".55"; }
+  if (status) status.textContent = "";
+  if (fileName) fileName.textContent = file ? "File dipilih: " + file.name : "";
+  if (!file) { if (preview) preview.textContent = "Belum ada file dipilih."; return; }
+  if (!/\.(xlsx|xls|csv)$/i.test(file.name)) {
+    if (preview) preview.textContent = "Format tidak didukung. Gunakan XLSX, XLS, atau CSV.";
+    return;
+  }
+  if (preview) preview.textContent = "Membaca file dan memeriksa data user...";
+  try {
+    const XLSX = await import("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm");
+    let workbook;
+    if (/\.csv$/i.test(file.name)) workbook = XLSX.read(await file.text(), { type: "string" });
+    else workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    if (!sheet) throw new Error("Sheet pertama tidak ditemukan.");
+    const records = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false });
+    if (!records.length) throw new Error("File tidak memiliki baris data.");
+    const norm = value => String(value ?? "").trim().toLowerCase();
+    const headers = Object.keys(records[0]).map(norm);
+    const required = ["uid", "username", "vvip_eligibility"];
+    const missing = required.filter(header => !headers.includes(header));
+    if (missing.length) throw new Error("Kolom wajib tidak ditemukan: " + missing.join(", "));
+    const seen = new Set();
+    const errors = [];
+    const rows = records.map((record, index) => {
+      const values = {};
+      Object.entries(record).forEach(([key, value]) => values[norm(key)] = String(value ?? "").trim());
+      const row = { rowNumber: index + 2, uid: values.uid || "", username: values.username || "", eligibility: norm(values.vvip_eligibility), userRef: null, valid: true };
+      if (!row.uid || !row.username) { errors.push("Baris " + row.rowNumber + ": UID dan username wajib diisi."); row.valid = false; }
+      if (!["yes", "no"].includes(row.eligibility)) { errors.push("Baris " + row.rowNumber + ": vvip_eligibility hanya boleh yes atau no."); row.valid = false; }
+      if (row.uid && seen.has(row.uid)) { errors.push("Baris " + row.rowNumber + ": UID duplikat."); row.valid = false; }
+      if (row.uid) seen.add(row.uid);
+      return row;
+    }).filter(row => row.uid || row.username || row.eligibility);
+
+    for (const row of rows) {
+      if (!row.valid) continue;
+      try {
+        const userRef = doc(db, "users", row.uid);
+        const userSnap = await getDoc(userRef);
+        if (!userSnap.exists()) {
+          errors.push("Baris " + row.rowNumber + ": UID tidak ditemukan di Firestore.");
+          row.valid = false;
+          continue;
+        }
+        const actualUsername = norm(userSnap.data()?.username);
+        if (!actualUsername || actualUsername !== norm(row.username)) {
+          errors.push("Baris " + row.rowNumber + ": username tidak cocok dengan UID.");
+          row.valid = false;
+          continue;
+        }
+        row.userRef = userRef;
+      } catch (error) {
+        errors.push("Baris " + row.rowNumber + ": gagal memeriksa UID - " + (error.message || "Firestore error"));
+        row.valid = false;
+      }
+    }
+    const validRows = rows.filter(row => row.valid && row.userRef);
+    parsedVvipEligibilityRows = errors.length ? [] : validRows;
+    if (preview) preview.textContent = "Total baris: " + rows.length + "\nLolos validasi: " + validRows.length + "\nTidak valid: " + (rows.length - validRows.length) +
+      (errors.length ? "\n\nPerbaiki file sebelum update:\n• " + errors.slice(0, 15).join("\n• ") + (errors.length > 15 ? "\n• ...dan " + (errors.length - 15) + " kesalahan lainnya." : "") : "\n\nSemua data valid. Belum ada perubahan yang disimpan.");
+    if (runBtn && validRows.length && errors.length === 0) { runBtn.disabled = false; runBtn.style.opacity = "1"; }
+  } catch (error) {
+    parsedVvipEligibilityRows = [];
+    if (preview) preview.textContent = error.message || "Gagal membaca file Excel.";
+  }
+}
+
+async function runVvipEligibilityUpdate() {
+  const runBtn = document.getElementById("vvipEligibilityRunBtn");
+  const status = document.getElementById("vvipEligibilityStatus");
+  if (!runBtn || !status || !parsedVvipEligibilityRows.length) return;
+  const rows = [...parsedVvipEligibilityRows];
+  if (!confirm("Konfirmasi update " + rows.length + " user? Hanya field Firestore 'vvip eligibility' yang akan diubah.")) return;
+  runBtn.disabled = true;
+  runBtn.textContent = "Memproses...";
+  status.textContent = "Menyimpan perubahan ke Firestore...";
+  let updated = 0;
+  try {
+    for (let i = 0; i < rows.length; i += 450) {
+      const chunk = rows.slice(i, i + 450);
+      const batch = writeBatch(db);
+      chunk.forEach(row => batch.update(row.userRef, { "vvip eligibility": row.eligibility }));
+      await batch.commit();
+      updated += chunk.length;
+    }
+    status.textContent = "Selesai. " + updated + " user berhasil diperbarui. Field lain tidak diubah.";
+    parsedVvipEligibilityRows = [];
+    const preview = document.getElementById("vvipEligibilityPreview");
+    if (preview) preview.textContent += "\n\nUPDATE BERHASIL: " + updated + " user.";
+    alert("VVIP eligibility berhasil diperbarui untuk " + updated + " user.");
+  } catch (error) {
+    console.error("VVIP eligibility import failed:", error);
+    status.textContent = "Update gagal setelah " + updated + " user diproses. " + (error.message || "Periksa koneksi dan Firestore Rules.");
+    alert(status.textContent);
+  } finally {
+    runBtn.disabled = true;
+    runBtn.style.opacity = ".55";
+    runBtn.textContent = "UPDATE VVIP ELIGIBILITY";
   }
 }
 
