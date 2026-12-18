@@ -638,6 +638,19 @@ window.stopAllListeners = function(){
 };
 
 
+function hasActive2027Membership(data){
+  if(data?.["2027_card_payment"] !== true) return false;
+  const expiry = data.membershipExpiresAt;
+  if(!expiry) return false;
+  let expiryDate = null;
+  if(typeof expiry.toDate === "function") expiryDate = expiry.toDate();
+  else if(expiry instanceof Date) expiryDate = expiry;
+  else if(typeof expiry === "number") expiryDate = new Date(expiry);
+  else if(typeof expiry === "string") expiryDate = new Date(expiry);
+  else if(typeof expiry.seconds === "number") expiryDate = new Date(expiry.seconds * 1000);
+  return expiryDate instanceof Date && !Number.isNaN(expiryDate.getTime()) && expiryDate.getTime() >= Date.now();
+}
+
 export function renderMembers(){
 
   const content = document.getElementById("content");
@@ -745,7 +758,7 @@ export function renderMembers(){
               <span class="role-badge ${badgeClass}">
                 ${data.role}
               </span>
-              <span class="role-badge membership-badge ${data["2027_card_payment"] === true && data.membershipExpiresAt ? "membership-active" : "membership-inactive"}">
+              <span class="role-badge membership-badge ${hasActive2027Membership(data) ? "membership-active" : "membership-inactive"}">
                 ${String(data.membership || "MEMBER").toUpperCase() === "VVIP" ? "VVIP" : "REGULER"}
               </span>
             </div>
