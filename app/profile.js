@@ -638,6 +638,18 @@ window.stopAllListeners = function(){
 };
 
 
+function hasActive2027Membership(data){
+  if(data?.["2027_card_payment"] !== true) return false;
+  const expiry = data.membershipExpiresAt;
+  if(!expiry) return false;
+  let expiryDate = null;
+  if(typeof expiry.toDate === "function") expiryDate = expiry.toDate();
+  else if(expiry instanceof Date) expiryDate = expiry;
+  else if(typeof expiry === "number") expiryDate = new Date(expiry);
+  else if(typeof expiry === "string") expiryDate = new Date(expiry);
+  else if(typeof expiry.seconds === "number") expiryDate = new Date(expiry.seconds * 1000);
+  return expiryDate instanceof Date && !Number.isNaN(expiryDate.getTime()) && expiryDate.getTime() >= Date.now();
+}
 export function renderMembers(){
 
   const content = document.getElementById("content");
@@ -731,6 +743,7 @@ export function renderMembers(){
 
             <div class="member-username">
               ${data.username || "User"}
+              ${hasActive2027Membership(data) ? `<img class="gmtc-2027-membership-icon" src="./assets/icons/gmtc-2027-gold.svg" alt="GMTC 2027 Active Membership" title="GMTC 2027 Active Membership" loading="lazy">` : ``}
               ${data.verified ? `<span class="verified-badge">✔</span>` : ``}
               ${
                 mutual
