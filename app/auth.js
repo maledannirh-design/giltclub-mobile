@@ -81,6 +81,7 @@ export async function register(
       role: "MEMBER",
       membership: "MEMBER",
       "2027_card_payment": false,
+      "vvip eligibility": "no",
       nama_kartu: "",
       playingLevel: "New Player (NTRP 1.0)",
 
