@@ -41,7 +41,8 @@ const MEMBERSHIP = {
     upgradeNote: "Pengajuan upgrade akan diteruskan ke Concierge GMTC.",
     pinCancel: "Pembayaran dibatalkan. Saldo Anda tidak dipotong.",
     pinInvalid: "PIN transaksi salah atau tidak dapat diverifikasi.",
-    nameRequired: "Nama kartu wajib diisi."
+    nameRequired: "Nama kartu wajib diisi.",
+    vvipIneligible: "Anda belum bisa mendaftar VVIP. Silakan ikuti salah satu syarat berikut:\n\n1. Deposit Rp1.000.000 dan tidak ditarik selama 6 bulan; atau\n2. Mengikuti 2 kali sesi private.\n\nSilakan upgrade ke VVIP Membership setelah Anda memenuhi salah satu syarat tersebut."
   },
   en: {
     title: "GMTC Membership",
@@ -81,7 +82,8 @@ const MEMBERSHIP = {
     upgradeNote: "Your upgrade request will be sent to GMTC Concierge.",
     pinCancel: "Payment cancelled. Your balance has not been deducted.",
     pinInvalid: "Transaction PIN is incorrect or could not be verified.",
-    nameRequired: "Card name is required."
+    nameRequired: "Card name is required.",
+    vvipIneligible: "You are not yet eligible for VVIP Membership. Please complete one of these requirements:\n\n1. Maintain a deposit of Rp1,000,000 without withdrawal for 6 months; or\n2. Attend 2 private sessions.\n\nYou may upgrade to VVIP Membership after meeting either requirement."
   }
 };
 
@@ -109,6 +111,10 @@ function formatDate(value){
   const date = value?.toDate ? value.toDate() : new Date(value);
   if(Number.isNaN(date.getTime())) return "-";
   return date.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+}
+
+function hasVvipEligibility(userData){
+  return String(userData?.["vvip eligibility"] ?? "").trim().toLowerCase() === "yes";
 }
 
 function hasActiveMembershipPayment(userData){
@@ -276,7 +282,15 @@ export async function renderMembershipPage(){
     });
   });
   content.querySelectorAll("[data-membership-login]").forEach(button=>button.addEventListener("click",()=>window.navigate?.("account")));
-  content.querySelectorAll("[data-pay-membership]").forEach(button=>button.addEventListener("click",()=>purchaseMembership(button.dataset.payMembership,button)));
+  content.querySelectorAll("[data-pay-membership]").forEach(button=>button.addEventListener("click",()=>{
+    const type=button.dataset.payMembership;
+    // Eligibility is checked before opening card-name, confirmation or payment dialogs.
+    if(type==="VVIP" && !hasVvipEligibility(userData)){
+      alert(t.vvipIneligible);
+      return;
+    }
+    purchaseMembership(type,button);
+  }));
 }
 
 async function purchaseMembership(type,button){
@@ -304,6 +318,9 @@ async function purchaseMembership(type,button){
       const userSnap=await transaction.get(userRef);
       if(!userSnap.exists())throw new Error("USER_NOT_FOUND");
       const userData=userSnap.data();
+      // Re-check inside the transaction to prevent stale UI or eligibility changes
+      // from allowing an ineligible VVIP purchase.
+      if(type==="VVIP" && !hasVvipEligibility(userData))throw new Error("VVIP_NOT_ELIGIBLE");
       if(hasActiveMembershipPayment(userData))throw new Error("ALREADY_PAID");
       const balance=Number(userData.walletBalance||0);
       if(balance<plan.price)throw new Error("INSUFFICIENT_BALANCE");
@@ -342,6 +359,7 @@ async function purchaseMembership(type,button){
     const messages={
       INSUFFICIENT_BALANCE:t.insufficient,
       ALREADY_PAID:t.locked,
+      VVIP_NOT_ELIGIBLE:t.vvipIneligible,
       USER_NOT_FOUND:"Data akun tidak ditemukan."
     };
     alert(messages[error.message]||t.failed);
