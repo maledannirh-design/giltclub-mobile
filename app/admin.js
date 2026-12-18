@@ -937,6 +937,10 @@ window.exportMembersToXLSX = async function(){
       Object.keys(docSnap.data() || {}).forEach(key => fieldSet.add(key));
     });
 
+    // Keep the VVIP eligibility column visible even before it has been
+    // populated on any user document. All other fields remain fully dynamic.
+    fieldSet.add("vvip eligibility");
+
     const fields = Array.from(fieldSet).sort();
     const headers = ["UID", ...fields];
     const phoneColumnIndexes = headers
