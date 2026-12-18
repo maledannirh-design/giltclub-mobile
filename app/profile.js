@@ -1465,3 +1465,4 @@ window.closeMemberAccessModal = function(){
 document.addEventListener("keydown", event => {
   if(event.key === "Escape") window.closeMemberAccessModal?.();
 });
+
