@@ -957,6 +957,11 @@ window.exportMembersToXLSX = async function(){
       fields.forEach(field => {
         let value = data[field];
 
+        // Legacy user documents without this field are exported as "no".
+        if(field === "vvip eligibility" && (value === undefined || value === null || value === "")){
+          value = "no";
+        }
+
         if(value && typeof value.toDate === "function"){
           value = value.toDate().toLocaleString("id-ID");
         }else if(value instanceof Date){
