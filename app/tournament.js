@@ -256,14 +256,18 @@ async function openTournament(tournamentId,profile,root){
       </section>`;
     $("#tournamentBack",detail)?.addEventListener("click",()=>{detail.innerHTML="";if(eventList)eventList.hidden=false;});
     $("#tournamentOpenTeams",detail)?.addEventListener("click",()=>{
-      $("#tournamentDetailCard",detail).hidden=true;
-      $("#tournamentTeamsPage",detail).hidden=false;
-      $("#tournamentTeamsPage",detail).scrollIntoView({behavior:"smooth",block:"start"});
+      const card=$("#tournamentDetailCard",detail),page=$("#tournamentTeamsPage",detail);
+      if(!card||!page)return;
+      Array.from(card.children).forEach(child=>{if(child!==page)child.hidden=true;});
+      page.hidden=false;
+      page.scrollIntoView({behavior:"smooth",block:"start"});
     });
     $("#tournamentTeamsBack",detail)?.addEventListener("click",()=>{
-      $("#tournamentTeamsPage",detail).hidden=true;
-      $("#tournamentDetailCard",detail).hidden=false;
-      $("#tournamentDetailCard",detail).scrollIntoView({behavior:"smooth",block:"start"});
+      const card=$("#tournamentDetailCard",detail),page=$("#tournamentTeamsPage",detail);
+      if(!card||!page)return;
+      page.hidden=true;
+      Array.from(card.children).forEach(child=>{if(child!==page)child.hidden=false;});
+      card.scrollIntoView({behavior:"smooth",block:"start"});
     });
     detail.querySelectorAll(".tournament-delete-team").forEach(button=>button.addEventListener("click",async()=>{
       const team=confirmed.find(t=>t.id===button.dataset.teamId);
