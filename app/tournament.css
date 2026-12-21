@@ -104,3 +104,13 @@
 
 .tournament-detail-banner{display:block;width:100%;aspect-ratio:16/7;object-fit:cover;border-radius:13px;margin:12px 0 18px}
 .tournament-event-date{font-weight:800;color:var(--color-text)!important}
+
+
+/* Tournament admin editing and collapsible settings */
+.tournament-banner-settings [hidden],.tournament-admin-tools [hidden],.tournament-panel[hidden],.tournament-registration-panel[hidden]{display:none!important}
+.tournament-banner-settings-toggle{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:9px;background:rgba(132,204,22,.09);color:var(--color-text)}
+.tournament-category-picker{display:flex;flex-wrap:wrap;gap:10px;border:1px solid var(--color-border);border-radius:11px;padding:12px}
+.tournament-category-picker legend{font-size:12px;font-weight:800;padding:0 5px}
+.tournament-category-picker label{display:flex;align-items:center;gap:6px;font-size:12px}
+.tournament-category-picker input{width:auto}
+.tournament-notes{white-space:pre-wrap;line-height:1.65;font-size:13px;color:var(--color-text-muted);padding:13px;border:1px solid var(--color-border);border-radius:12px;background:rgba(132,204,22,.045)}
