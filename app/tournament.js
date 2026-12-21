@@ -83,6 +83,24 @@ export async function renderTournament(){
         <div id="tournamentDetail"></div>
       </section>`;
     $("#tournamentCreateToggle",root)?.addEventListener("click",()=>$("#tournamentCreatePanel",root).hidden=!$("#tournamentCreatePanel",root).hidden);
+    const bannerSettingsForm=$("#tournamentBannerSettingsForm",root);
+    $("#tournamentBannerSettingsToggle",root)?.addEventListener("click",()=>bannerSettingsForm.hidden=!bannerSettingsForm.hidden);
+    const preview=(input,target)=>{const url=validImageUrl(input.value);target.innerHTML=url?'<img src="'+esc(url)+'" alt="Preview banner">':(input.value.trim()?"URL harus HTTPS yang valid.":"Preview banner akan tampil di sini.");};
+    const seriesInput=$('input[name="seriesBannerUrl"]',root),seriesPreview=$("#tournamentSeriesPreview",root);
+    seriesInput?.addEventListener("input",()=>preview(seriesInput,seriesPreview));
+    bannerSettingsForm?.addEventListener("submit",async e=>{
+      e.preventDefault();const value=seriesInput.value.trim(),feedback=$("#tournamentBannerFeedback",root);
+      if(value&&!validImageUrl(value)){feedback.textContent="Masukkan URL gambar HTTPS yang valid.";return;}
+      try{await setDoc(doc(db,"tournamentSettings","appearance"),{seriesBannerUrl:value,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid},{merge:true});feedback.textContent="Banner Tournament Series berhasil disimpan.";setTimeout(()=>renderTournament(),400);}
+      catch(error){console.error(error);feedback.textContent="Gagal menyimpan banner. Periksa izin Firestore.";}
+    });
+    $("#tournamentClearSeriesBanner",root)?.addEventListener("click",async()=>{
+      try{await setDoc(doc(db,"tournamentSettings","appearance"),{seriesBannerUrl:"",updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid},{merge:true});await renderTournament();}
+      catch(error){console.error(error);$("#tournamentBannerFeedback",root).textContent="Gagal menghapus banner.";}
+    });
+    const eventBannerInput=$('input[name="bannerUrl"]',root),eventPreview=$("#tournamentEventPreview",root);
+    eventBannerInput?.addEventListener("input",()=>preview(eventBannerInput,eventPreview));
+
     $("#tournamentCreateForm",root)?.addEventListener("submit",async e=>{
       e.preventDefault();
       const form=e.currentTarget,data=Object.fromEntries(new FormData(form)),feedback=$("#tournamentCreateFeedback",root);
