@@ -285,7 +285,12 @@ async function openTournament(tournamentId,profile,root){
                 <option value="round_robin" ${event.format==="round_robin"?"selected":""}>Round Robin</option>
                 <option value="groups_playoffs" ${event.format==="groups_playoffs"?"selected":""}>Group Stage + Playoffs</option>
               </select></label>
-              <label>Biaya pendaftaran per tim (Rp)<input name="editRegistrationFee" type="number" min="0" step="1000" required value="${fee}"></label>
+              <label>Biaya pendaftaran per tim (Rp)<input name="editRegistrationFee" type="number" min="0" step="1000" required value="${fee}"></label><div class="tournament-form-grid" id="tournamentEditStructureFields">
+                <label id="editRrTeamCountWrap">Jumlah tim peserta<input name="editPlannedTeamCount" type="number" min="2" max="64" value="${Number(event.plannedTeamCount)||5}"></label>
+                <label id="editGroupCountWrap" hidden>Jumlah grup<input name="editGroupCount" type="number" min="2" max="8" value="${Number(event.groupCount)||2}"></label>
+                <label id="editTeamsPerGroupWrap" hidden>Tim per grup<input name="editTeamsPerGroup" type="number" min="2" max="16" value="${Number(event.teamsPerGroup)||3}"></label>
+              </div>
+              <p class="tournament-muted">Perubahan jumlah slot setelah drawing dibuat memerlukan regenerate jadwal.</p>
               <label>Deskripsi singkat<textarea name="editDescription" rows="2">${esc(event.description||"")}</textarea></label>
               <label>Notes / Informasi tambahan<textarea name="editNotes" rows="4" placeholder="Ketentuan dan informasi untuk peserta">${esc(event.notes||"")}</textarea></label>
               <label>Banner event (nama file)<input name="editBannerFile" type="text" value="${esc(event.bannerFile||"")}" placeholder="event-banner.webp"></label>
@@ -418,6 +423,10 @@ async function openTournament(tournamentId,profile,root){
     }));
     const editForm=$("#tournamentEditForm",detail),editInput=$('input[name="editBannerFile"]',detail),editPreview=$("#tournamentEditBannerPreview",detail),editFeedback=$("#tournamentEditBannerFeedback",detail);
     $("#tournamentEditToggle",detail)?.addEventListener("click",()=>{editForm.hidden=!editForm.hidden;});
+    const editFormatInput=$('select[name="editFormat"]',detail);
+    const editRrWrap=$("#editRrTeamCountWrap",detail),editGroupWrap=$("#editGroupCountWrap",detail),editPerGroupWrap=$("#editTeamsPerGroupWrap",detail);
+    const refreshEditStructure=()=>{const grouped=editFormatInput?.value==="groups_playoffs";editRrWrap.hidden=grouped;editGroupWrap.hidden=!grouped;editPerGroupWrap.hidden=!grouped;};
+    editFormatInput?.addEventListener("change",refreshEditStructure);refreshEditStructure();
     editInput?.addEventListener("input",()=>{const url=bannerPath(editInput.value);editPreview.innerHTML=url?'<img src="'+esc(url)+'" alt="Preview banner">':(editInput.value.trim()?"Nama file gambar tidak valid.":"Belum ada banner khusus event.");});
     editForm?.addEventListener("submit",async e=>{
       e.preventDefault();const data=Object.fromEntries(new FormData(editForm));
@@ -428,7 +437,7 @@ async function openTournament(tournamentId,profile,root){
       if(!categories.length){editFeedback.textContent="Pilih minimal satu kategori pertandingan.";return;}
       if(!Number.isFinite(feeValue)||feeValue<0){editFeedback.textContent="Biaya pendaftaran tidak valid.";return;}
       if(value&&!validBannerFile(value)){editFeedback.textContent="Gunakan nama file gambar yang valid (.webp, .png, .jpg).";return;}
-      try{await updateDoc(doc(db,"tournaments",tournamentId),{name:String(data.editName).trim(),startDate:data.editStartDate,endDate:data.editEndDate,categories,format:data.editFormat==="groups_playoffs"?"groups_playoffs":"round_robin",registrationFee:feeValue,description:String(data.editDescription||"").trim(),notes:String(data.editNotes||"").trim(),bannerFile:value,updatedAt:serverTimestamp(),updatedBy:auth.currentUser?.uid||null});invalidateTournamentCache("event:"+tournamentId,"list");editFeedback.textContent="Tournament berhasil diperbarui.";setTimeout(()=>openTournament(tournamentId,profile,root),450);}
+      try{await updateDoc(doc(db,"tournaments",tournamentId),{name:String(data.editName).trim(),startDate:data.editStartDate,endDate:data.editEndDate,categories,format:data.editFormat==="groups_playoffs"?"groups_playoffs":"round_robin",plannedTeamCount:data.editFormat==="groups_playoffs"?(Number(data.editGroupCount)||2)*(Number(data.editTeamsPerGroup)||3):(Number(data.editPlannedTeamCount)||5),groupCount:data.editFormat==="groups_playoffs"?(Number(data.editGroupCount)||2):0,teamsPerGroup:data.editFormat==="groups_playoffs"?(Number(data.editTeamsPerGroup)||3):(Number(data.editPlannedTeamCount)||5),registrationFee:feeValue,description:String(data.editDescription||"").trim(),notes:String(data.editNotes||"").trim(),bannerFile:value,updatedAt:serverTimestamp(),updatedBy:auth.currentUser?.uid||null});invalidateTournamentCache("event:"+tournamentId,"list");editFeedback.textContent="Tournament berhasil diperbarui.";setTimeout(()=>openTournament(tournamentId,profile,root),450);}
       catch(error){console.error(error);editFeedback.textContent="Gagal menyimpan perubahan tournament. Periksa izin Firestore.";}
     });
     $("#tournamentRemoveEventBanner",detail)?.addEventListener("click",async()=>{try{await updateDoc(doc(db,"tournaments",tournamentId),{bannerFile:"",updatedAt:serverTimestamp()});invalidateTournamentCache("event:"+tournamentId,"list");editInput.value="";editPreview.textContent="Belum ada banner khusus event.";editFeedback.textContent="Banner event dihapus.";}catch(error){console.error(error);editFeedback.textContent="Gagal menghapus banner event.";}});
