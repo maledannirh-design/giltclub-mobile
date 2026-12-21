@@ -385,6 +385,7 @@ async function renderLedger(filterAsset = "ALL"){
 
   const labelMap = {
     BOOKING_PAYMENT: "Pembayaran Booking",
+    TOURNAMENT_PAYMENT: "Pendaftaran Tournament",
     BOOKING_REFUND: "Refund Booking",
     BOOKING_PENALTY: "Denda Pembatalan",
     SESSION_CASHBACK: "Cashback Session",
