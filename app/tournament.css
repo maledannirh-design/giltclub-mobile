@@ -199,3 +199,22 @@
 .tournament-score-editor>summary::after{content:'＋';font-size:14px;color:#65a30d}
 .tournament-score-editor[open]>summary::after{content:'−'}
 .tournament-score-editor .tournament-score-form{padding:0 10px 10px;margin-top:0}
+
+
+/* Tournament knockout bracket */
+.tournament-bracket-panel{margin:20px 0;padding:15px;border:1px solid var(--color-border);border-radius:16px;background:var(--color-card);overflow:hidden}
+.tournament-bracket-header h3{margin:5px 0;font-size:18px}.tournament-bracket-header p{margin:0;color:var(--color-text-muted);font-size:11px}
+.tournament-bracket-category{margin-top:17px}.tournament-bracket-category>h4{margin:0 0 10px;font-size:13px}
+.tournament-bracket-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;align-items:stretch}
+.tournament-bracket-lane{position:relative;min-width:0;padding:10px 8px;border-radius:12px;background:rgba(132,204,22,.045)}
+.tournament-bracket-lane h5{margin:0 0 12px;font-size:9px;letter-spacing:.08em;color:var(--color-text-muted)}
+.tournament-bracket-stack{display:grid;align-content:center;gap:14px;min-height:110px}
+.tournament-bracket-match{position:relative;min-width:0;padding:9px;border:1px solid var(--color-border);border-radius:9px;background:var(--color-bg);box-shadow:0 2px 8px rgba(0,0,0,.035)}
+.tournament-bracket-match:after{content:"";position:absolute;right:-16px;top:50%;width:15px;border-top:1px solid var(--color-text-muted);opacity:.55}
+.tournament-bracket-lane:last-child .tournament-bracket-match:after{display:none}
+.tournament-bracket-round{display:block;margin-bottom:6px;font-size:9px;color:var(--color-text-muted);font-weight:800}
+.tournament-bracket-side{display:flex;justify-content:space-between;gap:5px;padding:5px 0;font-size:10px;border-top:1px solid var(--color-border)}
+.tournament-bracket-side span{min-width:0;overflow-wrap:anywhere}.tournament-bracket-side b{flex:0 0 auto;color:var(--color-text-muted)}
+.tournament-bracket-side.is-winner{color:#65a30d;font-weight:850}.tournament-bracket-side.is-winner b{color:#65a30d}
+.tournament-bracket-match.is-completed{border-color:rgba(101,163,13,.35)}
+@media(max-width:620px){.tournament-bracket-panel{padding:11px}.tournament-bracket-columns{grid-template-columns:1fr;gap:10px}.tournament-bracket-lane{padding:10px}.tournament-bracket-stack{min-height:0;gap:9px}.tournament-bracket-match:after{right:auto;left:50%;top:auto;bottom:-11px;width:0;height:10px;border-top:0;border-left:1px solid var(--color-text-muted)}.tournament-bracket-lane:last-child .tournament-bracket-match:after{display:none}}
