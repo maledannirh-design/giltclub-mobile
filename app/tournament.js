@@ -200,11 +200,11 @@ async function openTournament(tournamentId,profile,root){
         <div class="tournament-detail-section"><h3>Regu Peserta</h3>
           ${confirmed.length?confirmed.map(t=>'<div class="tournament-team-row"><div><strong>'+esc(t.teamName||t.player1Name+" / "+t.player2Name)+'</strong><small>'+esc(t.player1Name)+' & '+esc(t.player2Name)+'</small></div><span>'+esc(categoryLabel(t.category))+'</span></div>').join(""):'<p class="tournament-muted">Belum ada regu yang terkonfirmasi.</p>'}
         </div>
-        ${confirmed.some(t=>t.userId===auth.currentUser?.uid||t.payerId===auth.currentUser?.uid)
+        ${!admin&&confirmed.some(t=>t.userId===auth.currentUser?.uid||t.payerId===auth.currentUser?.uid)
           ? '<div class="tournament-register-cta tournament-already-registered"><div><strong>Anda sudah daftar event ini</strong><p>Tim kamu sudah tercatat sebagai peserta terkonfirmasi.</p></div></div>'
           : `<div class="tournament-register-cta">
-              <div><strong>Siap ikut pertandingan?</strong><p>${feeReady?"Daftarkan tim berisi dua pemain. Biaya akan dipotong dari G-WALLET.":"Biaya pendaftaran belum ditentukan admin."}</p></div>
-              <button type="button" class="tournament-primary" id="tournamentShowRegister" ${(!event.registrationOpen||!feeReady)?"disabled":""}>Daftar Tournament</button>
+              <div><strong>${admin?"Daftarkan Peserta":"Siap ikut pertandingan?"}</strong><p>${feeReady?(admin?"Admin dapat mendaftarkan beberapa tim. Pembayaran dipotong dari G-WALLET akun admin yang login.":"Daftarkan tim berisi dua pemain. Biaya akan dipotong dari G-WALLET."):"Biaya pendaftaran belum ditentukan admin."}</p></div>
+              <button type="button" class="tournament-primary" id="tournamentShowRegister" ${(!event.registrationOpen||!feeReady)?"disabled":""}>${admin?"Daftarkan Tim":"Daftar Tournament"}</button>
             </div>
             <div id="tournamentRegistrationPanel" class="tournament-registration-panel" hidden>
           <h3>Registrasi Tim</h3>
@@ -369,7 +369,7 @@ async function openTournament(tournamentId,profile,root){
         const userId=auth.currentUser.uid;
         const userRef=doc(db,"users",userId);
         const eventRef=doc(db,"tournaments",tournamentId);
-        const guardRef=doc(db,"tournamentRegistrationGuards",tournamentId+"_"+userId+"_"+data.category);
+        const guardRef=doc(db,"tournamentRegistrationGuards",admin?"admin_"+teamRef.id:tournamentId+"_"+userId+"_"+data.category);
         const teamRef=doc(collection(db,"tournamentTeams"));
         const mutationRef=doc(collection(db,"walletMutations"));
         await runTransaction(db,async transaction=>{
@@ -382,7 +382,7 @@ async function openTournament(tournamentId,profile,root){
           if(currentEvent.registrationOpen===false||currentEvent.status==="CLOSED")throw new Error("Pendaftaran tournament sudah ditutup.");
           const allowedCategories=currentEvent.categories||CATEGORIES.map(c=>c.id);
           if(!allowedCategories.includes(data.category))throw new Error("Kategori pertandingan sudah tidak tersedia.");
-          if(guardSnap.exists())throw new Error("Kamu sudah mendaftarkan tim untuk kategori ini.");
+          if(!admin&&guardSnap.exists())throw new Error("Kamu sudah mendaftarkan tim untuk kategori ini.");
           const currentFee=Number(currentEvent.registrationFee||0);
           if(!Number.isFinite(currentFee)||currentFee<=0)throw new Error("Biaya pendaftaran belum valid.");
           const userData=userSnap.data();
