@@ -1,46 +1,37 @@
-/**
- * GMTC Tournament module — Phase 1 foundation.
- * Public tournament discovery + team registration + admin event/participant controls.
- * Tournament engine mutations are isolated here; security must also be enforced by Firestore Rules.
- */
 import { auth, db } from "./firebase.js";
 import {
-  collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc,
-  query, where, orderBy, serverTimestamp, writeBatch
+  collection, doc, getDoc, getDocs, addDoc, query, where,
+  serverTimestamp, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { requestTransactionPin, validateTransactionPin } from "./pinTrx.js";
 
 const CATEGORIES = [
-  { id: "mixed_doubles", label: "Ganda Putra-Putri" },
-  { id: "women_doubles", label: "Ganda Putri" }
+  { id:"mixed_doubles", label:"Ganda Putra-Putri" },
+  { id:"women_doubles", label:"Ganda Putri" }
 ];
-const FORMATS = [
-  { id: "round_robin", label: "Round Robin" },
-  { id: "groups_playoffs", label: "Group Stage + Playoffs" }
-];
-const $ = (selector, root = document) => root.querySelector(selector);
+const $ = (selector, root=document) => root.querySelector(selector);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
+const money = value => "Rp " + Number(value || 0).toLocaleString("id-ID");
+const isAdmin = profile => ["ADMIN","SUPERCOACH"].includes(String(profile?.role || "").toUpperCase());
+const categoryLabel = id => CATEGORIES.find(c=>c.id===id)?.label || id || "-";
 
-async function getCurrentUserProfile(){
-  const user = auth.currentUser;
-  if(!user) return null;
-  const snap = await getDoc(doc(db, "users", user.uid));
-  return snap.exists() ? { uid:user.uid, ...snap.data() } : null;
+async function getProfile(){
+  if(!auth.currentUser) return null;
+  const snap=await getDoc(doc(db,"users",auth.currentUser.uid));
+  return snap.exists()?{uid:auth.currentUser.uid,...snap.data()}:null;
 }
-const isTournamentAdmin = profile =>
-  ["ADMIN","SUPERCOACH"].includes(String(profile?.role || "").toUpperCase());
 
 export async function renderTournament(){
-  const root = document.getElementById("content");
+  const root=document.getElementById("content");
   if(!root) return;
-  root.innerHTML = '<section class="tournament-shell"><div class="tournament-loading">Memuat tournament GMTC…</div></section>';
-  try {
-    const profile = await getCurrentUserProfile();
-    const snap = await getDocs(collection(db, "tournaments"));
-    const events = snap.docs.map(d => ({ id:d.id, ...d.data() }))
-      .sort((a,b) => (b.startDate || "").localeCompare(a.startDate || ""));
-    root.innerHTML = `
+  root.innerHTML='<section class="tournament-shell"><div class="tournament-loading">Memuat tournament GMTC…</div></section>';
+  try{
+    const profile=await getProfile();
+    const snap=await getDocs(collection(db,"tournaments"));
+    const events=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.startDate||"").localeCompare(b.startDate||""));
+    root.innerHTML=`
       <section class="tournament-shell">
         <header class="tournament-hero">
           <span class="tournament-kicker">GMTC COMMUNITY</span>
@@ -48,8 +39,9 @@ export async function renderTournament(){
           <p>Compete together. Grow together.</p>
           <div class="tournament-hero-meta">26–27 DESEMBER 2026 · GMTC</div>
         </header>
-        <div class="tournament-heading-row"><div><span class="tournament-kicker">COMPETITION</span><h2>Tournament GMTC</h2></div>
-          ${isTournamentAdmin(profile) ? '<button class="tournament-primary" id="tournamentCreateToggle">+ Buat Tournament</button>' : ''}
+        <div class="tournament-heading-row">
+          <div><span class="tournament-kicker">COMPETITION</span><h2>Upcoming Tournaments</h2></div>
+          ${isAdmin(profile)?'<button class="tournament-primary" id="tournamentCreateToggle">+ Buat Tournament</button>':''}
         </div>
         <div id="tournamentCreatePanel" class="tournament-panel" hidden>
           <h3>Buat Tournament</h3>
@@ -59,107 +51,151 @@ export async function renderTournament(){
               <label>Tanggal mulai<input name="startDate" type="date" required value="2026-12-26"></label>
               <label>Tanggal selesai<input name="endDate" type="date" required value="2026-12-27"></label>
             </div>
-            <label>Format awal
-              <select name="format"><option value="round_robin">Round Robin</option><option value="groups_playoffs">Group Stage + Playoffs</option></select>
-            </label>
-            <label>Pengaturan skor
-              <select name="scoringMode"><option value="admin">Ditentukan admin per pertandingan</option></select>
-            </label>
+            <label>Biaya pendaftaran per tim (2 pemain)<input name="registrationFee" type="number" min="0" step="1000" placeholder="Contoh: 100000" required></label>
+            <div class="tournament-fee-note">Biaya ini akan dipotong satu kali dari G-WALLET per tim.</div>
+            <label>Format awal<select name="format"><option value="round_robin">Round Robin</option><option value="groups_playoffs">Group Stage + Playoffs</option></select></label>
             <label>Deskripsi<textarea name="description" rows="3" placeholder="Informasi dan ketentuan tournament"></textarea></label>
             <button class="tournament-primary" type="submit">Simpan Tournament</button>
             <p class="tournament-feedback" id="tournamentCreateFeedback" aria-live="polite"></p>
           </form>
         </div>
         <div class="tournament-event-list">
-          ${events.length ? events.map(event => `
-            <article class="tournament-event-card">
-              <div><span class="tournament-status">${esc(event.status || "DRAFT")}</span>
-              <h3>${esc(event.name || "GMTC Tournament")}</h3>
-              <p>${esc(event.startDate || "-")} — ${esc(event.endDate || "-")}</p>
-              <p class="tournament-muted">${esc(event.description || "Internal tennis tournament GMTC")}</p></div>
-              <button class="tournament-secondary" data-open-event="${esc(event.id)}">Buka Tournament →</button>
-            </article>`).join("") : '<div class="tournament-empty">Belum ada tournament.</div>'}
+          ${events.length?events.map(event=>`
+            <button type="button" class="tournament-event-card tournament-event-open" data-open-event="${esc(event.id)}">
+              <div class="tournament-event-copy">
+                <span class="tournament-status">${esc(event.registrationOpen===false?"Registration Closed":"Registration Open")}</span>
+                <h3>${esc(event.name||"GMTC Tournament")}</h3>
+                <p>🗓 ${esc(event.startDate||"-")} — ${esc(event.endDate||"-")}</p>
+                <p class="tournament-muted">${esc(event.description||"GMTC Tennis Tournament")}</p>
+                <div class="tournament-event-categories">${(event.categories||CATEGORIES.map(c=>c.id)).map(id=>'<span>'+esc(categoryLabel(id))+'</span>').join("")}</div>
+              </div>
+              <span class="tournament-event-arrow">Lihat Detail&nbsp; →</span>
+            </button>`).join(""):'<div class="tournament-empty"><strong>Belum ada tournament.</strong><span>Tournament GMTC berikutnya akan ditampilkan di sini.</span></div>'}
         </div>
         <div id="tournamentDetail"></div>
       </section>`;
-    $("#tournamentCreateToggle",root)?.addEventListener("click",()=>$("#tournamentCreatePanel",root).hidden = !$("#tournamentCreatePanel",root).hidden);
-    $("#tournamentCreateForm",root)?.addEventListener("submit", async event => {
-      event.preventDefault();
-      const form = event.currentTarget;
-      const data = Object.fromEntries(new FormData(form));
-      const feedback = $("#tournamentCreateFeedback",root);
-      if(data.endDate < data.startDate){ feedback.textContent = "Tanggal selesai tidak boleh sebelum tanggal mulai."; return; }
-      try {
-        const created = await addDoc(collection(db,"tournaments"), {
-          name:data.name.trim(), description:data.description.trim(),
-          startDate:data.startDate, endDate:data.endDate,
-          format:data.format, scoringMode:"admin",
-          categories:CATEGORIES.map(c=>c.id),
-          registrationMode:"both", qualificationPerGroup:2,
-          drawingMode:"manual", grandFinalMode:"single",
-          status:"REGISTRATION_OPEN", registrationOpen:true,
-          createdBy:auth.currentUser.uid, createdAt:serverTimestamp(), updatedAt:serverTimestamp()
+    $("#tournamentCreateToggle",root)?.addEventListener("click",()=>$("#tournamentCreatePanel",root).hidden=!$("#tournamentCreatePanel",root).hidden);
+    $("#tournamentCreateForm",root)?.addEventListener("submit",async e=>{
+      e.preventDefault();
+      const form=e.currentTarget,data=Object.fromEntries(new FormData(form)),feedback=$("#tournamentCreateFeedback",root);
+      const fee=Number(data.registrationFee);
+      if(data.endDate<data.startDate){feedback.textContent="Tanggal selesai tidak boleh sebelum tanggal mulai.";return;}
+      if(!Number.isFinite(fee)||fee<0){feedback.textContent="Biaya pendaftaran tidak valid.";return;}
+      try{
+        const created=await addDoc(collection(db,"tournaments"),{
+          name:data.name.trim(),description:data.description.trim(),startDate:data.startDate,endDate:data.endDate,
+          format:data.format,scoringMode:"admin",registrationFee:fee,
+          categories:CATEGORIES.map(c=>c.id),registrationMode:"both",qualificationPerGroup:2,
+          drawingMode:"manual",grandFinalMode:"single",status:"REGISTRATION_OPEN",registrationOpen:true,
+          createdBy:auth.currentUser.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()
         });
-        feedback.textContent = "Tournament berhasil dibuat.";
-        await openTournament(created.id, profile, root);
-      } catch(error){ console.error(error); feedback.textContent = "Gagal menyimpan. Periksa izin Firestore."; }
+        await renderTournament();
+        const freshRoot=document.getElementById("content");
+        await openTournament(created.id,profile,freshRoot);
+      }catch(error){console.error(error);feedback.textContent="Gagal menyimpan tournament. Periksa izin Firestore.";}
     });
-    root.querySelectorAll("[data-open-event]").forEach(button => button.addEventListener("click",()=>openTournament(button.dataset.openEvent,profile,root)));
-  } catch(error){
+    root.querySelectorAll("[data-open-event]").forEach(button=>button.addEventListener("click",()=>openTournament(button.dataset.openEvent,profile,root)));
+  }catch(error){
     console.error("Tournament load failed:",error);
-    root.innerHTML = '<section class="tournament-shell"><div class="tournament-empty">Tournament belum dapat dimuat. Silakan coba lagi.</div></section>';
+    root.innerHTML='<section class="tournament-shell"><div class="tournament-empty">Tournament belum dapat dimuat. Silakan coba lagi.</div></section>';
   }
 }
 
-async function openTournament(tournamentId, profile, root){
-  const detail = $("#tournamentDetail",root);
-  if(!detail) return;
-  detail.innerHTML = '<div class="tournament-loading">Memuat detail…</div>';
-  try {
-    const eventSnap = await getDoc(doc(db,"tournaments",tournamentId));
-    if(!eventSnap.exists()){ detail.innerHTML='<p>Event tidak ditemukan.</p>'; return; }
-    const eventData = eventSnap.data();
-    const teamSnap = await getDocs(query(collection(db,"tournamentTeams"),where("tournamentId","==",tournamentId)));
-    const teams = teamSnap.docs.map(d=>({id:d.id,...d.data()}));
-    const admin = isTournamentAdmin(profile);
-    detail.innerHTML = `
-      <section class="tournament-detail-card">
-        <div class="tournament-heading-row"><div><span class="tournament-kicker">EVENT DETAIL</span><h2>${esc(eventData.name)}</h2></div><span class="tournament-status">${esc(eventData.status || "DRAFT")}</span></div>
-        <p class="tournament-muted">${esc(eventData.startDate)} — ${esc(eventData.endDate)}</p>
-        <div class="tournament-category-grid">${CATEGORIES.map(c=>'<div class="tournament-category"><strong>'+c.label+'</strong><span>'+teams.filter(t=>t.category===c.id).length+' tim terdaftar</span></div>').join("")}</div>
-        <h3>Registrasi Tim</h3>
-        <form id="tournamentRegisterForm" class="tournament-form">
-          <label>Kategori<select name="category" required>${CATEGORIES.map(c=>'<option value="'+c.id+'">'+c.label+'</option>').join("")}</select></label>
-          <label>Nama Tim<input name="teamName" required maxlength="60" placeholder="Nama tim"></label>
-          <label>Pemain 1<input name="player1Name" required maxlength="80" placeholder="Nama pemain pertama"></label>
-          <label>Pemain 2<input name="player2Name" required maxlength="80" placeholder="Nama pemain kedua"></label>
-          <button class="tournament-primary" type="submit">Daftarkan Tim</button><p class="tournament-feedback" id="tournamentRegisterFeedback" aria-live="polite"></p>
-        </form>
-        <h3>Daftar Peserta <span class="tournament-count">${teams.length}</span></h3>
-        <div class="tournament-team-list">${teams.length ? teams.map(t=>'<div class="tournament-team-row"><div><strong>'+esc(t.teamName)+'</strong><small>'+esc(t.player1Name)+' & '+esc(t.player2Name)+'</small></div><span>'+esc(CATEGORIES.find(c=>c.id===t.category)?.label || t.category)+' · '+esc(t.registrationStatus || "PENDING")+'</span></div>').join("") : '<p class="tournament-muted">Belum ada tim terdaftar.</p>'}</div>
-        ${admin ? `<div class="tournament-admin-tools"><h3>Admin Control</h3><p class="tournament-muted">Drawing dan scoring engine akan aktif setelah peserta diverifikasi dan drawing dikunci.</p><button class="tournament-secondary" id="tournamentReloadTeams">Refresh peserta</button></div>` : ''}
+async function openTournament(tournamentId,profile,root){
+  const detail=$("#tournamentDetail",root);
+  if(!detail)return;
+  detail.innerHTML='<div class="tournament-loading">Memuat detail tournament…</div>';
+  try{
+    const [eventSnap,teamSnap,matchSnap]=await Promise.all([
+      getDoc(doc(db,"tournaments",tournamentId)),
+      getDocs(query(collection(db,"tournamentTeams"),where("tournamentId","==",tournamentId))),
+      getDocs(query(collection(db,"tournamentMatches"),where("tournamentId","==",tournamentId)))
+    ]);
+    if(!eventSnap.exists()){detail.innerHTML='<div class="tournament-empty">Tournament tidak ditemukan.</div>';return;}
+    const event=eventSnap.data(),teams=teamSnap.docs.map(d=>({id:d.id,...d.data()})),matches=matchSnap.docs.map(d=>({id:d.id,...d.data()}));
+    const admin=isAdmin(profile),fee=Number(event.registrationFee||0),feeReady=Number.isFinite(fee)&&fee>0;
+    const confirmed=teams.filter(t=>t.registrationStatus==="CONFIRMED"||t.paymentStatus==="PAID");
+    const schedule=matches.sort((a,b)=>(a.scheduledAt||"").localeCompare(b.scheduledAt||""));
+    detail.innerHTML=`
+      <section class="tournament-detail-card" id="tournamentDetailCard">
+        <button type="button" class="tournament-back" id="tournamentBack">← Semua Tournament</button>
+        <div class="tournament-detail-heading"><span class="tournament-status">${esc(event.registrationOpen===false?"Registration Closed":"Registration Open")}</span><h2>${esc(event.name||"GMTC Tournament")}</h2><p class="tournament-muted">🗓 ${esc(event.startDate||"-")} — ${esc(event.endDate||"-")}</p></div>
+        <div class="tournament-info-grid">
+          <div><span>KATEGORI</span><strong>${(event.categories||CATEGORIES.map(c=>c.id)).map(categoryLabel).join(" · ")}</strong></div>
+          <div><span>FORMAT</span><strong>${event.format==="groups_playoffs"?"Group Stage + Playoffs":"Round Robin"}</strong></div>
+          <div><span>PESERTA</span><strong>${confirmed.length} tim terkonfirmasi</strong></div>
+          <div><span>BIAYA / TIM</span><strong>${feeReady?money(fee):"Belum ditentukan"}</strong></div>
+        </div>
+        <div class="tournament-detail-section"><h3>Jadwal & Pertandingan</h3>
+          ${schedule.length?schedule.map(m=>'<div class="tournament-match-row"><div><strong>'+esc(m.round||m.stage||"Match")+'</strong><small>'+esc(m.scheduledDate||"Jadwal belum ditentukan")+(m.scheduledTime?" · "+esc(m.scheduledTime):"")+'</small></div><span>'+esc(m.teamAName||"TBD")+' <b>vs</b> '+esc(m.teamBName||"TBD")+'</span></div>').join(""):'<p class="tournament-muted">Jadwal pertandingan akan ditampilkan setelah drawing dan penyusunan jadwal dipublikasikan oleh admin.</p>'}
+        </div>
+        <div class="tournament-detail-section"><h3>Regu Peserta</h3>
+          ${confirmed.length?confirmed.map(t=>'<div class="tournament-team-row"><div><strong>'+esc(t.teamName||t.player1Name+" / "+t.player2Name)+'</strong><small>'+esc(t.player1Name)+' & '+esc(t.player2Name)+'</small></div><span>'+esc(categoryLabel(t.category))+'</span></div>').join(""):'<p class="tournament-muted">Belum ada regu yang terkonfirmasi.</p>'}
+        </div>
+        <div class="tournament-register-cta">
+          <div><strong>Siap ikut pertandingan?</strong><p>${feeReady?"Daftarkan tim berisi dua pemain. Biaya akan dipotong dari G-WALLET.":"Biaya pendaftaran belum ditentukan admin."}</p></div>
+          <button type="button" class="tournament-primary" id="tournamentShowRegister" ${(!event.registrationOpen||!feeReady)?"disabled":""}>Daftar Tournament</button>
+        </div>
+        <div id="tournamentRegistrationPanel" class="tournament-registration-panel" hidden>
+          <h3>Registrasi Tim</h3>
+          <form id="tournamentRegisterForm" class="tournament-form">
+            <label>Kategori pertandingan<select name="category" required>${(event.categories||CATEGORIES.map(c=>c.id)).map(id=>'<option value="'+esc(id)+'">'+esc(categoryLabel(id))+'</option>').join("")}</select></label>
+            <label>Nama tim<input name="teamName" required maxlength="60" placeholder="Contoh: GMTC Smash"></label>
+            <label>Nama pemain 1<input name="player1Name" required maxlength="80" placeholder="Nama lengkap pemain pertama"></label>
+            <label>Nama pemain 2<input name="player2Name" required maxlength="80" placeholder="Nama lengkap pasangan"></label>
+            <div class="tournament-payment-summary"><span>Biaya pendaftaran satu tim</span><strong>${money(fee)}</strong><small>Satu kali pembayaran untuk dua pemain.</small></div>
+            <button type="submit" class="tournament-primary">Konfirmasi & Bayar</button>
+            <p class="tournament-feedback" id="tournamentRegisterFeedback" aria-live="polite"></p>
+          </form>
+        </div>
+        ${admin?'<div class="tournament-admin-tools"><h3>Admin Control</h3><p class="tournament-muted">Pengelolaan drawing, jadwal, dan skor tersedia pada tahap engine tournament.</p></div>':''}
       </section>`;
+    $("#tournamentBack",detail)?.addEventListener("click",()=>{detail.innerHTML="";});
+    $("#tournamentShowRegister",detail)?.addEventListener("click",()=>{
+      if(!auth.currentUser){alert("Silakan login terlebih dahulu.");return;}
+      const panel=$("#tournamentRegistrationPanel",detail);panel.hidden=!panel.hidden;
+      if(!panel.hidden)panel.scrollIntoView({behavior:"smooth",block:"start"});
+    });
     $("#tournamentRegisterForm",detail)?.addEventListener("submit",async e=>{
       e.preventDefault();
-      const form=e.currentTarget, data=Object.fromEntries(new FormData(form));
-      const feedback=$("#tournamentRegisterFeedback",detail);
-      if(!auth.currentUser){ feedback.textContent="Silakan login terlebih dahulu."; return; }
-      if(data.player1Name.trim().toLowerCase()===data.player2Name.trim().toLowerCase()){ feedback.textContent="Pemain 1 dan pemain 2 harus berbeda."; return; }
-      try {
-        const duplicate=teams.some(t=>t.category===data.category && [t.player1Uid,t.player2Uid].includes(auth.currentUser.uid));
-        if(duplicate){ feedback.textContent="Akun ini sudah terdaftar pada kategori tersebut."; return; }
-        await addDoc(collection(db,"tournamentTeams"),{
-          tournamentId,category:data.category,teamName:data.teamName.trim(),
-          player1Name:data.player1Name.trim(),player2Name:data.player2Name.trim(),
-          player1Uid:auth.currentUser.uid,player2Uid:null,
-          registrationStatus:"PENDING",createdBy:auth.currentUser.uid,
-          createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+      const form=e.currentTarget,data=Object.fromEntries(new FormData(form)),feedback=$("#tournamentRegisterFeedback",detail),user=auth.currentUser;
+      if(!user){feedback.textContent="Silakan login terlebih dahulu.";return;}
+      const p1=data.player1Name.trim(),p2=data.player2Name.trim();
+      if(p1.toLocaleLowerCase()===p2.toLocaleLowerCase()){feedback.textContent="Nama kedua pemain harus berbeda.";return;}
+      if(!feeReady){feedback.textContent="Biaya pendaftaran belum ditentukan.";return;}
+      const already=teams.some(t=>t.category===data.category&&[t.player1Uid,t.createdBy].includes(user.uid)&&t.registrationStatus!=="REJECTED");
+      if(already){feedback.textContent="Akun kamu sudah mendaftarkan tim pada kategori ini.";return;}
+      try{
+        feedback.textContent="Meminta konfirmasi PIN transaksi…";
+        const pin=await requestTransactionPin();
+        if(!pin){feedback.textContent="Pembayaran dibatalkan.";return;}
+        const pinCheck=await validateTransactionPin(user.uid,pin);
+        if(!pinCheck.valid){feedback.textContent=pinCheck.reason||"PIN transaksi tidak valid.";return;}
+        const userRef=doc(db,"users",user.uid),eventRef=doc(db,"tournaments",tournamentId);
+        const teamRef=doc(collection(db,"tournamentTeams")),mutationRef=doc(collection(db,"walletMutations"));
+        const paymentRef=doc(collection(db,"tournamentPayments"));
+        await runTransaction(db,async tx=>{
+          const [userSnap,eventNow]=await Promise.all([tx.get(userRef),tx.get(eventRef)]);
+          if(!userSnap.exists()||!eventNow.exists())throw new Error("Data akun atau tournament tidak ditemukan.");
+          const currentEvent=eventNow.data(),userData=userSnap.data(),balance=Number(userData.walletBalance||0);
+          if(currentEvent.registrationOpen===false)throw new Error("Pendaftaran tournament sudah ditutup.");
+          if(Number(currentEvent.registrationFee)!==fee)throw new Error("Biaya pendaftaran berubah. Muat ulang halaman.");
+          if(balance<fee)throw new Error("Saldo G-WALLET tidak mencukupi.");
+          const newBalance=balance-fee;
+          tx.update(userRef,{walletBalance:newBalance,totalPayment:Number(userData.totalPayment||0)+fee});
+          tx.set(teamRef,{
+            tournamentId,category:data.category,teamName:data.teamName.trim(),
+            player1Name:p1,player2Name:p2,player1Uid:user.uid,player2Uid:null,
+            registrationStatus:"CONFIRMED",paymentStatus:"PAID",registrationFee:fee,
+            paymentId:paymentRef.id,createdBy:user.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+          });
+          tx.set(paymentRef,{tournamentId,teamId:teamRef.id,userId:user.uid,amount:fee,status:"PAID",balanceAfter:newBalance,createdAt:serverTimestamp()});
+          tx.set(mutationRef,{userId:user.uid,asset:"RUPIAH",mutationType:"TOURNAMENT_PAYMENT",amount:-fee,balanceAfter:newBalance,referenceId:teamRef.id,description:"Pembayaran "+(currentEvent.name||"Tournament GMTC"),createdAt:serverTimestamp(),createdBy:user.uid});
         });
-        feedback.textContent="Pendaftaran terkirim dan menunggu verifikasi admin.";
+        feedback.textContent="Pembayaran berhasil. Tim kamu resmi terdaftar!";
         form.reset();
         await openTournament(tournamentId,profile,root);
-      } catch(error){ console.error(error); feedback.textContent="Pendaftaran gagal. Periksa koneksi atau izin Firestore."; }
+      }catch(error){console.error("Tournament registration/payment failed:",error);feedback.textContent=error.message||"Pendaftaran gagal. Silakan coba lagi.";}
     });
-    $("#tournamentReloadTeams",detail)?.addEventListener("click",()=>openTournament(tournamentId,profile,root));
-  } catch(error){ console.error(error); detail.innerHTML='<div class="tournament-empty">Gagal memuat detail tournament.</div>'; }
+  }catch(error){console.error("Tournament detail failed:",error);detail.innerHTML='<div class="tournament-empty">Detail tournament gagal dimuat. Silakan coba lagi.</div>';}
 }
