@@ -5157,3 +5157,64 @@ body.admin-user .bottom-nav:not(.store-gate-open) button[data-page="admin"] {
 }
 
 
+
+
+/* GMTC bottom navigation — force every visible destination into one row on all phones. */
+.bottom-nav:not(.store-gate-open){
+  display:grid !important;
+  grid-template-columns:repeat(6,minmax(0,1fr)) !important;
+  grid-auto-flow:column !important;
+  align-items:stretch;
+  width:100%;
+  overflow:hidden;
+  padding:7px 2px max(7px, env(safe-area-inset-bottom));
+  box-sizing:border-box;
+}
+.bottom-nav:not(.store-gate-open) button{
+  display:grid !important;
+  grid-template-rows:25px 13px;
+  justify-items:center;
+  align-content:center;
+  align-items:center;
+  gap:3px;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  padding:0 1px;
+  margin:0;
+  box-sizing:border-box;
+  white-space:nowrap;
+}
+.bottom-nav:not(.store-gate-open) button > i{
+  width:25px;
+  height:25px;
+  font-size:clamp(17px,5vw,22px);
+  line-height:25px;
+}
+.bottom-nav:not(.store-gate-open) button span{
+  display:block;
+  width:100%;
+  min-width:0;
+  overflow:visible;
+  white-space:nowrap;
+  text-align:center;
+  font-size:clamp(7px,2.05vw,10px);
+  line-height:13px;
+  letter-spacing:-.35px;
+}
+body.admin-user .bottom-nav:not(.store-gate-open){
+  grid-template-columns:repeat(7,minmax(0,1fr)) !important;
+}
+body.admin-user .bottom-nav:not(.store-gate-open) button span{
+  font-size:clamp(6px,1.8vw,9px);
+  letter-spacing:-.45px;
+}
+/* Access overlays must not change the navigation into a wrapping row. */
+body.store-gate-open .bottom-nav{
+  grid-auto-flow:column !important;
+  grid-template-columns:repeat(6,minmax(0,1fr)) !important;
+  overflow:hidden;
+}
+body.admin-user.store-gate-open .bottom-nav{
+  grid-template-columns:repeat(7,minmax(0,1fr)) !important;
+}
