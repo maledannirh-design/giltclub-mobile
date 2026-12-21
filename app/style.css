@@ -5218,3 +5218,52 @@ body.store-gate-open .bottom-nav{
 body.admin-user.store-gate-open .bottom-nav{
   grid-template-columns:repeat(7,minmax(0,1fr)) !important;
 }
+
+
+/* FINAL NAV RULES: single-row layout on every phone width.
+   Regular users: six destinations. Admin/Supercoach: seven.
+   Wallet, Store and Account are hidden for every role. */
+.bottom-nav:not(.store-gate-open) {
+  display: grid !important;
+  grid-auto-flow: column !important;
+  grid-template-rows: 1fr !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  width: 100% !important;
+  overflow: hidden !important;
+  flex-wrap: nowrap !important;
+}
+.bottom-nav:not(.store-gate-open) button[data-page="wallet"],
+.bottom-nav:not(.store-gate-open) button[data-page="store"],
+.bottom-nav:not(.store-gate-open) button[data-page="account"] {
+  display: none !important;
+}
+.bottom-nav:not(.store-gate-open) button[data-page="admin"] {
+  display: none !important;
+}
+body.admin-user .bottom-nav:not(.store-gate-open) {
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+}
+body.admin-user .bottom-nav:not(.store-gate-open) button[data-page="admin"] {
+  display: grid !important;
+}
+.bottom-nav:not(.store-gate-open) button[data-page="menu"],
+.bottom-nav:not(.store-gate-open) button[data-page="home"],
+.bottom-nav:not(.store-gate-open) button[data-page="weeklySchedule"],
+.bottom-nav:not(.store-gate-open) button[data-page="booking"],
+.bottom-nav:not(.store-gate-open) button[data-page="tournament"],
+.bottom-nav:not(.store-gate-open) button[data-page="skill"] {
+  display: grid !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+.bottom-nav:not(.store-gate-open) button span {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  font-size: clamp(6px, 2vw, 10px) !important;
+  letter-spacing: -0.4px !important;
+}
+body.admin-user .bottom-nav:not(.store-gate-open) button span {
+  font-size: clamp(5.5px, 1.75vw, 9px) !important;
+  letter-spacing: -0.5px !important;
+}
