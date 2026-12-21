@@ -6,8 +6,9 @@ import {
 
 
 const CATEGORIES = [
-  { id:"mixed_doubles", label:"Ganda Putra-Putri" },
-  { id:"women_doubles", label:"Ganda Putri" }
+  { id:"men_doubles", label:"Ganda Putra" },
+  { id:"women_doubles", label:"Ganda Putri" },
+  { id:"mixed_doubles", label:"Ganda Campuran" }
 ];
 const $ = (selector, root=document) => root.querySelector(selector);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
@@ -51,7 +52,7 @@ export async function renderTournament(){
         <header class="tournament-hero ${seriesBanner?"has-image":""}">
           ${seriesBanner?'<img class="tournament-series-image" src="'+esc(seriesBanner)+'" alt="GMTC Tournament Series">':'<div class="tournament-hero-fallback"><span class="tournament-kicker">GMTC COMMUNITY</span><h1>TOURNAMENT SERIES</h1><p>EXCLUSIVE · COMMUNITY · COMPETITIVE</p></div>'}
         </header>
-        ${isAdmin(profile)?'<section class="tournament-banner-settings"><button type="button" class="tournament-banner-settings-toggle" id="tournamentBannerSettingsToggle">⚙ Atur Banner Tournament Series</button><form id="tournamentBannerSettingsForm" class="tournament-form" hidden><label>Nama file banner universal<input name="seriesBannerFile" type="text" placeholder="series-banner.webp" value="'+esc(settings.seriesBannerFile||'')+'"></label><div class="tournament-banner-preview" id="tournamentSeriesPreview">'+(seriesBanner?'<img src="'+esc(seriesBanner)+'" alt="Preview banner">':'Preview banner akan tampil di sini.')+'</div><div class="tournament-banner-actions"><button type="submit" class="tournament-primary">Simpan Banner</button><button type="button" class="tournament-secondary" id="tournamentClearSeriesBanner">Hapus Banner</button></div><p class="tournament-feedback" id="tournamentBannerFeedback"></p></form></section>':''}
+        ${isAdmin(profile)?'<section class="tournament-banner-settings"><button type="button" class="tournament-banner-settings-toggle" id="tournamentBannerSettingsToggle" aria-expanded="false">⚙ Ganti Banner</button><form id="tournamentBannerSettingsForm" class="tournament-form" hidden><label>Nama file banner universal<input name="seriesBannerFile" type="text" placeholder="series-banner.webp" value="'+esc(settings.seriesBannerFile||'')+'"></label><div class="tournament-banner-preview" id="tournamentSeriesPreview">'+(seriesBanner?'<img src="'+esc(seriesBanner)+'" alt="Preview banner">':'Preview banner akan tampil di sini.')+'</div><div class="tournament-banner-actions"><button type="submit" class="tournament-primary">Simpan Banner</button><button type="button" class="tournament-secondary" id="tournamentClearSeriesBanner">Hapus Banner</button></div><p class="tournament-feedback" id="tournamentBannerFeedback"></p></form></section>':''}
         <div class="tournament-heading-row">
           <div><span class="tournament-kicker">COMPETITION</span><h2>Upcoming Tournaments</h2></div>
           ${isAdmin(profile)?'<button class="tournament-primary" id="tournamentCreateToggle">+ Buat Tournament</button>':''}
@@ -67,7 +68,7 @@ export async function renderTournament(){
             <label>Banner event (nama file di app/assets/tournament/)<input name="bannerFile" type="text" placeholder="event-december.webp (opsional)"></label><div class="tournament-banner-preview" id="tournamentEventPreview">Preview banner event akan tampil di sini.</div><label>Biaya pendaftaran per tim (2 pemain)<input name="registrationFee" type="number" min="0" step="1000" placeholder="Contoh: 100000" required></label>
             <div class="tournament-fee-note">Biaya ini akan dipotong satu kali dari G-WALLET per tim.</div>
             <label>Format awal<select name="format"><option value="round_robin">Round Robin</option><option value="groups_playoffs">Group Stage + Playoffs</option></select></label>
-            <label>Deskripsi<textarea name="description" rows="3" placeholder="Informasi dan ketentuan tournament"></textarea></label>
+            <label>Deskripsi singkat<textarea name="description" rows="2" placeholder="Ringkasan tournament"></textarea></label><label>Notes / Informasi tambahan<textarea name="notes" rows="4" placeholder="Ketentuan, sistem pertandingan, perlengkapan, dan informasi penting lainnya."></textarea></label>
             <button class="tournament-primary" type="submit">Simpan Tournament</button>
             <p class="tournament-feedback" id="tournamentCreateFeedback" aria-live="polite"></p>
           </form>
@@ -90,7 +91,7 @@ export async function renderTournament(){
       </section>`;
     $("#tournamentCreateToggle",root)?.addEventListener("click",()=>$("#tournamentCreatePanel",root).hidden=!$("#tournamentCreatePanel",root).hidden);
     const bannerSettingsForm=$("#tournamentBannerSettingsForm",root);
-    $("#tournamentBannerSettingsToggle",root)?.addEventListener("click",()=>bannerSettingsForm.hidden=!bannerSettingsForm.hidden);
+    $("#tournamentBannerSettingsToggle",root)?.addEventListener("click",e=>{bannerSettingsForm.hidden=!bannerSettingsForm.hidden;e.currentTarget.setAttribute("aria-expanded",String(!bannerSettingsForm.hidden));e.currentTarget.textContent=bannerSettingsForm.hidden?"⚙ Ganti Banner":"✕ Tutup Pengaturan Banner";});
     const preview=(input,target)=>{const url=bannerPath(input.value);target.innerHTML=url?'<img src="'+esc(url)+'" alt="Preview banner">':(input.value.trim()?"Nama file gambar tidak valid.":"Preview banner akan tampil di sini.");};
     const seriesInput=$('input[name="seriesBannerFile"]',root),seriesPreview=$("#tournamentSeriesPreview",root);
     seriesInput?.addEventListener("input",()=>preview(seriesInput,seriesPreview));
@@ -116,7 +117,7 @@ export async function renderTournament(){
       if(data.bannerFile.trim()&&!validBannerFile(data.bannerFile)){feedback.textContent="Nama file banner tidak valid (.webp, .png, .jpg).";return;}
       try{
         const created=await addDoc(collection(db,"tournaments"),{
-          name:data.name.trim(),description:data.description.trim(),startDate:data.startDate,endDate:data.endDate,bannerFile:validBannerFile(data.bannerFile)||"",
+          name:data.name.trim(),description:data.description.trim(),notes:(data.notes||"").trim(),startDate:data.startDate,endDate:data.endDate,bannerFile:validBannerFile(data.bannerFile)||"",
           format:data.format,scoringMode:"admin",registrationFee:fee,
           categories:CATEGORIES.map(c=>c.id),registrationMode:"both",qualificationPerGroup:2,
           drawingMode:"manual",grandFinalMode:"single",status:"REGISTRATION_OPEN",registrationOpen:true,
@@ -160,7 +161,7 @@ async function openTournament(tournamentId,profile,root){
           <div><span>PESERTA</span><strong>${confirmed.length} tim terkonfirmasi</strong></div>
           <div><span>BIAYA / TIM</span><strong>${feeReady?money(fee):"Belum ditentukan"}</strong></div>
         </div>
-        <div class="tournament-detail-section"><h3>Jadwal & Pertandingan</h3>
+        <div class="tournament-detail-section"><h3>Informasi Tournament</h3><p class="tournament-notes">${esc(event.notes||event.description||"Informasi tambahan belum tersedia.")}</p></div><div class="tournament-detail-section"><h3>Jadwal & Pertandingan</h3>
           ${schedule.length?schedule.map(m=>'<div class="tournament-match-row"><div><strong>'+esc(m.round||m.stage||"Match")+'</strong><small>'+esc(m.scheduledDate||"Jadwal belum ditentukan")+(m.scheduledTime?" · "+esc(m.scheduledTime):"")+'</small></div><span>'+esc(m.teamAName||"TBD")+' <b>vs</b> '+esc(m.teamBName||"TBD")+'</span></div>').join(""):'<p class="tournament-muted">Jadwal pertandingan akan ditampilkan setelah drawing dan penyusunan jadwal dipublikasikan oleh admin.</p>'}
         </div>
         <div class="tournament-detail-section"><h3>Regu Peserta</h3>
@@ -182,12 +183,24 @@ async function openTournament(tournamentId,profile,root){
             <p class="tournament-feedback" id="tournamentRegisterFeedback" aria-live="polite"></p>
           </form>
         </div>
-        ${admin?'<div class="tournament-admin-tools"><h3>Admin Control</h3><form id="tournamentEditBannerForm" class="tournament-form"><label>Ganti banner event (nama file)<input name="editBannerFile" type="text" value="'+esc(event.bannerFile||'')+'" placeholder="event-banner.webp"></label><div class="tournament-banner-preview" id="tournamentEditBannerPreview">'+(bannerPath(event.bannerFile)?'<img src="'+esc(bannerPath(event.bannerFile))+'" alt="Preview banner">':'Belum ada banner khusus event.')+'</div><div class="tournament-banner-actions"><button type="submit" class="tournament-primary">Simpan Banner Event</button><button type="button" class="tournament-secondary" id="tournamentRemoveEventBanner">Hapus Banner</button></div><p class="tournament-feedback" id="tournamentEditBannerFeedback"></p></form></div>':''}
+        ${admin?'<div class="tournament-admin-tools"><h3>Admin Control</h3><button type="button" class="tournament-secondary" id="tournamentEditToggle">✎ Edit Tournament</button><form id="tournamentEditForm" class="tournament-form" hidden><label>Nama tournament<input name="editName" required maxlength="100" value="'+esc(event.name||'')+'"></label><div class="tournament-form-grid"><label>Tanggal mulai<input name="editStartDate" type="date" required value="'+esc(event.startDate||'')+'"></label><label>Tanggal selesai<input name="editEndDate" type="date" required value="'+esc(event.endDate||'')+'"></label></div><fieldset class="tournament-category-picker"><legend>Kategori pertandingan</legend>'+CATEGORIES.map(c=>'<label><input type="checkbox" name="editCategories" value="'+c.id+'" '+((event.categories||CATEGORIES.map(x=>x.id)).includes(c.id)?'checked':'')+'> '+c.label+'</label>').join('')+'</fieldset><label>Biaya pendaftaran per tim (Rp)<input name="editRegistrationFee" type="number" min="0" step="1000" required value="'+fee+'"></label><label>Deskripsi singkat<textarea name="editDescription" rows="2">'+esc(event.description||'')+'</textarea></label><label>Notes / Informasi tambahan<textarea name="editNotes" rows="4" placeholder="Ketentuan dan informasi untuk peserta">'+esc(event.notes||'')+'</textarea></label><label>Banner event (nama file)<input name="editBannerFile" type="text" value="'+esc(event.bannerFile||'')+'" placeholder="event-banner.webp"></label><div class="tournament-banner-preview" id="tournamentEditBannerPreview">'+(bannerPath(event.bannerFile)?'<img src="'+esc(bannerPath(event.bannerFile))+'" alt="Preview banner">':'Belum ada banner khusus event.')+'</div><div class="tournament-banner-actions"><button type="submit" class="tournament-primary">Simpan Perubahan</button><button type="button" class="tournament-secondary" id="tournamentRemoveEventBanner">Hapus Banner</button></div><p class="tournament-feedback" id="tournamentEditBannerFeedback"></p></form></div>':''}
       </section>`;
     $("#tournamentBack",detail)?.addEventListener("click",()=>{detail.innerHTML="";});
-    const editForm=$("#tournamentEditBannerForm",detail),editInput=$('input[name="editBannerFile"]',detail),editPreview=$("#tournamentEditBannerPreview",detail),editFeedback=$("#tournamentEditBannerFeedback",detail);
+    const editForm=$("#tournamentEditForm",detail),editInput=$('input[name="editBannerFile"]',detail),editPreview=$("#tournamentEditBannerPreview",detail),editFeedback=$("#tournamentEditBannerFeedback",detail);
+    $("#tournamentEditToggle",detail)?.addEventListener("click",()=>{editForm.hidden=!editForm.hidden;});
     editInput?.addEventListener("input",()=>{const url=bannerPath(editInput.value);editPreview.innerHTML=url?'<img src="'+esc(url)+'" alt="Preview banner">':(editInput.value.trim()?"Nama file gambar tidak valid.":"Belum ada banner khusus event.");});
-    editForm?.addEventListener("submit",async e=>{e.preventDefault();const value=editInput.value.trim();if(value&&!validBannerFile(value)){editFeedback.textContent="Gunakan nama file gambar yang valid (.webp, .png, .jpg).";return;}try{await updateDoc(doc(db,"tournaments",tournamentId),{bannerFile:value,updatedAt:serverTimestamp()});editFeedback.textContent="Banner event berhasil disimpan.";}catch(error){console.error(error);editFeedback.textContent="Gagal menyimpan banner event. Periksa izin Firestore.";}});
+    editForm?.addEventListener("submit",async e=>{
+      e.preventDefault();const data=Object.fromEntries(new FormData(editForm));
+      const categories=Array.from(editForm.querySelectorAll('input[name="editCategories"]:checked')).map(input=>input.value);
+      const value=String(data.editBannerFile||"").trim(),feeValue=Number(data.editRegistrationFee);
+      if(!String(data.editName||"").trim()){editFeedback.textContent="Nama tournament wajib diisi.";return;}
+      if(data.editEndDate<data.editStartDate){editFeedback.textContent="Tanggal selesai tidak boleh sebelum tanggal mulai.";return;}
+      if(!categories.length){editFeedback.textContent="Pilih minimal satu kategori pertandingan.";return;}
+      if(!Number.isFinite(feeValue)||feeValue<0){editFeedback.textContent="Biaya pendaftaran tidak valid.";return;}
+      if(value&&!validBannerFile(value)){editFeedback.textContent="Gunakan nama file gambar yang valid (.webp, .png, .jpg).";return;}
+      try{await updateDoc(doc(db,"tournaments",tournamentId),{name:String(data.editName).trim(),startDate:data.editStartDate,endDate:data.editEndDate,categories,registrationFee:feeValue,description:String(data.editDescription||"").trim(),notes:String(data.editNotes||"").trim(),bannerFile:value,updatedAt:serverTimestamp(),updatedBy:auth.currentUser?.uid||null});editFeedback.textContent="Tournament berhasil diperbarui.";setTimeout(()=>openTournament(tournamentId,profile,root),450);}
+      catch(error){console.error(error);editFeedback.textContent="Gagal menyimpan perubahan tournament. Periksa izin Firestore.";}
+    });
     $("#tournamentRemoveEventBanner",detail)?.addEventListener("click",async()=>{try{await updateDoc(doc(db,"tournaments",tournamentId),{bannerFile:"",updatedAt:serverTimestamp()});editInput.value="";editPreview.textContent="Belum ada banner khusus event.";editFeedback.textContent="Banner event dihapus.";}catch(error){console.error(error);editFeedback.textContent="Gagal menghapus banner event.";}});
 
     $("#tournamentShowRegister",detail)?.addEventListener("click",()=>{
