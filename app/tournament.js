@@ -198,7 +198,7 @@ async function openTournament(tournamentId,profile,root){
         </div>
         ${event.format==="groups_playoffs"&&schedule.some(m=>m.stage==="GROUP")?'<div class="tournament-detail-section"><h3>Klasemen Grup</h3>'+[...new Set(schedule.filter(m=>m.stage==="GROUP").map(m=>m.groupName))].map(groupName=>'<h4>'+esc(groupName)+'</h4>'+calculateStandings(confirmed.filter(t=>schedule.some(m=>m.groupName===groupName&&(m.teamAId===t.id||m.teamBId===t.id))),schedule.filter(m=>m.groupName===groupName)).map((row,index)=>'<div class="tournament-team-row"><div><strong>'+String(index+1)+'. '+esc(row.teamName)+'</strong><small>'+row.played+' main · '+row.wins+' menang · '+row.losses+' kalah</small></div><span>'+row.points+' poin</span></div>').join("")).join("")+'</div>':''}
         <div class="tournament-detail-section"><h3>Regu Peserta</h3>
-          ${confirmed.length?confirmed.map(t=>'<div class="tournament-team-row"><div><strong>'+esc(t.teamName||t.player1Name+" / "+t.player2Name)+'</strong><small>'+esc(t.player1Name)+' & '+esc(t.player2Name)+'</small></div><span>'+esc(categoryLabel(t.category))+'</span></div>').join(""):'<p class="tournament-muted">Belum ada regu yang terkonfirmasi.</p>'}
+          ${confirmed.length?confirmed.map(t=>'<div class="tournament-team-row"><div><strong>'+esc(t.teamName||t.player1Name+" / "+t.player2Name)+'</strong><small>'+esc(t.player1Name)+' & '+esc(t.player2Name)+'</small></div><span>'+esc(categoryLabel(t.category))+'</span>'+(admin?'<button type="button" class="tournament-secondary tournament-delete-team" data-team-id="'+esc(t.id)+'">Hapus</button>':'')+'</div>').join(""):'<p class="tournament-muted">Belum ada regu yang terkonfirmasi.</p>'}
         </div>
         ${!admin&&confirmed.some(t=>t.userId===auth.currentUser?.uid||t.payerId===auth.currentUser?.uid)
           ? '<div class="tournament-register-cta tournament-already-registered"><div><strong>Anda sudah daftar event ini</strong><p>Tim kamu sudah tercatat sebagai peserta terkonfirmasi.</p></div></div>'
@@ -221,7 +221,7 @@ async function openTournament(tournamentId,profile,root){
         ${admin ? `
           <div class="tournament-admin-tools">
             <h3>Admin Control</h3>
-            <button type="button" class="tournament-secondary" id="tournamentGenerateDraw">Generate Drawing & Jadwal</button>
+            <button type="button" class="tournament-secondary" id="tournamentGenerateDraw">${schedule.length?"↻ Regenerate Drawing & Jadwal":"Generate Drawing & Jadwal"}</button>
             ${event.format==="groups_playoffs" ? '<button type="button" class="tournament-secondary" id="tournamentGeneratePlayoffs">Generate Playoffs / Final</button>' : ""}
             <p class="tournament-feedback" id="tournamentDrawFeedback"></p>
             <button type="button" class="tournament-secondary" id="tournamentEditToggle">✎ Edit Tournament</button>
@@ -249,6 +249,21 @@ async function openTournament(tournamentId,profile,root){
           </div>` : ""}
       </section>`;
     $("#tournamentBack",detail)?.addEventListener("click",()=>{detail.innerHTML="";if(eventList)eventList.hidden=false;});
+    detail.querySelectorAll(".tournament-delete-team").forEach(button=>button.addEventListener("click",async()=>{
+      const team=confirmed.find(t=>t.id===button.dataset.teamId);
+      if(!team)return;
+      const teamLabel=team.teamName||team.player1Name+" / "+team.player2Name;
+      if(!confirm("Hapus tim "+teamLabel+" dari tournament? Biaya yang sudah dibayar tidak otomatis dikembalikan. Jadwal pertandingan tim ini juga akan dihapus."))return;
+      button.disabled=true;
+      try{
+        const relatedMatches=matches.filter(m=>m.teamAId===team.id||m.teamBId===team.id);
+        for(const match of relatedMatches)await deleteDoc(doc(db,"tournamentMatches",match.id));
+        const guardId=team.payerId===team.userId?"admin_"+team.id:tournamentId+"_"+team.userId+"_"+team.category;
+        await deleteDoc(doc(db,"tournamentRegistrationGuards",guardId));
+        await deleteDoc(doc(db,"tournamentTeams",team.id));
+        await openTournament(tournamentId,profile,root);
+      }catch(error){console.error(error);alert("Gagal menghapus tim. Periksa Firestore Rules.");button.disabled=false;}
+    }));
     $("#tournamentGenerateDraw",detail)?.addEventListener("click",async()=>{
       const feedback=$("#tournamentDrawFeedback",detail),button=$("#tournamentGenerateDraw",detail);
       if(!confirmed.length){feedback.textContent="Belum ada regu terkonfirmasi.";return;}
