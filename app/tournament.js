@@ -107,7 +107,8 @@ export async function renderTournament(){
       const form=e.currentTarget,data=Object.fromEntries(new FormData(form)),feedback=$("#tournamentCreateFeedback",root);
       const fee=Number(data.registrationFee);
       if(data.endDate<data.startDate){feedback.textContent="Tanggal selesai tidak boleh sebelum tanggal mulai.";return;}
-      if(!Number.isFinite(fee)||fee<0){feedback.textContent="Biaya pendaftaran tidak valid.";return;}\n      if(data.bannerUrl.trim()&&!validImageUrl(data.bannerUrl)){feedback.textContent="URL banner harus menggunakan HTTPS yang valid.";return;}
+      if(!Number.isFinite(fee)||fee<0){feedback.textContent="Biaya pendaftaran tidak valid.";return;}
+      if(data.bannerUrl.trim()&&!validImageUrl(data.bannerUrl)){feedback.textContent="URL banner harus menggunakan HTTPS yang valid.";return;}
       try{
         const created=await addDoc(collection(db,"tournaments"),{
           name:data.name.trim(),description:data.description.trim(),startDate:data.startDate,endDate:data.endDate,
