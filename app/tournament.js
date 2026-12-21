@@ -199,9 +199,13 @@ async function openTournament(tournamentId,profile,root){
           ${schedule.length?schedule.map(m=>'<div class="tournament-match-row"><div><strong>'+esc(m.round||m.stage||"Match")+'</strong><small>'+esc(m.scheduledDate||"Jadwal belum ditentukan")+(m.scheduledTime?" · "+esc(m.scheduledTime):"")+'</small></div><span>'+esc(m.teamAName||"TBD")+' <b>vs</b> '+esc(m.teamBName||"TBD")+'</span><small>'+esc(m.status==="COMPLETED"?"Selesai · "+(m.score||""):"Belum dimainkan")+'</small>'+(admin?'<form class="tournament-score-form" data-match-id="'+esc(m.id)+'"><input name="score" aria-label="Skor pertandingan" placeholder="Skor, contoh 4-2" value="'+esc(m.score||"")+'" required><input name="scheduledDate" type="date" aria-label="Tanggal pertandingan" value="'+esc(m.scheduledDate||"")+'"><input name="scheduledTime" type="time" aria-label="Jam pertandingan" value="'+esc(m.scheduledTime||"")+'"><select name="winnerId" aria-label="Pemenang"><option value="">Pilih pemenang</option><option value="'+esc(m.teamAId||"")+'" '+(m.winnerId===m.teamAId?"selected":"")+'>'+esc(m.teamAName||"Tim A")+'</option><option value="'+esc(m.teamBId||"")+'" '+(m.winnerId===m.teamBId?"selected":"")+'>'+esc(m.teamBName||"Tim B")+'</option></select><button class="tournament-secondary" type="submit">Simpan Skor</button></form>':'')+'</div>').join(""):'<p class="tournament-muted">Drawing dan jadwal belum dibuat admin.</p>'}
         </div>
         ${event.format==="groups_playoffs"&&schedule.some(m=>m.stage==="GROUP")?'<div class="tournament-detail-section"><h3>Klasemen Grup</h3>'+[...new Set(schedule.filter(m=>m.stage==="GROUP").map(m=>m.groupName))].map(groupName=>'<h4>'+esc(groupName)+'</h4>'+calculateStandings(confirmed.filter(t=>schedule.some(m=>m.groupName===groupName&&(m.teamAId===t.id||m.teamBId===t.id))),schedule.filter(m=>m.groupName===groupName)).map((row,index)=>'<div class="tournament-team-row"><div><strong>'+String(index+1)+'. '+esc(row.teamName)+'</strong><small>'+row.played+' main · '+row.wins+' menang · '+row.losses+' kalah</small></div><span>'+row.points+' poin</span></div>').join("")).join("")+'</div>':''}
-        <div class="tournament-detail-section"><h3>Regu Peserta</h3>
-          ${confirmed.length?confirmed.map(t=>'<div class="tournament-team-row"><div><strong>'+esc(t.teamName||t.player1Name+" / "+t.player2Name)+'</strong><small>'+esc(t.player1Name)+' & '+esc(t.player2Name)+'</small></div><span>'+esc(categoryLabel(t.category))+'</span>'+(admin?'<button type="button" class="tournament-secondary tournament-delete-team" data-team-id="'+esc(t.id)+'">Hapus</button>':'')+'</div>').join(""):'<p class="tournament-muted">Belum ada regu yang terkonfirmasi.</p>'}
-        </div>
+        <div class="tournament-detail-section tournament-participant-summary"><div><h3>Regu Peserta</h3><p class="tournament-muted">${confirmed.length} tim terkonfirmasi</p></div><button type="button" class="tournament-secondary" id="tournamentOpenTeams">Lihat Semua Regu →</button></div>
+        <section class="tournament-teams-page" id="tournamentTeamsPage" hidden>
+          <header class="tournament-teams-page-header"><button type="button" class="tournament-back" id="tournamentTeamsBack">← Kembali ke Tournament</button><h2>Regu Peserta</h2><p>${confirmed.length} tim terkonfirmasi</p></header>
+          <div class="tournament-teams-scroll" id="tournamentTeamsList">
+            ${confirmed.length?confirmed.map((t,index)=>'<div class="tournament-team-row tournament-participant-row"><div class="tournament-participant-main"><strong>'+(index+1)+'. '+esc(t.teamName||t.player1Name+" / "+t.player2Name)+'</strong><small>'+esc(t.player1Name)+' & '+esc(t.player2Name)+'</small><small>'+esc(categoryLabel(t.category))+'</small></div>'+(admin?'<button type="button" class="tournament-secondary tournament-delete-team" data-team-id="'+esc(t.id)+'">Hapus</button>':'')+'</div>').join(""):'<p class="tournament-muted">Belum ada regu yang terkonfirmasi.</p>'}
+          </div>
+        </section>
         ${!admin&&confirmed.some(t=>t.userId===auth.currentUser?.uid||t.payerId===auth.currentUser?.uid)
           ? '<div class="tournament-register-cta tournament-already-registered"><div><strong>Anda sudah daftar event ini</strong><p>Tim kamu sudah tercatat sebagai peserta terkonfirmasi.</p></div></div>'
           : `<div class="tournament-register-cta">
@@ -251,6 +255,16 @@ async function openTournament(tournamentId,profile,root){
           </div>` : ""}
       </section>`;
     $("#tournamentBack",detail)?.addEventListener("click",()=>{detail.innerHTML="";if(eventList)eventList.hidden=false;});
+    $("#tournamentOpenTeams",detail)?.addEventListener("click",()=>{
+      $("#tournamentDetailCard",detail).hidden=true;
+      $("#tournamentTeamsPage",detail).hidden=false;
+      $("#tournamentTeamsPage",detail).scrollIntoView({behavior:"smooth",block:"start"});
+    });
+    $("#tournamentTeamsBack",detail)?.addEventListener("click",()=>{
+      $("#tournamentTeamsPage",detail).hidden=true;
+      $("#tournamentDetailCard",detail).hidden=false;
+      $("#tournamentDetailCard",detail).scrollIntoView({behavior:"smooth",block:"start"});
+    });
     detail.querySelectorAll(".tournament-delete-team").forEach(button=>button.addEventListener("click",async()=>{
       const team=confirmed.find(t=>t.id===button.dataset.teamId);
       if(!team)return;
