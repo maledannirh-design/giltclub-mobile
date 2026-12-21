@@ -206,7 +206,7 @@ async function openTournament(tournamentId,profile,root){
               <div><strong>Siap ikut pertandingan?</strong><p>${feeReady?"Daftarkan tim berisi dua pemain. Biaya akan dipotong dari G-WALLET.":"Biaya pendaftaran belum ditentukan admin."}</p></div>
               <button type="button" class="tournament-primary" id="tournamentShowRegister" ${(!event.registrationOpen||!feeReady)?"disabled":""}>Daftar Tournament</button>
             </div>
-            <div id="tournamentRegistrationPanel" class="tournament-registration-panel" hidden>`}
+            <div id="tournamentRegistrationPanel" class="tournament-registration-panel" hidden>
           <h3>Registrasi Tim</h3>
           <form id="tournamentRegisterForm" class="tournament-form">
             <label>Kategori pertandingan<select name="category" required>${(event.categories||CATEGORIES.map(c=>c.id)).map(id=>'<option value="'+esc(id)+'">'+esc(categoryLabel(id))+'</option>').join("")}</select></label>
@@ -217,7 +217,7 @@ async function openTournament(tournamentId,profile,root){
             <button type="submit" class="tournament-primary" ${(!event.registrationOpen||!feeReady)?"disabled":""}>Daftar & Bayar dari G-WALLET</button>
             <p class="tournament-feedback" id="tournamentRegisterFeedback" aria-live="polite"></p>
           </form>
-        </div>
+        </div>`}
         ${admin ? `
           <div class="tournament-admin-tools">
             <h3>Admin Control</h3>
