@@ -274,5 +274,5 @@ async function openTournament(tournamentId,profile,root){
         submit.disabled=false;submit.textContent="Daftar & Bayar dari G-WALLET";
       }
     });
-  }catch(error){console.error("Tournament detail failed:",error);detail.innerHTML='<div class="tournament-empty">Detail tournament gagal dimuat. Silakan coba lagi.</div>';}
+  }catch(error){console.error("Tournament detail failed:",error);detail.innerHTML='<button type="button" class="tournament-back" id="tournamentDetailErrorBack">← Semua Tournament</button><div class="tournament-empty">Detail tournament gagal dimuat. Silakan coba lagi.</div>';$("#tournamentDetailErrorBack",detail)?.addEventListener("click",()=>{detail.innerHTML="";if(eventList)eventList.hidden=false;});}
 }
