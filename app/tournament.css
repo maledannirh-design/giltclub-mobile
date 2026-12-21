@@ -168,3 +168,25 @@
 .tournament-status.is-closed{background:rgba(107,114,128,.14);color:#6b7280}
 .tournament-status.is-live{background:rgba(220,38,38,.13);color:#dc2626}
 .tournament-status.is-finished{background:rgba(107,114,128,.16);color:#6b7280}
+
+
+/* Dedicated participant list page */
+.tournament-teams-page[hidden]{display:none!important}
+.tournament-participant-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid var(--color-border);border-radius:13px;background:var(--color-card)}
+.tournament-participant-summary h3{margin:0 0 4px}
+.tournament-participant-summary p{margin:0}
+.tournament-teams-page{min-height:65vh;padding:16px;border:1px solid var(--color-border);border-radius:15px;background:var(--color-card)}
+.tournament-teams-page-header{padding-bottom:12px;border-bottom:1px solid var(--color-border)}
+.tournament-teams-page-header h2{margin:4px 0;font-size:21px}
+.tournament-teams-page-header p{margin:0;color:var(--color-text-muted);font-size:12px}
+.tournament-teams-scroll{max-height:68vh;overflow-y:auto;overscroll-behavior:contain;padding:10px 3px 4px 0}
+.tournament-team-row.tournament-participant-row{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;margin:7px 0;padding:12px}
+.tournament-participant-main{min-width:0;flex:1}
+.tournament-participant-main strong{font-size:12px;overflow-wrap:anywhere}
+.tournament-participant-main small{margin-top:3px}
+.tournament-participant-row .tournament-delete-team{flex:0 0 auto;padding:8px 11px}
+@media(max-width:560px){
+ .tournament-team-row.tournament-participant-row{flex-direction:row;align-items:center}
+ .tournament-participant-row .tournament-delete-team{width:auto}
+ .tournament-participant-summary{align-items:center}
+}
