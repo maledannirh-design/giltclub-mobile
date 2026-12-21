@@ -5146,10 +5146,10 @@ body.admin-user .bottom-nav:not(.store-gate-open){
 }
 
 
-/* Admin navigation: show ADMIN as a sixth item on the same fixed navigation row. */
+/* Admin navigation: keep all seven visible destinations on one fixed row. */
 body.admin-user .bottom-nav:not(.store-gate-open) {
   display: grid !important;
-  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
   grid-auto-flow: row !important;
 }
 body.admin-user .bottom-nav:not(.store-gate-open) button[data-page="admin"] {
