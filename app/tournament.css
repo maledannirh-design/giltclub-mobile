@@ -100,3 +100,7 @@
  .tournament-series-image,.tournament-event-banner{aspect-ratio:16/8;object-fit:cover}
  .tournament-banner-actions>*{flex:1}
 }
+
+
+.tournament-detail-banner{display:block;width:100%;aspect-ratio:16/7;object-fit:cover;border-radius:13px;margin:12px 0 18px}
+.tournament-event-date{font-weight:800;color:var(--color-text)!important}
