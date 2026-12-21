@@ -226,6 +226,13 @@ case "skill":
         break;
 
 /* ======================
+         TOURNAMENT
+      ====================== */
+      case "tournament":
+        (await import("./tournament.js")).renderTournament();
+        break;
+
+      /* ======================
          CHAMPION BOARD
       ====================== */
         case "championClub":
