@@ -16,10 +16,13 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
 const money = value => "Rp " + Number(value || 0).toLocaleString("id-ID");
 const isAdmin = profile => ["ADMIN","SUPERCOACH"].includes(String(profile?.role || "").toUpperCase());
 const categoryLabel = id => CATEGORIES.find(c=>c.id===id)?.label || id || "-";
-const validImageUrl = value => {
-  const raw=String(value||"").trim();
-  if(!raw) return "";
-  try { const url=new URL(raw); return url.protocol==="https:" ? url.href : null; } catch { return null; }
+const validBannerFile = value => {
+  const file=String(value||"").trim();
+  return !file || /^[a-zA-Z0-9][a-zA-Z0-9._-]*\\.(webp|png|jpe?g|avif)$/i.test(file) ? file : null;
+};
+const bannerPath = value => {
+  const file=validBannerFile(value);
+  return file ? "./assets/tournament/"+encodeURIComponent(file) : "";
 };
 const formatDate = value => {
   if(!value) return "-";
@@ -41,14 +44,14 @@ export async function renderTournament(){
     const profile=await getProfile();
     const [snap,settingsSnap]=await Promise.all([getDocs(collection(db,"tournaments")),getDoc(doc(db,"tournamentSettings","appearance"))]);
     const settings=settingsSnap.exists()?settingsSnap.data():{};
-    const seriesBanner=validImageUrl(settings.seriesBannerUrl)||"";
+    const seriesBanner=bannerPath(settings.seriesBannerFile)||"";
     const events=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.startDate||"").localeCompare(b.startDate||""));
     root.innerHTML=`
       <section class="tournament-shell">
         <header class="tournament-hero ${seriesBanner?"has-image":""}">
           ${seriesBanner?'<img class="tournament-series-image" src="'+esc(seriesBanner)+'" alt="GMTC Tournament Series">':'<div class="tournament-hero-fallback"><span class="tournament-kicker">GMTC COMMUNITY</span><h1>TOURNAMENT SERIES</h1><p>EXCLUSIVE · COMMUNITY · COMPETITIVE</p></div>'}
         </header>
-        ${isAdmin(profile)?'<section class="tournament-banner-settings"><button type="button" class="tournament-banner-settings-toggle" id="tournamentBannerSettingsToggle">⚙ Atur Banner Tournament Series</button><form id="tournamentBannerSettingsForm" class="tournament-form" hidden><label>URL gambar banner universal<input name="seriesBannerUrl" type="url" inputmode="url" placeholder="https://..." value="'+esc(settings.seriesBannerUrl||'')+'"></label><div class="tournament-banner-preview" id="tournamentSeriesPreview">'+(seriesBanner?'<img src="'+esc(seriesBanner)+'" alt="Preview banner">':'Preview banner akan tampil di sini.')+'</div><div class="tournament-banner-actions"><button type="submit" class="tournament-primary">Simpan Banner</button><button type="button" class="tournament-secondary" id="tournamentClearSeriesBanner">Hapus Banner</button></div><p class="tournament-feedback" id="tournamentBannerFeedback"></p></form></section>':''}
+        ${isAdmin(profile)?'<section class="tournament-banner-settings"><button type="button" class="tournament-banner-settings-toggle" id="tournamentBannerSettingsToggle">⚙ Atur Banner Tournament Series</button><form id="tournamentBannerSettingsForm" class="tournament-form" hidden><label>Nama file banner universal<input name="seriesBannerFile" type="text" placeholder="series-banner.webp" value="'+esc(settings.seriesBannerFile||'')+'"></label><div class="tournament-banner-preview" id="tournamentSeriesPreview">'+(seriesBanner?'<img src="'+esc(seriesBanner)+'" alt="Preview banner">':'Preview banner akan tampil di sini.')+'</div><div class="tournament-banner-actions"><button type="submit" class="tournament-primary">Simpan Banner</button><button type="button" class="tournament-secondary" id="tournamentClearSeriesBanner">Hapus Banner</button></div><p class="tournament-feedback" id="tournamentBannerFeedback"></p></form></section>':''}
         <div class="tournament-heading-row">
           <div><span class="tournament-kicker">COMPETITION</span><h2>Upcoming Tournaments</h2></div>
           ${isAdmin(profile)?'<button class="tournament-primary" id="tournamentCreateToggle">+ Buat Tournament</button>':''}
@@ -88,17 +91,17 @@ export async function renderTournament(){
     $("#tournamentCreateToggle",root)?.addEventListener("click",()=>$("#tournamentCreatePanel",root).hidden=!$("#tournamentCreatePanel",root).hidden);
     const bannerSettingsForm=$("#tournamentBannerSettingsForm",root);
     $("#tournamentBannerSettingsToggle",root)?.addEventListener("click",()=>bannerSettingsForm.hidden=!bannerSettingsForm.hidden);
-    const preview=(input,target)=>{const url=validImageUrl(input.value);target.innerHTML=url?'<img src="'+esc(url)+'" alt="Preview banner">':(input.value.trim()?"URL harus HTTPS yang valid.":"Preview banner akan tampil di sini.");};
-    const seriesInput=$('input[name="seriesBannerUrl"]',root),seriesPreview=$("#tournamentSeriesPreview",root);
+    const preview=(input,target)=>{const url=bannerPath(input.value);target.innerHTML=url?'<img src="'+esc(url)+'" alt="Preview banner">':(input.value.trim()?"Nama file gambar tidak valid.":"Preview banner akan tampil di sini.");};
+    const seriesInput=$('input[name="seriesBannerFile"]',root),seriesPreview=$("#tournamentSeriesPreview",root);
     seriesInput?.addEventListener("input",()=>preview(seriesInput,seriesPreview));
     bannerSettingsForm?.addEventListener("submit",async e=>{
       e.preventDefault();const value=seriesInput.value.trim(),feedback=$("#tournamentBannerFeedback",root);
-      if(value&&!validImageUrl(value)){feedback.textContent="Masukkan URL gambar HTTPS yang valid.";return;}
-      try{await setDoc(doc(db,"tournamentSettings","appearance"),{seriesBannerUrl:value,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid},{merge:true});feedback.textContent="Banner Tournament Series berhasil disimpan.";setTimeout(()=>renderTournament(),400);}
+      if(value&&!validBannerFile(value)){feedback.textContent="Gunakan nama file gambar yang valid (.webp, .png, .jpg).";return;}
+      try{await setDoc(doc(db,"tournamentSettings","appearance"),{seriesBannerFile:value,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid},{merge:true});feedback.textContent="Banner Tournament Series berhasil disimpan.";setTimeout(()=>renderTournament(),400);}
       catch(error){console.error(error);feedback.textContent="Gagal menyimpan banner. Periksa izin Firestore.";}
     });
     $("#tournamentClearSeriesBanner",root)?.addEventListener("click",async()=>{
-      try{await setDoc(doc(db,"tournamentSettings","appearance"),{seriesBannerUrl:"",updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid},{merge:true});await renderTournament();}
+      try{await setDoc(doc(db,"tournamentSettings","appearance"),{seriesBannerFile:"",updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid},{merge:true});await renderTournament();}
       catch(error){console.error(error);$("#tournamentBannerFeedback",root).textContent="Gagal menghapus banner.";}
     });
     const eventBannerInput=$('input[name="bannerUrl"]',root),eventPreview=$("#tournamentEventPreview",root);
