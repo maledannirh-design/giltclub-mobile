@@ -32,3 +32,46 @@
 .tournament-admin-tools{margin-top:22px;padding-top:14px;border-top:1px solid var(--color-border)}
 .tournament-empty,.tournament-loading{padding:24px;text-align:center;color:var(--color-text-muted);border:1px dashed var(--color-border);border-radius:14px;font-size:13px}
 @media(max-width:560px){.tournament-hero{min-height:190px;padding:23px 17px}.tournament-event-card{align-items:flex-start;flex-direction:column}.tournament-heading-row{align-items:flex-start}.tournament-heading-row .tournament-primary{max-width:135px}.tournament-team-row{align-items:flex-start;flex-direction:column}.tournament-team-row>span{text-align:left}.tournament-form-grid{grid-template-columns:1fr}}
+
+
+/* Tournament discovery, detail and registration flow */
+.tournament-event-open{display:flex;width:100%;text-align:left;align-items:center;justify-content:space-between;gap:14px;background:var(--color-card);color:var(--color-text);border:1px solid var(--color-border);border-radius:17px;padding:17px;margin:12px 0;cursor:pointer;box-shadow:0 5px 18px rgba(20,40,25,.04)}
+.tournament-event-copy{min-width:0;flex:1}
+.tournament-event-open h3{margin:10px 0 6px;font-size:18px}
+.tournament-event-open p{margin:5px 0;font-size:12px}
+.tournament-event-arrow{flex-shrink:0;font-size:11px;font-weight:800;color:#65a30d}
+.tournament-event-categories{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tournament-event-categories span{font-size:10px;padding:6px 8px;border-radius:8px;background:rgba(132,204,22,.1);color:var(--color-text)}
+.tournament-empty{display:flex;flex-direction:column;gap:7px}
+.tournament-empty span{font-size:11px;color:var(--color-text-muted)}
+.tournament-fee-note{font-size:11px;color:var(--color-text-muted);margin-top:-6px}
+.tournament-back{border:0;background:transparent;color:var(--color-text-muted);font-weight:750;padding:4px 0 14px;cursor:pointer}
+.tournament-detail-heading h2{margin:12px 0 6px;font-size:24px}
+.tournament-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:18px 0}
+.tournament-info-grid>div{display:grid;gap:6px;padding:12px;border:1px solid var(--color-border);border-radius:12px;background:rgba(132,204,22,.045)}
+.tournament-info-grid span{font-size:9px;letter-spacing:1px;font-weight:850;color:var(--color-text-muted)}
+.tournament-info-grid strong{font-size:12px;line-height:1.4}
+.tournament-detail-section{margin-top:23px}
+.tournament-detail-section h3{margin:0 0 11px}
+.tournament-match-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--color-border)}
+.tournament-match-row>div{display:grid;gap:4px}
+.tournament-match-row strong{font-size:12px}
+.tournament-match-row small,.tournament-match-row>span{font-size:10px;color:var(--color-text-muted)}
+.tournament-match-row>span{text-align:right}
+.tournament-register-cta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:24px;padding:15px;border-radius:14px;background:rgba(132,204,22,.09);border:1px solid rgba(132,204,22,.22)}
+.tournament-register-cta strong{font-size:13px}
+.tournament-register-cta p{margin:5px 0 0;font-size:11px;color:var(--color-text-muted);line-height:1.4}
+.tournament-register-cta button{flex-shrink:0}
+.tournament-primary:disabled{opacity:.45;cursor:not-allowed}
+.tournament-registration-panel{margin-top:16px;padding:15px;border:1px solid var(--color-border);border-radius:14px}
+.tournament-payment-summary{display:grid;gap:5px;padding:13px;border-radius:11px;background:rgba(132,204,22,.08)}
+.tournament-payment-summary span,.tournament-payment-summary small{font-size:11px;color:var(--color-text-muted)}
+.tournament-payment-summary strong{font-size:20px;color:var(--color-text)}
+@media(max-width:560px){
+ .tournament-event-open{align-items:flex-start;flex-direction:column}
+ .tournament-event-arrow{align-self:flex-end}
+ .tournament-register-cta{align-items:stretch;flex-direction:column}
+ .tournament-register-cta button{width:100%}
+ .tournament-match-row{align-items:flex-start;flex-direction:column}
+ .tournament-match-row>span{text-align:left}
+}
