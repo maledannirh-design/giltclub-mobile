@@ -380,7 +380,7 @@ async function openTournament(tournamentId,profile,root){
       e.preventDefault();const data=Object.fromEntries(new FormData(form));
       if((data.winnerId&&!String(data.score||"").trim())||(!data.winnerId&&String(data.score||"").trim())){alert("Isi skor dan pemenang bersamaan, atau kosongkan keduanya untuk menyimpan jadwal saja.");return;}
       const submit=form.querySelector("button");submit.disabled=true;
-      try{await updateDoc(doc(db,"tournamentMatches",form.dataset.matchId),{score:String(data.score||"").trim(),winnerId:data.winnerId||"",status:data.winnerId?"COMPLETED":"SCHEDULED",scheduledDate:data.scheduledDate||"",scheduledTime:data.scheduledTime||"",...(data.winnerId?{completedAt:serverTimestamp()}:{}),updatedBy:auth.currentUser.uid});await openTournament(tournamentId,profile,root);}
+      try{await updateDoc(doc(db,"tournamentMatches",form.dataset.matchId),{score:String(data.score||"").trim(),winnerId:data.winnerId||"",status:data.winnerId?"COMPLETED":"SCHEDULED",scheduledDate:data.scheduledDate||"",scheduledTime:data.scheduledTime||"",...(data.winnerId?{completedAt:serverTimestamp()}:{}),updatedBy:auth.currentUser.uid});invalidateTournamentCache("matches:"+tournamentId);await openTournament(tournamentId,profile,root);}
       catch(error){console.error(error);alert("Gagal menyimpan skor. Periksa Firestore Rules.");submit.disabled=false;}
     }));
     const editForm=$("#tournamentEditForm",detail),editInput=$('input[name="editBannerFile"]',detail),editPreview=$("#tournamentEditBannerPreview",detail),editFeedback=$("#tournamentEditBannerFeedback",detail);
