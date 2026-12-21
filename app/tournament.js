@@ -17,7 +17,7 @@ const FORMATS = [
   { id: "round_robin", label: "Round Robin" },
   { id: "groups_playoffs", label: "Group Stage + Playoffs" }
 ];
-const $ = (root, selector) => root.querySelector(selector);
+const $ = (selector, root = document) => root.querySelector(selector);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
@@ -78,7 +78,7 @@ export async function renderTournament(){
               <p>${esc(event.startDate || "-")} — ${esc(event.endDate || "-")}</p>
               <p class="tournament-muted">${esc(event.description || "Internal tennis tournament GMTC")}</p></div>
               <button class="tournament-secondary" data-open-event="${esc(event.id)}">Buka Tournament →</button>
-            </article>`).join("") : '<div class="tournament-empty">Belum ada tournament. Admin dapat membuat event pertama.</div>'}
+            </article>`).join("") : '<div class="tournament-empty">Belum ada tournament.</div>'}
         </div>
         <div id="tournamentDetail"></div>
       </section>`;
