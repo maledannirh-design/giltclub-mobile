@@ -147,6 +147,7 @@ async function openTournament(tournamentId,profile,root){
     detail.innerHTML=`
       <section class="tournament-detail-card" id="tournamentDetailCard">
         <button type="button" class="tournament-back" id="tournamentBack">← Semua Tournament</button>
+        ${validImageUrl(event.bannerUrl)?'<img class="tournament-detail-banner" src="'+esc(validImageUrl(event.bannerUrl))+'" alt="Tournament banner">':''}
         <div class="tournament-detail-heading"><span class="tournament-status">${esc(event.registrationOpen===false?"Registration Closed":"Registration Open")}</span><h2>${esc(event.name||"GMTC Tournament")}</h2><p class="tournament-muted">🗓 ${esc(event.startDate||"-")} — ${esc(event.endDate||"-")}</p></div>
         <div class="tournament-info-grid">
           <div><span>KATEGORI</span><strong>${(event.categories||CATEGORIES.map(c=>c.id)).map(categoryLabel).join(" · ")}</strong></div>
