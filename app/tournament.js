@@ -64,7 +64,7 @@ export async function renderTournament(){
               <label>Tanggal mulai<input name="startDate" type="date" required value="2026-12-26"></label>
               <label>Tanggal selesai<input name="endDate" type="date" required value="2026-12-27"></label>
             </div>
-            <label>Banner khusus event (URL HTTPS)<input name="bannerUrl" type="url" inputmode="url" placeholder="https://... (opsional)"></label><div class="tournament-banner-preview" id="tournamentEventPreview">Preview banner event akan tampil di sini.</div><label>Biaya pendaftaran per tim (2 pemain)<input name="registrationFee" type="number" min="0" step="1000" placeholder="Contoh: 100000" required></label>
+            <label>Banner event (nama file di app/assets/tournament/)<input name="bannerFile" type="text" placeholder="event-december.webp (opsional)"></label><div class="tournament-banner-preview" id="tournamentEventPreview">Preview banner event akan tampil di sini.</div><label>Biaya pendaftaran per tim (2 pemain)<input name="registrationFee" type="number" min="0" step="1000" placeholder="Contoh: 100000" required></label>
             <div class="tournament-fee-note">Biaya ini akan dipotong satu kali dari G-WALLET per tim.</div>
             <label>Format awal<select name="format"><option value="round_robin">Round Robin</option><option value="groups_playoffs">Group Stage + Playoffs</option></select></label>
             <label>Deskripsi<textarea name="description" rows="3" placeholder="Informasi dan ketentuan tournament"></textarea></label>
@@ -75,7 +75,7 @@ export async function renderTournament(){
         <div class="tournament-event-list">
           ${events.length?events.map(event=>`
             <button type="button" class="tournament-event-card tournament-event-open" data-open-event="${esc(event.id)}">
-              ${validImageUrl(event.bannerUrl)?'<img class="tournament-event-banner" src="'+esc(validImageUrl(event.bannerUrl))+'" alt="Tournament banner">':''}
+              ${bannerPath(event.bannerFile)?'<img class="tournament-event-banner" src="'+esc(bannerPath(event.bannerFile))+'" alt="Tournament banner">':''}
               <div class="tournament-event-copy">
                 <span class="tournament-status">${esc(event.registrationOpen===false?"Registration Closed":"Registration Open")}</span>
                 <h3>${esc(event.name||"GMTC Tournament")}</h3>
@@ -104,7 +104,7 @@ export async function renderTournament(){
       try{await setDoc(doc(db,"tournamentSettings","appearance"),{seriesBannerFile:"",updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid},{merge:true});await renderTournament();}
       catch(error){console.error(error);$("#tournamentBannerFeedback",root).textContent="Gagal menghapus banner.";}
     });
-    const eventBannerInput=$('input[name="bannerUrl"]',root),eventPreview=$("#tournamentEventPreview",root);
+    const eventBannerInput=$('input[name="bannerFile"]',root),eventPreview=$("#tournamentEventPreview",root);
     eventBannerInput?.addEventListener("input",()=>preview(eventBannerInput,eventPreview));
 
     $("#tournamentCreateForm",root)?.addEventListener("submit",async e=>{
@@ -113,10 +113,10 @@ export async function renderTournament(){
       const fee=Number(data.registrationFee);
       if(data.endDate<data.startDate){feedback.textContent="Tanggal selesai tidak boleh sebelum tanggal mulai.";return;}
       if(!Number.isFinite(fee)||fee<0){feedback.textContent="Biaya pendaftaran tidak valid.";return;}
-      if(data.bannerUrl.trim()&&!validImageUrl(data.bannerUrl)){feedback.textContent="URL banner harus menggunakan HTTPS yang valid.";return;}
+      if(data.bannerFile.trim()&&!validBannerFile(data.bannerFile)){feedback.textContent="Nama file banner tidak valid (.webp, .png, .jpg).";return;}
       try{
         const created=await addDoc(collection(db,"tournaments"),{
-          name:data.name.trim(),description:data.description.trim(),startDate:data.startDate,endDate:data.endDate,bannerUrl:validImageUrl(data.bannerUrl)||"",
+          name:data.name.trim(),description:data.description.trim(),startDate:data.startDate,endDate:data.endDate,bannerFile:validBannerFile(data.bannerFile)||"",
           format:data.format,scoringMode:"admin",registrationFee:fee,
           categories:CATEGORIES.map(c=>c.id),registrationMode:"both",qualificationPerGroup:2,
           drawingMode:"manual",grandFinalMode:"single",status:"REGISTRATION_OPEN",registrationOpen:true,
@@ -152,7 +152,7 @@ async function openTournament(tournamentId,profile,root){
     detail.innerHTML=`
       <section class="tournament-detail-card" id="tournamentDetailCard">
         <button type="button" class="tournament-back" id="tournamentBack">← Semua Tournament</button>
-        ${validImageUrl(event.bannerUrl)?'<img class="tournament-detail-banner" src="'+esc(validImageUrl(event.bannerUrl))+'" alt="Tournament banner">':''}
+        ${bannerPath(event.bannerFile)?'<img class="tournament-detail-banner" src="'+esc(bannerPath(event.bannerFile))+'" alt="Tournament banner">':''}
         <div class="tournament-detail-heading"><span class="tournament-status">${esc(event.registrationOpen===false?"Registration Closed":"Registration Open")}</span><h2>${esc(event.name||"GMTC Tournament")}</h2><p class="tournament-muted">🗓 ${esc(event.startDate||"-")} — ${esc(event.endDate||"-")}</p></div>
         <div class="tournament-info-grid">
           <div><span>KATEGORI</span><strong>${(event.categories||CATEGORIES.map(c=>c.id)).map(categoryLabel).join(" · ")}</strong></div>
@@ -182,13 +182,13 @@ async function openTournament(tournamentId,profile,root){
             <p class="tournament-feedback" id="tournamentRegisterFeedback" aria-live="polite"></p>
           </form>
         </div>
-        ${admin?'<div class="tournament-admin-tools"><h3>Admin Control</h3><form id="tournamentEditBannerForm" class="tournament-form"><label>Ganti banner event (URL HTTPS)<input name="editBannerUrl" type="url" value="'+esc(event.bannerUrl||'')+'" placeholder="https://..."></label><div class="tournament-banner-preview" id="tournamentEditBannerPreview">'+(validImageUrl(event.bannerUrl)?'<img src="'+esc(validImageUrl(event.bannerUrl))+'" alt="Preview banner">':'Belum ada banner khusus event.')+'</div><div class="tournament-banner-actions"><button type="submit" class="tournament-primary">Simpan Banner Event</button><button type="button" class="tournament-secondary" id="tournamentRemoveEventBanner">Hapus Banner</button></div><p class="tournament-feedback" id="tournamentEditBannerFeedback"></p></form></div>':''}
+        ${admin?'<div class="tournament-admin-tools"><h3>Admin Control</h3><form id="tournamentEditBannerForm" class="tournament-form"><label>Ganti banner event (nama file)<input name="editBannerFile" type="text" value="'+esc(event.bannerFile||'')+'" placeholder="event-banner.webp"></label><div class="tournament-banner-preview" id="tournamentEditBannerPreview">'+(bannerPath(event.bannerFile)?'<img src="'+esc(bannerPath(event.bannerFile))+'" alt="Preview banner">':'Belum ada banner khusus event.')+'</div><div class="tournament-banner-actions"><button type="submit" class="tournament-primary">Simpan Banner Event</button><button type="button" class="tournament-secondary" id="tournamentRemoveEventBanner">Hapus Banner</button></div><p class="tournament-feedback" id="tournamentEditBannerFeedback"></p></form></div>':''}
       </section>`;
     $("#tournamentBack",detail)?.addEventListener("click",()=>{detail.innerHTML="";});
-    const editForm=$("#tournamentEditBannerForm",detail),editInput=$('input[name="editBannerUrl"]',detail),editPreview=$("#tournamentEditBannerPreview",detail),editFeedback=$("#tournamentEditBannerFeedback",detail);
-    editInput?.addEventListener("input",()=>{const url=validImageUrl(editInput.value);editPreview.innerHTML=url?'<img src="'+esc(url)+'" alt="Preview banner">':(editInput.value.trim()?"URL harus HTTPS yang valid.":"Belum ada banner khusus event.");});
-    editForm?.addEventListener("submit",async e=>{e.preventDefault();const value=editInput.value.trim();if(value&&!validImageUrl(value)){editFeedback.textContent="Masukkan URL gambar HTTPS yang valid.";return;}try{await updateDoc(doc(db,"tournaments",tournamentId),{bannerUrl:value,updatedAt:serverTimestamp()});editFeedback.textContent="Banner event berhasil disimpan.";}catch(error){console.error(error);editFeedback.textContent="Gagal menyimpan banner event. Periksa izin Firestore.";}});
-    $("#tournamentRemoveEventBanner",detail)?.addEventListener("click",async()=>{try{await updateDoc(doc(db,"tournaments",tournamentId),{bannerUrl:"",updatedAt:serverTimestamp()});editInput.value="";editPreview.textContent="Belum ada banner khusus event.";editFeedback.textContent="Banner event dihapus.";}catch(error){console.error(error);editFeedback.textContent="Gagal menghapus banner event.";}});
+    const editForm=$("#tournamentEditBannerForm",detail),editInput=$('input[name="editBannerFile"]',detail),editPreview=$("#tournamentEditBannerPreview",detail),editFeedback=$("#tournamentEditBannerFeedback",detail);
+    editInput?.addEventListener("input",()=>{const url=bannerPath(editInput.value);editPreview.innerHTML=url?'<img src="'+esc(url)+'" alt="Preview banner">':(editInput.value.trim()?"URL harus HTTPS yang valid.":"Belum ada banner khusus event.");});
+    editForm?.addEventListener("submit",async e=>{e.preventDefault();const value=editInput.value.trim();if(value&&!validBannerFile(value)){editFeedback.textContent="Gunakan nama file gambar yang valid (.webp, .png, .jpg).";return;}try{await updateDoc(doc(db,"tournaments",tournamentId),{bannerFile:value,updatedAt:serverTimestamp()});editFeedback.textContent="Banner event berhasil disimpan.";}catch(error){console.error(error);editFeedback.textContent="Gagal menyimpan banner event. Periksa izin Firestore.";}});
+    $("#tournamentRemoveEventBanner",detail)?.addEventListener("click",async()=>{try{await updateDoc(doc(db,"tournaments",tournamentId),{bannerFile:"",updatedAt:serverTimestamp()});editInput.value="";editPreview.textContent="Belum ada banner khusus event.";editFeedback.textContent="Banner event dihapus.";}catch(error){console.error(error);editFeedback.textContent="Gagal menghapus banner event.";}});
 
     $("#tournamentShowRegister",detail)?.addEventListener("click",()=>{
       if(!auth.currentUser){alert("Silakan login terlebih dahulu.");return;}
