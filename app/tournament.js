@@ -200,11 +200,13 @@ async function openTournament(tournamentId,profile,root){
         <div class="tournament-detail-section"><h3>Regu Peserta</h3>
           ${confirmed.length?confirmed.map(t=>'<div class="tournament-team-row"><div><strong>'+esc(t.teamName||t.player1Name+" / "+t.player2Name)+'</strong><small>'+esc(t.player1Name)+' & '+esc(t.player2Name)+'</small></div><span>'+esc(categoryLabel(t.category))+'</span></div>').join(""):'<p class="tournament-muted">Belum ada regu yang terkonfirmasi.</p>'}
         </div>
-        <div class="tournament-register-cta">
-          <div><strong>Siap ikut pertandingan?</strong><p>${feeReady?"Daftarkan tim berisi dua pemain. Biaya akan dipotong dari G-WALLET.":"Biaya pendaftaran belum ditentukan admin."}</p></div>
-          <button type="button" class="tournament-primary" id="tournamentShowRegister" ${(!event.registrationOpen||!feeReady)?"disabled":""}>Daftar Tournament</button>
-        </div>
-        <div id="tournamentRegistrationPanel" class="tournament-registration-panel" hidden>
+        ${confirmed.some(t=>t.userId===auth.currentUser?.uid||t.payerId===auth.currentUser?.uid)
+          ? '<div class="tournament-register-cta tournament-already-registered"><div><strong>Anda sudah daftar event ini</strong><p>Tim kamu sudah tercatat sebagai peserta terkonfirmasi.</p></div></div>'
+          : `<div class="tournament-register-cta">
+              <div><strong>Siap ikut pertandingan?</strong><p>${feeReady?"Daftarkan tim berisi dua pemain. Biaya akan dipotong dari G-WALLET.":"Biaya pendaftaran belum ditentukan admin."}</p></div>
+              <button type="button" class="tournament-primary" id="tournamentShowRegister" ${(!event.registrationOpen||!feeReady)?"disabled":""}>Daftar Tournament</button>
+            </div>
+            <div id="tournamentRegistrationPanel" class="tournament-registration-panel" hidden>`}
           <h3>Registrasi Tim</h3>
           <form id="tournamentRegisterForm" class="tournament-form">
             <label>Kategori pertandingan<select name="category" required>${(event.categories||CATEGORIES.map(c=>c.id)).map(id=>'<option value="'+esc(id)+'">'+esc(categoryLabel(id))+'</option>').join("")}</select></label>
