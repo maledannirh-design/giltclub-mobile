@@ -39,7 +39,9 @@ export async function renderTournament(){
   root.innerHTML='<section class="tournament-shell"><div class="tournament-loading">Memuat tournament GMTC…</div></section>';
   try{
     const profile=await getProfile();
-    const snap=await getDocs(collection(db,"tournaments"));
+    const [snap,settingsSnap]=await Promise.all([getDocs(collection(db,"tournaments")),getDoc(doc(db,"tournamentSettings","appearance"))]);
+    const settings=settingsSnap.exists()?settingsSnap.data():{};
+    const seriesBanner=validImageUrl(settings.seriesBannerUrl)||"";
     const events=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.startDate||"").localeCompare(b.startDate||""));
     root.innerHTML=`
       <section class="tournament-shell">
