@@ -9,7 +9,8 @@ import {
   getDoc,
   setDoc,        // ✅ TAMBAHKAN INI
   where,
-  orderBy
+  orderBy,
+  Timestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { resolveMemberCard, renderMemberCard } from "./utils.js";
 
@@ -358,129 +359,85 @@ function eyeCloseSVG(){
    MUTASI (NEW ENGINE - walletMutations)
 ========================================= */
 
-async function renderLedger(filterAsset = "ALL"){
-
-  const user = auth.currentUser;
-  const content = document.getElementById("content");
-
-  if(!user || !content) return;
-
-  const mutationSnap = await getDocs(
-    query(
-      collection(db,"walletMutations"),
-      where("userId","==", user.uid),
-      orderBy("createdAt","desc")
-    )
-  );
-
-  const mutations = [];
-
-  mutationSnap.forEach(docSnap=>{
-    const data = docSnap.data();
-
-    if(filterAsset !== "ALL" && data.asset !== filterAsset) return;
-
-    mutations.push(data);
-  });
-
-  const labelMap = {
-    BOOKING_PAYMENT: "Pembayaran Booking",
-    TOURNAMENT_PAYMENT: "Pendaftaran Tournament",
-    BOOKING_REFUND: "Refund Booking",
-    BOOKING_PENALTY: "Denda Pembatalan",
-    SESSION_CASHBACK: "Cashback Session",
-    TOPUP: "Top Up Saldo",
-    TOPUP_BONUS: "Bonus Top Up",
-    PURCHASE_PAYMENT: "Pembelian Produk",
-    PURCHASE_REFUND: "Refund Produk",
-    REDEEM_GPOINT: "Redeem Poin",
-    REDEEM_GPOINT_REFUND: "Refund Redeem",
-    ADMIN_ADJUSTMENT: "Penyesuaian Sistem",
-    CHECKIN_REWARD: "Bonus Check-In"
-  };
-
-  let html = `
-    <div class="ledger-container">
-
-      <button type="button"
-        style="display:inline-flex;align-items:center;gap:8px;padding:9px 14px;margin:0 0 12px;border:1px solid var(--color-border,#d7cbb1);border-radius:12px;background:var(--color-card,#fffaf0);color:var(--color-text,#245b46);font-weight:600;cursor:pointer;"
-        onclick="renderWallet(true)">← Kembali ke Saldo</button>
-
-      <h3>Mutasi Rekening</h3>
-
-      <div class="ledger-filter" style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 18px;">
-        <button style="padding:10px 18px;border-radius:12px;border:1px solid ${filterAsset === "ALL" ? "#0f766e" : "#d7cbb1"};background:${filterAsset === "ALL" ? "#0f766e" : "#fffaf0"};color:${filterAsset === "ALL" ? "#ffffff" : "#245b46"};font-weight:600;box-shadow:0 2px 5px rgba(35,75,55,.08);cursor:pointer;" onclick="renderLedger('ALL')">Semua</button>
-        <button style="padding:10px 18px;border-radius:12px;border:1px solid ${filterAsset === "RUPIAH" ? "#0f766e" : "#d7cbb1"};background:${filterAsset === "RUPIAH" ? "#0f766e" : "#fffaf0"};color:${filterAsset === "RUPIAH" ? "#ffffff" : "#245b46"};font-weight:600;box-shadow:0 2px 5px rgba(35,75,55,.08);cursor:pointer;" onclick="renderLedger('RUPIAH')">Saldo</button>
-        <button style="padding:10px 18px;border-radius:12px;border:1px solid ${filterAsset === "GPOINT" ? "#0f766e" : "#d7cbb1"};background:${filterAsset === "GPOINT" ? "#0f766e" : "#fffaf0"};color:${filterAsset === "GPOINT" ? "#ffffff" : "#245b46"};font-weight:600;box-shadow:0 2px 5px rgba(35,75,55,.08);cursor:pointer;" onclick="renderLedger('GPOINT')">GPoint</button>
-      </div>
-  `;
-
-  if(mutations.length === 0){
-    html += `<div style="opacity:.6;margin-top:20px;">Belum ada transaksi</div>`;
-  }
-
-  for(const d of mutations){
-
-    const amount = Number(d.amount || 0);
-    const label = labelMap[d.mutationType] || d.mutationType || "-";
-
-    let amountText = "";
-    let balanceText = "";
-
-    if(d.asset === "GPOINT"){
-
-      amountText = `
-        <span style="color:${amount>=0?'#16a34a':'#dc2626'};">
-          ${amount>=0?'+':''}${amount} ⭐
-        </span>
-      `;
-
-      balanceText = `
-        <div class="ledger-balance">
-          Total: ${d.balanceAfter ?? "-"} ⭐
-        </div>
-      `;
-
-    }else{
-
-      amountText = `
-        <span style="color:${amount>=0?'#16a34a':'#dc2626'};">
-          ${amount>=0?'+':''}Rp ${Math.abs(amount).toLocaleString("id-ID")}
-        </span>
-      `;
-
-      balanceText = `
-        <div class="ledger-balance">
-          Saldo: Rp ${d.balanceAfter?.toLocaleString("id-ID") || "-"}
-        </div>
-      `;
-    }
-
-    html += `
-      <div class="ledger-item">
-        <div>
-          <div class="ledger-type">${label}</div>
-          <div class="ledger-date">
-            ${d.createdAt?.toDate?.().toLocaleString("id-ID") || "-"}
-          </div>
-          ${d.description ? `<div style="opacity:.6;font-size:12px;">${d.description}</div>` : ""}
-        </div>
-
-        <div style="text-align:right;">
-          <div class="ledger-amount">
-            ${amountText}
-          </div>
-          ${balanceText}
-        </div>
-      </div>
-    `;
-  }
-
-  html += `</div>`;
-
-  content.innerHTML = html;
+function ledgerDateString(date){
+  const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,"0"),d=String(date.getDate()).padStart(2,"0");
+  return y+"-"+m+"-"+d;
 }
-
+function ledgerWeekRange(reference=new Date()){
+  const start=new Date(reference.getFullYear(),reference.getMonth(),reference.getDate());
+  const day=(start.getDay()+6)%7;
+  start.setDate(start.getDate()-day);
+  const end=new Date(start);end.setDate(end.getDate()+6);
+  return {start:ledgerDateString(start),end:ledgerDateString(end)};
+}
+async function renderLedger(filterAsset = "ALL", startDate = "", endDate = ""){
+  const user=auth.currentUser,content=document.getElementById("content");
+  if(!user||!content)return;
+  const fallback=ledgerWeekRange();
+  startDate=startDate||fallback.start;endDate=endDate||fallback.end;
+  const start=new Date(startDate+"T00:00:00"),end=new Date(endDate+"T00:00:00");
+  const days=Math.round((end-start)/86400000);
+  if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||days<0||days>6){
+    alert("Rentang tanggal maksimal 7 hari. Silakan pilih tanggal yang valid.");
+    return;
+  }
+  const endExclusive=new Date(end);endExclusive.setDate(endExclusive.getDate()+1);
+  content.innerHTML='<div class="ledger-container" style="padding:20px;text-align:center;">Memuat mutasi...</div>';
+  try{
+    const mutationSnap=await getDocs(query(
+      collection(db,"walletMutations"),
+      where("userId","==",user.uid),
+      where("createdAt",">=",Timestamp.fromDate(start)),
+      where("createdAt","<",Timestamp.fromDate(endExclusive)),
+      orderBy("createdAt","desc")
+    ));
+    const mutations=[];
+    mutationSnap.forEach(docSnap=>{
+      const data=docSnap.data();
+      if(filterAsset==="ALL"||data.asset===filterAsset)mutations.push(data);
+    });
+    const labelMap={
+      BOOKING_PAYMENT:"Pembayaran Booking",TOURNAMENT_PAYMENT:"Pendaftaran Tournament",
+      BOOKING_REFUND:"Refund Booking",BOOKING_PENALTY:"Denda Pembatalan",
+      SESSION_CASHBACK:"Cashback Session",TOPUP:"Top Up Saldo",TOPUP_BONUS:"Bonus Top Up",
+      PURCHASE_PAYMENT:"Pembelian Produk",PURCHASE_REFUND:"Refund Produk",
+      REDEEM_GPOINT:"Redeem Poin",REDEEM_GPOINT_REFUND:"Refund Redeem",
+      ADMIN_ADJUSTMENT:"Penyesuaian Sistem",CHECKIN_REWARD:"Bonus Check-In"
+    };
+    const button=(label,asset)=>'<button type="button" style="padding:9px 15px;border-radius:10px;border:1px solid '+(filterAsset===asset?"#0f766e":"#d7cbb1")+';background:'+(filterAsset===asset?"#0f766e":"#fffaf0")+';color:'+(filterAsset===asset?"#fff":"#245b46")+';font-weight:600;" onclick="renderLedger(\''+asset+'\',document.getElementById(\'ledgerStartDate\').value,document.getElementById(\'ledgerEndDate\').value)">'+label+'</button>';
+    let html=`
+      <div class="ledger-container">
+        <button type="button" style="display:inline-flex;align-items:center;gap:8px;padding:9px 14px;margin:0 0 12px;border:1px solid var(--color-border,#d7cbb1);border-radius:12px;background:var(--color-card,#fffaf0);color:var(--color-text,#245b46);font-weight:600;cursor:pointer;" onclick="renderWallet(true)">← Kembali ke Saldo</button>
+        <h3>Mutasi Rekening</h3>
+        <div style="padding:13px;border:1px solid #e4e8dc;border-radius:13px;background:#f8fbf2;margin:12px 0;">
+          <strong style="display:block;margin-bottom:9px;">Rentang tanggal (maksimal 7 hari)</strong>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
+            <label style="font-size:12px;">Dari tanggal<input id="ledgerStartDate" type="date" value="${startDate}" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid #d7cbb1;border-radius:9px;background:#fff;"></label>
+            <label style="font-size:12px;">Sampai tanggal<input id="ledgerEndDate" type="date" value="${endDate}" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid #d7cbb1;border-radius:9px;background:#fff;"></label>
+          </div>
+          <button type="button" style="margin-top:10px;padding:9px 15px;border:0;border-radius:9px;background:#a3e635;font-weight:700;" onclick="renderLedger('${filterAsset}',document.getElementById('ledgerStartDate').value,document.getElementById('ledgerEndDate').value)">Tampilkan Mutasi</button>
+          <div style="font-size:11px;opacity:.65;margin-top:7px;">Periode: ${startDate} s.d. ${endDate}</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px;">${button("Semua","ALL")}${button("Saldo","RUPIAH")}${button("GPoint","GPOINT")}</div>
+    `;
+    if(!mutations.length)html+='<div style="opacity:.6;margin-top:20px;">Tidak ada transaksi pada rentang tanggal ini.</div>';
+    for(const d of mutations){
+      const amount=Number(d.amount||0),label=labelMap[d.mutationType]||d.mutationType||"-";
+      const isPoint=d.asset==="GPOINT";
+      const amountText='<span style="color:'+(amount>=0?"#16a34a":"#dc2626")+';">'+(amount>=0?"+":"")+(isPoint?amount+" ⭐":"Rp "+Math.abs(amount).toLocaleString("id-ID"))+'</span>';
+      const balanceText=isPoint?'Total: '+(d.balanceAfter??"-")+' ⭐':'Saldo: Rp '+(d.balanceAfter?.toLocaleString("id-ID")||"-");
+      html+=`
+        <div class="ledger-item">
+          <div><div class="ledger-type">${label}</div><div class="ledger-date">${d.createdAt?.toDate?.().toLocaleString("id-ID")||"-"}</div>${d.description?'<div style="opacity:.6;font-size:12px;">'+d.description+'</div>':""}</div>
+          <div style="text-align:right;"><div class="ledger-amount">${amountText}</div><div class="ledger-balance">${balanceText}</div></div>
+        </div>`;
+    }
+    content.innerHTML=html;
+  }catch(error){
+    console.error("Wallet ledger query failed:",error);
+    content.innerHTML='<div class="ledger-container"><p>Mutasi gagal dimuat. Periksa koneksi atau indeks Firestore.</p><button type="button" onclick="renderWallet(true)">Kembali ke Saldo</button></div>';
+  }
+}
 
 
 /* =========================================
