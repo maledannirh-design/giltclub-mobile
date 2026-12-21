@@ -216,7 +216,35 @@ async function openTournament(tournamentId,profile,root){
             <p class="tournament-feedback" id="tournamentRegisterFeedback" aria-live="polite"></p>
           </form>
         </div>
-        ${admin?'<div class="tournament-admin-tools"><h3>Admin Control</h3><button type="button" class="tournament-secondary" id="tournamentGenerateDraw">Generate Drawing & Jadwal</button>${event.format==="groups_playoffs"?'<button type="button" class="tournament-secondary" id="tournamentGeneratePlayoffs">Generate Playoffs / Final</button>':''}<p class="tournament-feedback" id="tournamentDrawFeedback"></p><button type="button" class="tournament-secondary" id="tournamentEditToggle">✎ Edit Tournament</button><form id="tournamentEditForm" class="tournament-form" hidden><label>Nama tournament<input name="editName" required maxlength="100" value="'+esc(event.name||'')+'"></label><div class="tournament-form-grid"><label>Tanggal mulai<input name="editStartDate" type="date" required value="'+esc(event.startDate||'')+'"></label><label>Tanggal selesai<input name="editEndDate" type="date" required value="'+esc(event.endDate||'')+'"></label></div><fieldset class="tournament-category-picker"><legend>Kategori pertandingan</legend>'+CATEGORIES.map(c=>'<label><input type="checkbox" name="editCategories" value="'+c.id+'" '+((event.categories||CATEGORIES.map(x=>x.id)).includes(c.id)?'checked':'')+'> '+c.label+'</label>').join('')+'</fieldset><label>Format pertandingan<select name="editFormat"><option value="round_robin" '+(event.format==="round_robin"?'selected':'')+'>Round Robin</option><option value="groups_playoffs" '+(event.format==="groups_playoffs"?'selected':'')+'>Group Stage + Playoffs</option></select></label><label>Biaya pendaftaran per tim (Rp)<input name="editRegistrationFee" type="number" min="0" step="1000" required value="'+fee+'"></label><label>Deskripsi singkat<textarea name="editDescription" rows="2">'+esc(event.description||'')+'</textarea></label><label>Notes / Informasi tambahan<textarea name="editNotes" rows="4" placeholder="Ketentuan dan informasi untuk peserta">'+esc(event.notes||'')+'</textarea></label><label>Banner event (nama file)<input name="editBannerFile" type="text" value="'+esc(event.bannerFile||'')+'" placeholder="event-banner.webp"></label><div class="tournament-banner-preview" id="tournamentEditBannerPreview">'+(bannerPath(event.bannerFile)?'<img src="'+esc(bannerPath(event.bannerFile))+'" alt="Preview banner">':'Belum ada banner khusus event.')+'</div><div class="tournament-banner-actions"><button type="submit" class="tournament-primary">Simpan Perubahan</button><button type="button" class="tournament-secondary" id="tournamentRemoveEventBanner">Hapus Banner</button></div><p class="tournament-feedback" id="tournamentEditBannerFeedback"></p></form></div>':''}
+        ${admin ? `
+          <div class="tournament-admin-tools">
+            <h3>Admin Control</h3>
+            <button type="button" class="tournament-secondary" id="tournamentGenerateDraw">Generate Drawing & Jadwal</button>
+            ${event.format==="groups_playoffs" ? '<button type="button" class="tournament-secondary" id="tournamentGeneratePlayoffs">Generate Playoffs / Final</button>' : ""}
+            <p class="tournament-feedback" id="tournamentDrawFeedback"></p>
+            <button type="button" class="tournament-secondary" id="tournamentEditToggle">✎ Edit Tournament</button>
+            <form id="tournamentEditForm" class="tournament-form" hidden>
+              <label>Nama tournament<input name="editName" required maxlength="100" value="${esc(event.name||"")}"></label>
+              <div class="tournament-form-grid">
+                <label>Tanggal mulai<input name="editStartDate" type="date" required value="${esc(event.startDate||"")}"></label>
+                <label>Tanggal selesai<input name="editEndDate" type="date" required value="${esc(event.endDate||"")}"></label>
+              </div>
+              <fieldset class="tournament-category-picker"><legend>Kategori pertandingan</legend>
+                ${CATEGORIES.map(c=>'<label><input type="checkbox" name="editCategories" value="'+c.id+'" '+((event.categories||CATEGORIES.map(x=>x.id)).includes(c.id)?'checked':'')+'> '+c.label+'</label>').join("")}
+              </fieldset>
+              <label>Format pertandingan<select name="editFormat">
+                <option value="round_robin" ${event.format==="round_robin"?"selected":""}>Round Robin</option>
+                <option value="groups_playoffs" ${event.format==="groups_playoffs"?"selected":""}>Group Stage + Playoffs</option>
+              </select></label>
+              <label>Biaya pendaftaran per tim (Rp)<input name="editRegistrationFee" type="number" min="0" step="1000" required value="${fee}"></label>
+              <label>Deskripsi singkat<textarea name="editDescription" rows="2">${esc(event.description||"")}</textarea></label>
+              <label>Notes / Informasi tambahan<textarea name="editNotes" rows="4" placeholder="Ketentuan dan informasi untuk peserta">${esc(event.notes||"")}</textarea></label>
+              <label>Banner event (nama file)<input name="editBannerFile" type="text" value="${esc(event.bannerFile||"")}" placeholder="event-banner.webp"></label>
+              <div class="tournament-banner-preview" id="tournamentEditBannerPreview">${bannerPath(event.bannerFile)?'<img src="'+esc(bannerPath(event.bannerFile))+'" alt="Preview banner">':"Belum ada banner khusus event."}</div>
+              <div class="tournament-banner-actions"><button type="submit" class="tournament-primary">Simpan Perubahan</button><button type="button" class="tournament-secondary" id="tournamentRemoveEventBanner">Hapus Banner</button></div>
+              <p class="tournament-feedback" id="tournamentEditBannerFeedback"></p>
+            </form>
+          </div>` : ""}
       </section>`;
     $("#tournamentBack",detail)?.addEventListener("click",()=>{detail.innerHTML="";if(eventList)eventList.hidden=false;});
     $("#tournamentGenerateDraw",detail)?.addEventListener("click",async()=>{
