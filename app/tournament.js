@@ -55,6 +55,23 @@ function calculateStandings(teams,matches){
   return table.sort((a,b)=>b.points-a.points||b.wins-a.wins||a.teamName.localeCompare(b.teamName));
 }
 const getEventStatus = event => { const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Makassar"}); if(event.endDate && today>event.endDate)return {label:"Event Selesai",className:"is-finished",canRegister:false}; if(event.startDate && today>=event.startDate)return {label:"Sedang Berlangsung",className:"is-live",canRegister:false}; if(event.registrationOpen===false || event.status==="CLOSED")return {label:"Registration Closed",className:"is-closed",canRegister:false}; return {label:"Registration Open",className:"is-open",canRegister:true}; };
+const tournamentReadCache = new Map();
+const tournamentReadPending = new Map();
+const TOURNAMENT_CACHE_TTL = 30000;
+function cachedTournamentRead(key, loader) {
+  const cached = tournamentReadCache.get(key);
+  if (cached && Date.now() - cached.time < TOURNAMENT_CACHE_TTL) return Promise.resolve(cached.value);
+  if (tournamentReadPending.has(key)) return tournamentReadPending.get(key);
+  const request = loader().then(value => {
+    tournamentReadCache.set(key, { value, time: Date.now() });
+    return value;
+  }).finally(() => tournamentReadPending.delete(key));
+  tournamentReadPending.set(key, request);
+  return request;
+}
+function invalidateTournamentCache(...keys) {
+  keys.forEach(key => tournamentReadCache.delete(key));
+}
 const formatDate = value => {
   if(!value) return "-";
   const d=new Date(value+"T00:00:00");
@@ -63,7 +80,7 @@ const formatDate = value => {
 
 async function getProfile(){
   if(!auth.currentUser) return null;
-  const snap=await getDoc(doc(db,"users",auth.currentUser.uid));
+  const snap=await cachedTournamentRead("profile:"+auth.currentUser.uid,()=>getDoc(doc(db,"users",auth.currentUser.uid)));
   return snap.exists()?{uid:auth.currentUser.uid,...snap.data()}:null;
 }
 
@@ -73,7 +90,7 @@ export async function renderTournament(){
   root.innerHTML='<section class="tournament-shell"><div class="tournament-loading">Memuat tournament GMTC…</div></section>';
   try{
     const profile=await getProfile();
-    const [snap,settingsSnap]=await Promise.all([getDocs(collection(db,"tournaments")),getDoc(doc(db,"tournamentSettings","appearance"))]);
+    const [snap,settingsSnap]=await Promise.all([cachedTournamentRead("list",()=>getDocs(collection(db,"tournaments"))),cachedTournamentRead("appearance",()=>getDoc(doc(db,"tournamentSettings","appearance")))]);
     const settings=settingsSnap.exists()?settingsSnap.data():{};
     const seriesBanner=bannerPath(settings.seriesBannerFile)||"";
     const events=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.startDate||"").localeCompare(b.startDate||""));
@@ -129,11 +146,11 @@ export async function renderTournament(){
     bannerSettingsForm?.addEventListener("submit",async e=>{
       e.preventDefault();const value=seriesInput.value.trim(),feedback=$("#tournamentBannerFeedback",root);
       if(value&&!validBannerFile(value)){feedback.textContent="Gunakan nama file gambar yang valid (.webp, .png, .jpg).";return;}
-      try{await setDoc(doc(db,"tournamentSettings","appearance"),{seriesBannerFile:value,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid},{merge:true});feedback.textContent="Banner Tournament Series berhasil disimpan.";setTimeout(()=>renderTournament(),400);}
+      try{await setDoc(doc(db,"tournamentSettings","appearance"),{seriesBannerFile:value,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid},{merge:true});invalidateTournamentCache("appearance");feedback.textContent="Banner Tournament Series berhasil disimpan.";setTimeout(()=>renderTournament(),400);}
       catch(error){console.error(error);feedback.textContent="Gagal menyimpan banner. Periksa izin Firestore.";}
     });
     $("#tournamentClearSeriesBanner",root)?.addEventListener("click",async()=>{
-      try{await setDoc(doc(db,"tournamentSettings","appearance"),{seriesBannerFile:"",updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid},{merge:true});await renderTournament();}
+      try{await setDoc(doc(db,"tournamentSettings","appearance"),{seriesBannerFile:"",updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid},{merge:true});invalidateTournamentCache("appearance");await renderTournament();}
       catch(error){console.error(error);$("#tournamentBannerFeedback",root).textContent="Gagal menghapus banner.";}
     });
     const eventBannerInput=$('input[name="bannerFile"]',root),eventPreview=$("#tournamentEventPreview",root);
@@ -154,6 +171,7 @@ export async function renderTournament(){
           drawingMode:"manual",grandFinalMode:"single",status:"REGISTRATION_OPEN",registrationOpen:true,
           createdBy:auth.currentUser.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()
         });
+        invalidateTournamentCache("list");
         await renderTournament();
         const freshRoot=document.getElementById("content");
         await openTournament(created.id,profile,freshRoot);
@@ -174,9 +192,9 @@ async function openTournament(tournamentId,profile,root){
   detail.innerHTML='<div class="tournament-loading">Memuat detail tournament…</div>';
   try{
     const [eventSnap,teamSnap,matchSnap]=await Promise.all([
-      getDoc(doc(db,"tournaments",tournamentId)),
-      getDocs(query(collection(db,"tournamentTeams"),where("tournamentId","==",tournamentId))),
-      getDocs(query(collection(db,"tournamentMatches"),where("tournamentId","==",tournamentId)))
+      cachedTournamentRead("event:"+tournamentId,()=>getDoc(doc(db,"tournaments",tournamentId))),
+      cachedTournamentRead("teams:"+tournamentId,()=>getDocs(query(collection(db,"tournamentTeams"),where("tournamentId","==",tournamentId)))),
+      cachedTournamentRead("matches:"+tournamentId,()=>getDocs(query(collection(db,"tournamentMatches"),where("tournamentId","==",tournamentId))))
     ]);
     if(!eventSnap.exists()){detail.innerHTML='<div class="tournament-empty">Tournament tidak ditemukan.</div>';return;}
     const event=eventSnap.data(),teams=teamSnap.docs.map(d=>({id:d.id,...d.data()})),matches=matchSnap.docs.map(d=>({id:d.id,...d.data()}));
@@ -281,6 +299,7 @@ async function openTournament(tournamentId,profile,root){
         const guardId=team.payerId===team.userId?"admin_"+team.id:tournamentId+"_"+team.userId+"_"+team.category;
         await deleteDoc(doc(db,"tournamentRegistrationGuards",guardId));
         await deleteDoc(doc(db,"tournamentTeams",team.id));
+        invalidateTournamentCache("teams:"+tournamentId,"matches:"+tournamentId);
         await openTournament(tournamentId,profile,root);
       }catch(error){console.error(error);alert("Gagal menghapus tim. Periksa Firestore Rules.");button.disabled=false;}
     }));
@@ -315,6 +334,7 @@ async function openTournament(tournamentId,profile,root){
         if(!created.length)throw new Error("Minimal dua tim terkonfirmasi dalam satu kategori diperlukan.");
         if(schedule.length){for(const existing of schedule)await deleteDoc(doc(db,"tournamentMatches",existing.id));}
         for(const match of created)await addDoc(collection(db,"tournamentMatches"),match);
+        invalidateTournamentCache("matches:"+tournamentId);
         await updateDoc(doc(db,"tournaments",tournamentId),{drawGenerated:true,drawGeneratedAt:serverTimestamp(),drawGeneratedBy:auth.currentUser.uid});
         feedback.textContent=created.length+" pertandingan berhasil dibuat.";
         setTimeout(()=>openTournament(tournamentId,profile,root),500);
@@ -351,6 +371,7 @@ async function openTournament(tournamentId,profile,root){
         }
         if(!next.length)throw new Error("Tidak ada pertandingan playoff yang dapat dibuat.");
         for(const match of next)await addDoc(collection(db,"tournamentMatches"),match);
+        invalidateTournamentCache("matches:"+tournamentId);
         feedback.textContent=next.length+" pertandingan playoff berhasil dibuat.";
         setTimeout(()=>openTournament(tournamentId,profile,root),500);
       }catch(error){console.error(error);feedback.textContent=error.message||"Gagal membuat playoff.";}
@@ -374,10 +395,10 @@ async function openTournament(tournamentId,profile,root){
       if(!categories.length){editFeedback.textContent="Pilih minimal satu kategori pertandingan.";return;}
       if(!Number.isFinite(feeValue)||feeValue<0){editFeedback.textContent="Biaya pendaftaran tidak valid.";return;}
       if(value&&!validBannerFile(value)){editFeedback.textContent="Gunakan nama file gambar yang valid (.webp, .png, .jpg).";return;}
-      try{await updateDoc(doc(db,"tournaments",tournamentId),{name:String(data.editName).trim(),startDate:data.editStartDate,endDate:data.editEndDate,categories,format:data.editFormat==="groups_playoffs"?"groups_playoffs":"round_robin",registrationFee:feeValue,description:String(data.editDescription||"").trim(),notes:String(data.editNotes||"").trim(),bannerFile:value,updatedAt:serverTimestamp(),updatedBy:auth.currentUser?.uid||null});editFeedback.textContent="Tournament berhasil diperbarui.";setTimeout(()=>openTournament(tournamentId,profile,root),450);}
+      try{await updateDoc(doc(db,"tournaments",tournamentId),{name:String(data.editName).trim(),startDate:data.editStartDate,endDate:data.editEndDate,categories,format:data.editFormat==="groups_playoffs"?"groups_playoffs":"round_robin",registrationFee:feeValue,description:String(data.editDescription||"").trim(),notes:String(data.editNotes||"").trim(),bannerFile:value,updatedAt:serverTimestamp(),updatedBy:auth.currentUser?.uid||null});invalidateTournamentCache("event:"+tournamentId,"list");editFeedback.textContent="Tournament berhasil diperbarui.";setTimeout(()=>openTournament(tournamentId,profile,root),450);}
       catch(error){console.error(error);editFeedback.textContent="Gagal menyimpan perubahan tournament. Periksa izin Firestore.";}
     });
-    $("#tournamentRemoveEventBanner",detail)?.addEventListener("click",async()=>{try{await updateDoc(doc(db,"tournaments",tournamentId),{bannerFile:"",updatedAt:serverTimestamp()});editInput.value="";editPreview.textContent="Belum ada banner khusus event.";editFeedback.textContent="Banner event dihapus.";}catch(error){console.error(error);editFeedback.textContent="Gagal menghapus banner event.";}});
+    $("#tournamentRemoveEventBanner",detail)?.addEventListener("click",async()=>{try{await updateDoc(doc(db,"tournaments",tournamentId),{bannerFile:"",updatedAt:serverTimestamp()});invalidateTournamentCache("event:"+tournamentId,"list");editInput.value="";editPreview.textContent="Belum ada banner khusus event.";editFeedback.textContent="Banner event dihapus.";}catch(error){console.error(error);editFeedback.textContent="Gagal menghapus banner event.";}});
 
     $("#tournamentShowRegister",detail)?.addEventListener("click",()=>{
       if(!auth.currentUser){alert("Silakan login terlebih dahulu.");return;}
@@ -438,6 +459,7 @@ async function openTournament(tournamentId,profile,root){
             createdAt:serverTimestamp(),createdBy:userId,status:"success"
           });
         });
+        invalidateTournamentCache("teams:"+tournamentId,"profile:"+userId);
         feedback.textContent="Registrasi berhasil. Biaya telah dipotong dari G-WALLET kamu.";
         setTimeout(()=>openTournament(tournamentId,profile,root),650);
       }catch(error){
