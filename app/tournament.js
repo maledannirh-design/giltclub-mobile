@@ -111,7 +111,7 @@ export async function renderTournament(){
       if(data.bannerUrl.trim()&&!validImageUrl(data.bannerUrl)){feedback.textContent="URL banner harus menggunakan HTTPS yang valid.";return;}
       try{
         const created=await addDoc(collection(db,"tournaments"),{
-          name:data.name.trim(),description:data.description.trim(),startDate:data.startDate,endDate:data.endDate,
+          name:data.name.trim(),description:data.description.trim(),startDate:data.startDate,endDate:data.endDate,bannerUrl:validImageUrl(data.bannerUrl)||"",
           format:data.format,scoringMode:"admin",registrationFee:fee,
           categories:CATEGORIES.map(c=>c.id),registrationMode:"both",qualificationPerGroup:2,
           drawingMode:"manual",grandFinalMode:"single",status:"REGISTRATION_OPEN",registrationOpen:true,
