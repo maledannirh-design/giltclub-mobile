@@ -18,7 +18,7 @@ const isAdmin = profile => ["ADMIN","SUPERCOACH"].includes(String(profile?.role 
 const categoryLabel = id => CATEGORIES.find(c=>c.id===id)?.label || id || "-";
 const validBannerFile = value => {
   const file=String(value||"").trim();
-  return !file || /^[a-zA-Z0-9][a-zA-Z0-9._-]*\\.(webp|png|jpe?g|avif)$/i.test(file) ? file : null;
+  return !file || /^[a-zA-Z0-9][a-zA-Z0-9._-]*\.(webp|png|jpe?g|avif)$/i.test(file) ? file : null;
 };
 const bannerPath = value => {
   const file=validBannerFile(value);
