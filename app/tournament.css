@@ -157,3 +157,7 @@
 .tournament-admin-tools>button{margin:4px 6px 4px 0}
 .tournament-admin-tools .tournament-feedback{margin:8px 0}
 @media(max-width:560px){.tournament-score-form{grid-template-columns:1fr}.tournament-score-form button{width:100%}}
+
+.tournament-already-registered{border:1px solid rgba(101,163,13,.2);background:rgba(132,204,22,.08);padding:14px 16px;border-radius:12px}
+.tournament-already-registered strong{color:#4d7c0f}
+.tournament-already-registered p{margin:4px 0 0;font-size:12px;color:var(--color-text-muted)}
