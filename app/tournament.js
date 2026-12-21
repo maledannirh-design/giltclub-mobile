@@ -70,10 +70,11 @@ export async function renderTournament(){
         <div class="tournament-event-list">
           ${events.length?events.map(event=>`
             <button type="button" class="tournament-event-card tournament-event-open" data-open-event="${esc(event.id)}">
+              ${validImageUrl(event.bannerUrl)?'<img class="tournament-event-banner" src="'+esc(validImageUrl(event.bannerUrl))+'" alt="Tournament banner">':''}
               <div class="tournament-event-copy">
                 <span class="tournament-status">${esc(event.registrationOpen===false?"Registration Closed":"Registration Open")}</span>
                 <h3>${esc(event.name||"GMTC Tournament")}</h3>
-                <p>🗓 ${esc(event.startDate||"-")} — ${esc(event.endDate||"-")}</p>
+                <p>🗓 ${esc(formatDate(event.startDate))} — ${esc(formatDate(event.endDate))}</p>
                 <p class="tournament-muted">${esc(event.description||"GMTC Tennis Tournament")}</p>
                 <div class="tournament-event-categories">${(event.categories||CATEGORIES.map(c=>c.id)).map(id=>'<span>'+esc(categoryLabel(id))+'</span>').join("")}</div>
               </div>
