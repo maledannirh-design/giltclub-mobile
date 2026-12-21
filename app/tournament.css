@@ -228,3 +228,23 @@
 .tournament-structure-board .tournament-standing-table td{font-variant-numeric:tabular-nums}
 .tournament-structure-board .tournament-standing-table td strong{color:#65a30d}
 @media(max-width:560px){.tournament-structure-groups{grid-template-columns:1fr}}
+
+
+/* Refined standings table spacing and hierarchy */
+.tournament-structure-board .tournament-standing-group{padding:14px;border:1px solid var(--color-border);border-radius:14px;background:var(--color-card)}
+.tournament-structure-board .tournament-standing-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
+.tournament-structure-board .tournament-standing-heading span{font-size:9px;letter-spacing:.1em;font-weight:800;color:var(--color-text-muted)}
+.tournament-structure-board .tournament-standing-heading h3{margin:0;font-size:15px;color:var(--color-text)}
+.tournament-structure-board .tournament-standing-scroll{width:100%;overflow-x:auto;overscroll-behavior-x:contain;border:1px solid var(--color-border);border-radius:10px}
+.tournament-structure-board .tournament-standing-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;text-align:center;font-size:11px}
+.tournament-structure-board .tournament-standing-table th{padding:10px 4px;background:rgba(132,204,22,.07);font-size:9px;letter-spacing:.04em;white-space:nowrap;color:var(--color-text-muted);border-bottom:1px solid var(--color-border)}
+.tournament-structure-board .tournament-standing-table th:nth-child(1){width:9%}
+.tournament-structure-board .tournament-standing-table th:nth-child(2){width:39%;text-align:left}
+.tournament-structure-board .tournament-standing-table th:nth-child(n+3){width:13%}
+.tournament-structure-board .tournament-standing-table td{padding:10px 4px;border-bottom:1px solid var(--color-border);font-size:11px;white-space:nowrap}
+.tournament-structure-board .tournament-standing-table td:nth-child(2){text-align:left;overflow:hidden;text-overflow:ellipsis}
+.tournament-structure-board .tournament-standing-table tbody tr:last-child td{border-bottom:0}
+.tournament-structure-board .tournament-standing-table td strong{font-size:12px;font-weight:850;color:#65a30d}
+.tournament-structure-board .tournament-standing-table td:first-child{color:var(--color-text-muted)}
+.tournament-structure-board .tournament-standing-table td:nth-child(n+3){font-variant-numeric:tabular-nums}
+@media(max-width:390px){.tournament-structure-board .tournament-standing-group{padding:10px}.tournament-structure-board .tournament-standing-table th{font-size:8px;padding:9px 2px}.tournament-structure-board .tournament-standing-table td{font-size:10px;padding:9px 2px}}
