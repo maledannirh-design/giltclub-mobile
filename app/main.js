@@ -540,6 +540,7 @@ onAuthStateChanged(auth, async (user)=>{
 
     if(label) label.innerText = "Not logged in";
     if(adminButton) adminButton.style.display = "none";
+    window.currentUserRole = null;
     document.body.classList.remove("admin-user");
 
     return; // ⛔ STOP di sini (jangan lanjut ke bawah)
@@ -608,6 +609,7 @@ await syncVerifiedEmail();
 
       if(label) label.innerText = "User data missing";
       if(adminButton) adminButton.style.display = "none";
+      window.currentUserRole = null;
       document.body.classList.remove("admin-user");
 
     }
@@ -617,6 +619,7 @@ await syncVerifiedEmail();
     console.error("User load error:", error);
     if(label) label.innerText = "Error loading user";
     if(adminButton) adminButton.style.display = "none";
+    window.currentUserRole = null;
     document.body.classList.remove("admin-user");
 
   }
