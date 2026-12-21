@@ -1,4 +1,5 @@
 import { auth, db } from "./firebase.js";
+import { requestTransactionPin, validateTransactionPin } from "./pinTrx.js";
 import {
   collection, doc, getDoc, getDocs, addDoc, query, where, setDoc, updateDoc,
   serverTimestamp, runTransaction
@@ -138,7 +139,9 @@ export async function renderTournament(){
 
 async function openTournament(tournamentId,profile,root){
   const detail=$("#tournamentDetail",root);
+  const eventList=$(".tournament-event-list",root);
   if(!detail)return;
+  if(eventList) eventList.hidden=true;
   detail.innerHTML='<div class="tournament-loading">Memuat detail tournament…</div>';
   try{
     const [eventSnap,teamSnap,matchSnap]=await Promise.all([
@@ -180,13 +183,13 @@ async function openTournament(tournamentId,profile,root){
             <label>Nama pemain 1<input name="player1Name" required maxlength="80" placeholder="Nama lengkap pemain pertama"></label>
             <label>Nama pemain 2<input name="player2Name" required maxlength="80" placeholder="Nama lengkap pasangan"></label>
             <div class="tournament-payment-summary"><span>Biaya pendaftaran satu tim</span><strong>${money(fee)}</strong><small>Satu kali pembayaran untuk dua pemain.</small></div>
-            <button type="button" class="tournament-primary" disabled>Pembayaran sedang disiapkan</button>
+            <button type="submit" class="tournament-primary" ${(!event.registrationOpen||!feeReady)?"disabled":""}>Daftar & Bayar dari G-WALLET</button>
             <p class="tournament-feedback" id="tournamentRegisterFeedback" aria-live="polite"></p>
           </form>
         </div>
         ${admin?'<div class="tournament-admin-tools"><h3>Admin Control</h3><button type="button" class="tournament-secondary" id="tournamentEditToggle">✎ Edit Tournament</button><form id="tournamentEditForm" class="tournament-form" hidden><label>Nama tournament<input name="editName" required maxlength="100" value="'+esc(event.name||'')+'"></label><div class="tournament-form-grid"><label>Tanggal mulai<input name="editStartDate" type="date" required value="'+esc(event.startDate||'')+'"></label><label>Tanggal selesai<input name="editEndDate" type="date" required value="'+esc(event.endDate||'')+'"></label></div><fieldset class="tournament-category-picker"><legend>Kategori pertandingan</legend>'+CATEGORIES.map(c=>'<label><input type="checkbox" name="editCategories" value="'+c.id+'" '+((event.categories||CATEGORIES.map(x=>x.id)).includes(c.id)?'checked':'')+'> '+c.label+'</label>').join('')+'</fieldset><label>Format pertandingan<select name="editFormat"><option value="round_robin" '+(event.format==="round_robin"?'selected':'')+'>Round Robin</option><option value="groups_playoffs" '+(event.format==="groups_playoffs"?'selected':'')+'>Group Stage + Playoffs</option></select></label><label>Biaya pendaftaran per tim (Rp)<input name="editRegistrationFee" type="number" min="0" step="1000" required value="'+fee+'"></label><label>Deskripsi singkat<textarea name="editDescription" rows="2">'+esc(event.description||'')+'</textarea></label><label>Notes / Informasi tambahan<textarea name="editNotes" rows="4" placeholder="Ketentuan dan informasi untuk peserta">'+esc(event.notes||'')+'</textarea></label><label>Banner event (nama file)<input name="editBannerFile" type="text" value="'+esc(event.bannerFile||'')+'" placeholder="event-banner.webp"></label><div class="tournament-banner-preview" id="tournamentEditBannerPreview">'+(bannerPath(event.bannerFile)?'<img src="'+esc(bannerPath(event.bannerFile))+'" alt="Preview banner">':'Belum ada banner khusus event.')+'</div><div class="tournament-banner-actions"><button type="submit" class="tournament-primary">Simpan Perubahan</button><button type="button" class="tournament-secondary" id="tournamentRemoveEventBanner">Hapus Banner</button></div><p class="tournament-feedback" id="tournamentEditBannerFeedback"></p></form></div>':''}
       </section>`;
-    $("#tournamentBack",detail)?.addEventListener("click",()=>{detail.innerHTML="";});
+    $("#tournamentBack",detail)?.addEventListener("click",()=>{detail.innerHTML="";if(eventList)eventList.hidden=false;});
     const editForm=$("#tournamentEditForm",detail),editInput=$('input[name="editBannerFile"]',detail),editPreview=$("#tournamentEditBannerPreview",detail),editFeedback=$("#tournamentEditBannerFeedback",detail);
     $("#tournamentEditToggle",detail)?.addEventListener("click",()=>{editForm.hidden=!editForm.hidden;});
     editInput?.addEventListener("input",()=>{const url=bannerPath(editInput.value);editPreview.innerHTML=url?'<img src="'+esc(url)+'" alt="Preview banner">':(editInput.value.trim()?"Nama file gambar tidak valid.":"Belum ada banner khusus event.");});
@@ -209,6 +212,67 @@ async function openTournament(tournamentId,profile,root){
       const panel=$("#tournamentRegistrationPanel",detail);panel.hidden=!panel.hidden;
       if(!panel.hidden)panel.scrollIntoView({behavior:"smooth",block:"start"});
     });
-    // Payment is intentionally disabled until the trusted server-side wallet callable is deployed.
+    $("#tournamentRegisterForm",detail)?.addEventListener("submit",async e=>{
+      e.preventDefault();
+      const form=e.currentTarget,feedback=$("#tournamentRegisterFeedback",detail);
+      const submit=form.querySelector('button[type="submit"]');
+      if(!auth.currentUser){feedback.textContent="Silakan login terlebih dahulu.";return;}
+      const data=Object.fromEntries(new FormData(form));
+      const player1Name=String(data.player1Name||"").trim();
+      const player2Name=String(data.player2Name||"").trim();
+      const teamName=String(data.teamName||"").trim();
+      if(!teamName||!player1Name||!player2Name){feedback.textContent="Lengkapi nama tim dan kedua pemain.";return;}
+      if(player1Name.toLowerCase()===player2Name.toLowerCase()){feedback.textContent="Nama pemain 1 dan pemain 2 tidak boleh sama.";return;}
+      submit.disabled=true;submit.textContent="Memproses pembayaran…";
+      try{
+        const pin=await requestTransactionPin();
+        if(!pin){submit.disabled=false;submit.textContent="Daftar & Bayar dari G-WALLET";return;}
+        const pinCheck=await validateTransactionPin(auth.currentUser.uid,pin);
+        if(!pinCheck.valid)throw new Error(pinCheck.reason||"PIN transaksi tidak valid.");
+        const userId=auth.currentUser.uid;
+        const userRef=doc(db,"users",userId);
+        const eventRef=doc(db,"tournaments",tournamentId);
+        const guardRef=doc(db,"tournamentRegistrationGuards",tournamentId+"_"+userId+"_"+data.category);
+        const teamRef=doc(collection(db,"tournamentTeams"));
+        const mutationRef=doc(collection(db,"walletMutations"));
+        await runTransaction(db,async transaction=>{
+          const [userSnap,currentEventSnap,guardSnap]=await Promise.all([
+            transaction.get(userRef),transaction.get(eventRef),transaction.get(guardRef)
+          ]);
+          if(!userSnap.exists())throw new Error("Data user tidak ditemukan.");
+          if(!currentEventSnap.exists())throw new Error("Tournament tidak ditemukan.");
+          const currentEvent=currentEventSnap.data();
+          if(currentEvent.registrationOpen===false||currentEvent.status==="CLOSED")throw new Error("Pendaftaran tournament sudah ditutup.");
+          const allowedCategories=currentEvent.categories||CATEGORIES.map(c=>c.id);
+          if(!allowedCategories.includes(data.category))throw new Error("Kategori pertandingan sudah tidak tersedia.");
+          if(guardSnap.exists())throw new Error("Kamu sudah mendaftarkan tim untuk kategori ini.");
+          const currentFee=Number(currentEvent.registrationFee||0);
+          if(!Number.isFinite(currentFee)||currentFee<=0)throw new Error("Biaya pendaftaran belum valid.");
+          const userData=userSnap.data();
+          const currentBalance=Number(userData.walletBalance||0);
+          if(currentBalance<currentFee)throw new Error("Saldo G-WALLET tidak mencukupi. Silakan top up terlebih dahulu.");
+          const newBalance=currentBalance-currentFee;
+          transaction.update(userRef,{walletBalance:newBalance,totalPayment:Number(userData.totalPayment||0)+currentFee});
+          transaction.set(guardRef,{userId,tournamentId,category:data.category,teamId:teamRef.id,status:"PAID",createdAt:serverTimestamp()});
+          transaction.set(teamRef,{
+            tournamentId,userId,payerId:userId,category:data.category,teamName,
+            player1Name,player2Name,registrationStatus:"CONFIRMED",paymentStatus:"PAID",
+            registrationFee:currentFee,createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+          });
+          transaction.set(mutationRef,{
+            userId,asset:"RUPIAH",mutationType:"TOURNAMENT_PAYMENT",amount:-currentFee,
+            balanceAfter:newBalance,referenceId:teamRef.id,
+            description:"Pembayaran pendaftaran tournament: "+String(currentEvent.name||"GMTC Tournament"),
+            createdAt:serverTimestamp(),createdBy:userId,status:"success"
+          });
+        });
+        feedback.textContent="Registrasi berhasil. Biaya telah dipotong dari G-WALLET kamu.";
+        setTimeout(()=>openTournament(tournamentId,profile,root),650);
+      }catch(error){
+        console.error("Tournament registration/payment failed:",error);
+        feedback.textContent=error.message||"Registrasi gagal. Silakan coba lagi.";
+        submit.disabled=false;submit.textContent="Daftar & Bayar dari G-WALLET";
+      }
+    });
   }catch(error){console.error("Tournament detail failed:",error);detail.innerHTML='<div class="tournament-empty">Detail tournament gagal dimuat. Silakan coba lagi.</div>';}
 }
