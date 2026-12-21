@@ -54,6 +54,7 @@ function calculateStandings(teams,matches){
   });
   return table.sort((a,b)=>b.points-a.points||b.wins-a.wins||a.teamName.localeCompare(b.teamName));
 }
+const getEventStatus = event => { const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Makassar"}); if(event.endDate && today>event.endDate)return {label:"Event Selesai",className:"is-finished",canRegister:false}; if(event.startDate && today>=event.startDate)return {label:"Sedang Berlangsung",className:"is-live",canRegister:false}; if(event.registrationOpen===false || event.status==="CLOSED")return {label:"Registration Closed",className:"is-closed",canRegister:false}; return {label:"Registration Open",className:"is-open",canRegister:true}; };
 const formatDate = value => {
   if(!value) return "-";
   const d=new Date(value+"T00:00:00");
@@ -107,7 +108,7 @@ export async function renderTournament(){
             <button type="button" class="tournament-event-card tournament-event-open" data-open-event="${esc(event.id)}">
               ${bannerPath(event.bannerFile)?'<img class="tournament-event-banner" src="'+esc(bannerPath(event.bannerFile))+'" alt="Tournament banner">':''}
               <div class="tournament-event-copy">
-                <span class="tournament-status">${esc(event.registrationOpen===false?"Registration Closed":"Registration Open")}</span>
+                <span class="tournament-status ${getEventStatus(event).className}">${esc(getEventStatus(event).label)}</span>
                 <h3>${esc(event.name||"GMTC Tournament")}</h3>
                 <p>🗓 ${esc(formatDate(event.startDate))} — ${esc(formatDate(event.endDate))}</p>
                 ${event.description?`<p class="tournament-muted">${esc(event.description)}</p>`:""}
@@ -180,13 +181,14 @@ async function openTournament(tournamentId,profile,root){
     if(!eventSnap.exists()){detail.innerHTML='<div class="tournament-empty">Tournament tidak ditemukan.</div>';return;}
     const event=eventSnap.data(),teams=teamSnap.docs.map(d=>({id:d.id,...d.data()})),matches=matchSnap.docs.map(d=>({id:d.id,...d.data()}));
     const admin=isAdmin(profile),fee=Number(event.registrationFee||0),feeReady=Number.isFinite(fee)&&fee>0;
+    const eventStatus=getEventStatus(event);
     const confirmed=teams.filter(t=>t.registrationStatus==="CONFIRMED"||t.paymentStatus==="PAID");
     const schedule=matches.sort((a,b)=>(a.scheduledAt||"").localeCompare(b.scheduledAt||""));
     detail.innerHTML=`
       <section class="tournament-detail-card" id="tournamentDetailCard">
         <button type="button" class="tournament-back" id="tournamentBack">← Semua Tournament</button>
         ${bannerPath(event.bannerFile)?'<img class="tournament-detail-banner" src="'+esc(bannerPath(event.bannerFile))+'" alt="Tournament banner">':''}
-        <div class="tournament-detail-heading"><span class="tournament-status">${esc(event.registrationOpen===false?"Registration Closed":"Registration Open")}</span><h2>${esc(event.name||"GMTC Tournament")}</h2><p class="tournament-muted">🗓 ${esc(event.startDate||"-")} — ${esc(event.endDate||"-")}</p></div>
+        <div class="tournament-detail-heading"><span class="tournament-status ${eventStatus.className}">${esc(eventStatus.label)}</span><h2>${esc(event.name||"GMTC Tournament")}</h2><p class="tournament-muted">🗓 ${esc(event.startDate||"-")} — ${esc(event.endDate||"-")}</p></div>
         <div class="tournament-info-grid">
           <div><span>KATEGORI</span><strong>${(event.categories||CATEGORIES.map(c=>c.id)).map(categoryLabel).join(" · ")}</strong></div>
           <div><span>FORMAT</span><strong>${event.format==="groups_playoffs"?"Group Stage + Playoffs":"Round Robin"}</strong></div>
@@ -204,7 +206,7 @@ async function openTournament(tournamentId,profile,root){
           ? '<div class="tournament-register-cta tournament-already-registered"><div><strong>Anda sudah daftar event ini</strong><p>Tim kamu sudah tercatat sebagai peserta terkonfirmasi.</p></div></div>'
           : `<div class="tournament-register-cta">
               <div><strong>${admin?"Daftarkan Peserta":"Siap ikut pertandingan?"}</strong><p>${feeReady?(admin?"Admin dapat mendaftarkan beberapa tim. Pembayaran dipotong dari G-WALLET akun admin yang login.":"Daftarkan tim berisi dua pemain. Biaya akan dipotong dari G-WALLET."):"Biaya pendaftaran belum ditentukan admin."}</p></div>
-              <button type="button" class="tournament-primary" id="tournamentShowRegister" ${(!event.registrationOpen||!feeReady)?"disabled":""}>${admin?"Daftarkan Tim":"Daftar Tournament"}</button>
+              <button type="button" class="tournament-primary" id="tournamentShowRegister" ${(!eventStatus.canRegister||!feeReady)?"disabled":""}>${admin?"Daftarkan Tim":"Daftar Tournament"}</button>
             </div>
             <div id="tournamentRegistrationPanel" class="tournament-registration-panel" hidden>
           <h3>Registrasi Tim</h3>
@@ -394,7 +396,7 @@ async function openTournament(tournamentId,profile,root){
           if(!userSnap.exists())throw new Error("Data user tidak ditemukan.");
           if(!currentEventSnap.exists())throw new Error("Tournament tidak ditemukan.");
           const currentEvent=currentEventSnap.data();
-          if(currentEvent.registrationOpen===false||currentEvent.status==="CLOSED")throw new Error("Pendaftaran tournament sudah ditutup.");
+          if(!getEventStatus(currentEvent).canRegister)throw new Error("Pendaftaran tournament sudah ditutup atau event sudah dimulai.");
           const allowedCategories=currentEvent.categories||CATEGORIES.map(c=>c.id);
           if(!allowedCategories.includes(data.category))throw new Error("Kategori pertandingan sudah tidak tersedia.");
           if(!admin&&guardSnap.exists())throw new Error("Kamu sudah mendaftarkan tim untuk kategori ini.");
