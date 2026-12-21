@@ -177,9 +177,14 @@ async function openTournament(tournamentId,profile,root){
             <p class="tournament-feedback" id="tournamentRegisterFeedback" aria-live="polite"></p>
           </form>
         </div>
-        ${admin?'<div class="tournament-admin-tools"><h3>Admin Control</h3><p class="tournament-muted">Pengelolaan drawing, jadwal, dan skor tersedia pada tahap engine tournament.</p></div>':''}
+        ${admin?'<div class="tournament-admin-tools"><h3>Admin Control</h3><form id="tournamentEditBannerForm" class="tournament-form"><label>Ganti banner event (URL HTTPS)<input name="editBannerUrl" type="url" value="'+esc(event.bannerUrl||'')+'" placeholder="https://..."></label><div class="tournament-banner-preview" id="tournamentEditBannerPreview">'+(validImageUrl(event.bannerUrl)?'<img src="'+esc(validImageUrl(event.bannerUrl))+'" alt="Preview banner">':'Belum ada banner khusus event.')+'</div><div class="tournament-banner-actions"><button type="submit" class="tournament-primary">Simpan Banner Event</button><button type="button" class="tournament-secondary" id="tournamentRemoveEventBanner">Hapus Banner</button></div><p class="tournament-feedback" id="tournamentEditBannerFeedback"></p></form></div>':''}
       </section>`;
     $("#tournamentBack",detail)?.addEventListener("click",()=>{detail.innerHTML="";});
+    const editForm=$("#tournamentEditBannerForm",detail),editInput=$('input[name="editBannerUrl"]',detail),editPreview=$("#tournamentEditBannerPreview",detail),editFeedback=$("#tournamentEditBannerFeedback",detail);
+    editInput?.addEventListener("input",()=>{const url=validImageUrl(editInput.value);editPreview.innerHTML=url?'<img src="'+esc(url)+'" alt="Preview banner">':(editInput.value.trim()?"URL harus HTTPS yang valid.":"Belum ada banner khusus event.");});
+    editForm?.addEventListener("submit",async e=>{e.preventDefault();const value=editInput.value.trim();if(value&&!validImageUrl(value)){editFeedback.textContent="Masukkan URL gambar HTTPS yang valid.";return;}try{await updateDoc(doc(db,"tournaments",tournamentId),{bannerUrl:value,updatedAt:serverTimestamp()});editFeedback.textContent="Banner event berhasil disimpan.";}catch(error){console.error(error);editFeedback.textContent="Gagal menyimpan banner event. Periksa izin Firestore.";}});
+    $("#tournamentRemoveEventBanner",detail)?.addEventListener("click",async()=>{try{await updateDoc(doc(db,"tournaments",tournamentId),{bannerUrl:"",updatedAt:serverTimestamp()});editInput.value="";editPreview.textContent="Belum ada banner khusus event.";editFeedback.textContent="Banner event dihapus.";}catch(error){console.error(error);editFeedback.textContent="Gagal menghapus banner event.";}});
+
     $("#tournamentShowRegister",detail)?.addEventListener("click",()=>{
       if(!auth.currentUser){alert("Silakan login terlebih dahulu.");return;}
       const panel=$("#tournamentRegistrationPanel",detail);panel.hidden=!panel.hidden;
