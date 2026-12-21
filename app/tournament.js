@@ -82,6 +82,7 @@ export async function renderTournament(){
                 <h3>${esc(event.name||"GMTC Tournament")}</h3>
                 <p>🗓 ${esc(formatDate(event.startDate))} — ${esc(formatDate(event.endDate))}</p>
                 <p class="tournament-muted">${esc(event.description||"GMTC Tennis Tournament")}</p>
+                <div class="tournament-card-meta"><span><small>FORMAT PLAY</small><strong>${esc(event.format==="groups_playoffs"?"Group Stage + Playoffs":"Round Robin")}</strong></span><span><small>BIAYA / TIM</small><strong>${money(event.registrationFee||0)}</strong></span></div>
                 <div class="tournament-event-categories">${(event.categories||CATEGORIES.map(c=>c.id)).map(id=>'<span>'+esc(categoryLabel(id))+'</span>').join("")}</div>
               </div>
               <span class="tournament-event-arrow">Lihat Detail&nbsp; →</span>
