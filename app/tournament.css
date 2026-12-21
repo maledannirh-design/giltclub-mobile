@@ -119,3 +119,25 @@
 .tournament-card-meta>span{display:flex;flex-direction:column;gap:4px;padding:9px 11px;border:1px solid var(--tournament-border,rgba(255,255,255,.12));border-radius:10px;min-width:0}
 .tournament-card-meta small{font-size:10px;letter-spacing:.08em;opacity:.65}
 .tournament-card-meta strong{font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+
+
+/* Compact tournament event cards */
+.tournament-event-open{border-radius:13px;margin:8px 0;box-shadow:0 2px 9px rgba(20,40,25,.035)}
+.tournament-event-copy{padding:10px 12px 2px}
+.tournament-event-open h3{font-size:16px;line-height:1.25;margin:6px 0 4px}
+.tournament-event-open p{font-size:11px;margin:3px 0}
+.tournament-event-open .tournament-status{padding:4px 8px;font-size:9px}
+.tournament-card-meta{gap:7px;margin-top:8px}
+.tournament-card-meta>span{gap:2px;padding:6px 8px;border-radius:8px}
+.tournament-card-meta small{font-size:9px}
+.tournament-card-meta strong{font-size:12px}
+.tournament-event-categories{gap:5px;margin-top:8px}
+.tournament-event-categories span{padding:4px 7px;font-size:9px}
+.tournament-event-arrow{padding:5px 12px 9px;font-size:10px}
+@media(max-width:560px){
+ .tournament-event-copy{padding:9px 11px 1px}
+ .tournament-event-open h3{font-size:15px}
+ .tournament-card-meta{gap:6px}
+ .tournament-card-meta>span{padding:5px 7px}
+ .tournament-event-arrow{padding:4px 11px 8px}
+}
