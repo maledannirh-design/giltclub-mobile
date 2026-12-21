@@ -149,3 +149,11 @@
 .tournament-event-open .tournament-event-banner{position:absolute;inset:0;z-index:-1;display:block;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center 42%;margin:0;pointer-events:none}
 .tournament-event-open .tournament-event-copy{position:relative;z-index:1;padding:10px 12px 2px}
 .tournament-event-open .tournament-event-arrow{position:relative;z-index:1;padding:5px 12px 9px}
+
+
+.tournament-score-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%;margin-top:9px}
+.tournament-score-form input,.tournament-score-form select{min-width:0;width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--color-border);border-radius:8px;background:var(--color-bg);color:var(--color-text);font:inherit;font-size:11px}
+.tournament-score-form button{grid-column:1/-1;justify-self:start}
+.tournament-admin-tools>button{margin:4px 6px 4px 0}
+.tournament-admin-tools .tournament-feedback{margin:8px 0}
+@media(max-width:560px){.tournament-score-form{grid-template-columns:1fr}.tournament-score-form button{width:100%}}
