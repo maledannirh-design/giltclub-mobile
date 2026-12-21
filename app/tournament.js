@@ -3,7 +3,6 @@ import {
   collection, doc, getDoc, getDocs, addDoc, query, where,
   serverTimestamp, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { requestTransactionPin } from "./pinTrx.js";
 
 
 const CATEGORIES = [
