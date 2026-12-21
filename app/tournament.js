@@ -1,6 +1,6 @@
 import { auth, db } from "./firebase.js";
 import {
-  collection, doc, getDoc, getDocs, addDoc, query, where,
+  collection, doc, getDoc, getDocs, addDoc, query, where, setDoc, updateDoc,
   serverTimestamp, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -16,6 +16,16 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
 const money = value => "Rp " + Number(value || 0).toLocaleString("id-ID");
 const isAdmin = profile => ["ADMIN","SUPERCOACH"].includes(String(profile?.role || "").toUpperCase());
 const categoryLabel = id => CATEGORIES.find(c=>c.id===id)?.label || id || "-";
+const validImageUrl = value => {
+  const raw=String(value||"").trim();
+  if(!raw) return "";
+  try { const url=new URL(raw); return url.protocol==="https:" ? url.href : null; } catch { return null; }
+};
+const formatDate = value => {
+  if(!value) return "-";
+  const d=new Date(value+"T00:00:00");
+  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"});
+};
 
 async function getProfile(){
   if(!auth.currentUser) return null;
@@ -33,12 +43,10 @@ export async function renderTournament(){
     const events=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.startDate||"").localeCompare(b.startDate||""));
     root.innerHTML=`
       <section class="tournament-shell">
-        <header class="tournament-hero">
-          <span class="tournament-kicker">GMTC COMMUNITY</span>
-          <h1>INTERNAL TOURNAMENT</h1>
-          <p>Compete together. Grow together.</p>
-          <div class="tournament-hero-meta">26–27 DESEMBER 2026 · GMTC</div>
+        <header class="tournament-hero ${seriesBanner?"has-image":""}">
+          ${seriesBanner?'<img class="tournament-series-image" src="'+esc(seriesBanner)+'" alt="GMTC Tournament Series">':'<div class="tournament-hero-fallback"><span class="tournament-kicker">GMTC COMMUNITY</span><h1>TOURNAMENT SERIES</h1><p>EXCLUSIVE · COMMUNITY · COMPETITIVE</p></div>'}
         </header>
+        ${isAdmin(profile)?'<section class="tournament-banner-settings"><button type="button" class="tournament-banner-settings-toggle" id="tournamentBannerSettingsToggle">⚙ Atur Banner Tournament Series</button><form id="tournamentBannerSettingsForm" class="tournament-form" hidden><label>URL gambar banner universal<input name="seriesBannerUrl" type="url" inputmode="url" placeholder="https://..." value="'+esc(settings.seriesBannerUrl||'')+'"></label><div class="tournament-banner-preview" id="tournamentSeriesPreview">'+(seriesBanner?'<img src="'+esc(seriesBanner)+'" alt="Preview banner">':'Preview banner akan tampil di sini.')+'</div><div class="tournament-banner-actions"><button type="submit" class="tournament-primary">Simpan Banner</button><button type="button" class="tournament-secondary" id="tournamentClearSeriesBanner">Hapus Banner</button></div><p class="tournament-feedback" id="tournamentBannerFeedback"></p></form></section>':''}
         <div class="tournament-heading-row">
           <div><span class="tournament-kicker">COMPETITION</span><h2>Upcoming Tournaments</h2></div>
           ${isAdmin(profile)?'<button class="tournament-primary" id="tournamentCreateToggle">+ Buat Tournament</button>':''}
@@ -51,7 +59,7 @@ export async function renderTournament(){
               <label>Tanggal mulai<input name="startDate" type="date" required value="2026-12-26"></label>
               <label>Tanggal selesai<input name="endDate" type="date" required value="2026-12-27"></label>
             </div>
-            <label>Biaya pendaftaran per tim (2 pemain)<input name="registrationFee" type="number" min="0" step="1000" placeholder="Contoh: 100000" required></label>
+            <label>Banner khusus event (URL HTTPS)<input name="bannerUrl" type="url" inputmode="url" placeholder="https://... (opsional)"></label><div class="tournament-banner-preview" id="tournamentEventPreview">Preview banner event akan tampil di sini.</div><label>Biaya pendaftaran per tim (2 pemain)<input name="registrationFee" type="number" min="0" step="1000" placeholder="Contoh: 100000" required></label>
             <div class="tournament-fee-note">Biaya ini akan dipotong satu kali dari G-WALLET per tim.</div>
             <label>Format awal<select name="format"><option value="round_robin">Round Robin</option><option value="groups_playoffs">Group Stage + Playoffs</option></select></label>
             <label>Deskripsi<textarea name="description" rows="3" placeholder="Informasi dan ketentuan tournament"></textarea></label>
@@ -80,7 +88,7 @@ export async function renderTournament(){
       const form=e.currentTarget,data=Object.fromEntries(new FormData(form)),feedback=$("#tournamentCreateFeedback",root);
       const fee=Number(data.registrationFee);
       if(data.endDate<data.startDate){feedback.textContent="Tanggal selesai tidak boleh sebelum tanggal mulai.";return;}
-      if(!Number.isFinite(fee)||fee<0){feedback.textContent="Biaya pendaftaran tidak valid.";return;}
+      if(!Number.isFinite(fee)||fee<0){feedback.textContent="Biaya pendaftaran tidak valid.";return;}\n      if(data.bannerUrl.trim()&&!validImageUrl(data.bannerUrl)){feedback.textContent="URL banner harus menggunakan HTTPS yang valid.";return;}
       try{
         const created=await addDoc(collection(db,"tournaments"),{
           name:data.name.trim(),description:data.description.trim(),startDate:data.startDate,endDate:data.endDate,
