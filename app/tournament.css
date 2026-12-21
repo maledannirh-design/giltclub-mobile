@@ -75,3 +75,28 @@
  .tournament-match-row{align-items:flex-start;flex-direction:column}
  .tournament-match-row>span{text-align:left}
 }
+
+
+/* Configurable GMTC Tournament Series and event banners */
+.tournament-hero{min-height:0;padding:0;border:0;background:#06251b;border-radius:18px;overflow:hidden}
+.tournament-hero:after{display:none}
+.tournament-series-image{display:block;width:100%;height:auto;aspect-ratio:16/7;object-fit:cover}
+.tournament-hero-fallback{min-height:190px;padding:26px 22px;display:flex;flex-direction:column;justify-content:center;background:radial-gradient(circle at 80% 30%,rgba(190,242,100,.25),transparent 28%),linear-gradient(120deg,#052e22,#071b16 58%,#163d28);color:#fff}
+.tournament-hero-fallback h1{font-size:clamp(27px,5vw,44px);line-height:1.05;margin:12px 0}
+.tournament-hero-fallback p{font-size:11px;letter-spacing:2px;color:#d9f99d}
+.tournament-banner-settings{margin-top:10px}
+.tournament-banner-settings-toggle{border:0;background:transparent;color:var(--color-text-muted);font-size:11px;font-weight:750;padding:7px 0;cursor:pointer}
+.tournament-banner-settings .tournament-form{padding:13px;border:1px solid var(--color-border);border-radius:13px;background:var(--color-card)}
+.tournament-banner-settings small{font-size:10px;color:var(--color-text-muted)}
+.tournament-banner-preview{min-height:70px;display:grid;place-items:center;overflow:hidden;border:1px dashed var(--color-border);border-radius:10px;padding:7px;color:var(--color-text-muted);font-size:11px;text-align:center}
+.tournament-banner-preview img{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:7px}
+.tournament-banner-actions{display:flex;gap:8px;flex-wrap:wrap}
+.tournament-event-open{display:flex;flex-direction:column;align-items:stretch;padding:0;overflow:hidden;gap:0}
+.tournament-event-banner{display:block;width:100%;aspect-ratio:16/7;object-fit:cover}
+.tournament-event-copy{padding:15px 16px 4px}
+.tournament-event-arrow{align-self:flex-end;padding:8px 16px 14px}
+.tournament-event-date{font-weight:750;color:var(--color-text)!important}
+@media(max-width:560px){
+ .tournament-series-image,.tournament-event-banner{aspect-ratio:16/8;object-fit:cover}
+ .tournament-banner-actions>*{flex:1}
+}
