@@ -218,3 +218,13 @@
 .tournament-bracket-side.is-winner{color:#65a30d;font-weight:850}.tournament-bracket-side.is-winner b{color:#65a30d}
 .tournament-bracket-match.is-completed{border-color:rgba(101,163,13,.35)}
 @media(max-width:620px){.tournament-bracket-panel{padding:11px}.tournament-bracket-columns{grid-template-columns:1fr;gap:10px}.tournament-bracket-lane{padding:10px}.tournament-bracket-stack{min-height:0;gap:9px}.tournament-bracket-match:after{right:auto;left:50%;top:auto;bottom:-11px;width:0;height:10px;border-top:0;border-left:1px solid var(--color-text-muted)}.tournament-bracket-lane:last-child .tournament-bracket-match:after{display:none}}
+
+
+/* Tournament structure setup and pre-generated empty boards */
+#tournamentCreateForm [hidden]{display:none!important}
+.tournament-structure-board{display:grid;gap:16px;margin:18px 0}
+.tournament-structure-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tournament-structure-board .tournament-standing-group{min-width:0}
+.tournament-structure-board .tournament-standing-table td{font-variant-numeric:tabular-nums}
+.tournament-structure-board .tournament-standing-table td strong{color:#65a30d}
+@media(max-width:560px){.tournament-structure-groups{grid-template-columns:1fr}}
