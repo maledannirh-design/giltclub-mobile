@@ -3,7 +3,8 @@ import {
   collection, doc, getDoc, getDocs, addDoc, query, where,
   serverTimestamp, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { requestTransactionPin, validateTransactionPin } from "./pinTrx.js";
+import { requestTransactionPin } from "./pinTrx.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
 
 const CATEGORIES = [
   { id:"mixed_doubles", label:"Ganda Putra-Putri" },
@@ -169,29 +170,12 @@ async function openTournament(tournamentId,profile,root){
         feedback.textContent="Meminta konfirmasi PIN transaksi…";
         const pin=await requestTransactionPin();
         if(!pin){feedback.textContent="Pembayaran dibatalkan.";return;}
-        const pinCheck=await validateTransactionPin(user.uid,pin);
-        if(!pinCheck.valid){feedback.textContent=pinCheck.reason||"PIN transaksi tidak valid.";return;}
-        const userRef=doc(db,"users",user.uid),eventRef=doc(db,"tournaments",tournamentId);
-        const teamRef=doc(collection(db,"tournamentTeams")),mutationRef=doc(collection(db,"walletMutations"));
-        const paymentRef=doc(collection(db,"tournamentPayments"));
-        await runTransaction(db,async tx=>{
-          const [userSnap,eventNow]=await Promise.all([tx.get(userRef),tx.get(eventRef)]);
-          if(!userSnap.exists()||!eventNow.exists())throw new Error("Data akun atau tournament tidak ditemukan.");
-          const currentEvent=eventNow.data(),userData=userSnap.data(),balance=Number(userData.walletBalance||0);
-          if(currentEvent.registrationOpen===false)throw new Error("Pendaftaran tournament sudah ditutup.");
-          if(Number(currentEvent.registrationFee)!==fee)throw new Error("Biaya pendaftaran berubah. Muat ulang halaman.");
-          if(balance<fee)throw new Error("Saldo G-WALLET tidak mencukupi.");
-          const newBalance=balance-fee;
-          tx.update(userRef,{walletBalance:newBalance,totalPayment:Number(userData.totalPayment||0)+fee});
-          tx.set(teamRef,{
-            tournamentId,category:data.category,teamName:data.teamName.trim(),
-            player1Name:p1,player2Name:p2,player1Uid:user.uid,player2Uid:null,
-            registrationStatus:"CONFIRMED",paymentStatus:"PAID",registrationFee:fee,
-            paymentId:paymentRef.id,createdBy:user.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()
-          });
-          tx.set(paymentRef,{tournamentId,teamId:teamRef.id,userId:user.uid,amount:fee,status:"PAID",balanceAfter:newBalance,createdAt:serverTimestamp()});
-          tx.set(mutationRef,{userId:user.uid,asset:"RUPIAH",mutationType:"TOURNAMENT_PAYMENT",amount:-fee,balanceAfter:newBalance,referenceId:teamRef.id,description:"Pembayaran "+(currentEvent.name||"Tournament GMTC"),createdAt:serverTimestamp(),createdBy:user.uid});
+        const registerTournamentTeam=httpsCallable(getFunctions(undefined,"asia-southeast1"),"registerTournamentTeam");
+        const result=await registerTournamentTeam({
+          tournamentId,category:data.category,teamName:data.teamName.trim(),
+          player1Name:p1,player2Name:p2,pin
         });
+        if(!result.data?.success) throw new Error(result.data?.message||"Pendaftaran gagal.");
         feedback.textContent="Pembayaran berhasil. Tim kamu resmi terdaftar!";
         form.reset();
         await openTournament(tournamentId,profile,root);
