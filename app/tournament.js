@@ -232,7 +232,7 @@ async function openTournament(tournamentId,profile,root){
           if(event.format==="groups_playoffs"&&categoryTeams.length<4)throw new Error(categoryLabel(category)+": minimal 4 tim untuk Group Stage + Playoffs.");
           let groups=[];
           if(event.format==="groups_playoffs"){
-            groups=[[],[]];categoryTeams.forEach((team,index)=>groups[index%2].push(team));
+            groups=[[],[]];const shuffled=[...categoryTeams];for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}shuffled.forEach((team,index)=>groups[index%2].push(team));
           }else groups=[categoryTeams];
           for(let gi=0;gi<groups.length;gi++){
             const group=groups[gi],rounds=buildRoundRobin(group);
