@@ -425,9 +425,18 @@ async function openTournament(tournamentId,profile,root){
     $("#tournamentEditToggle",detail)?.addEventListener("click",()=>{editForm.hidden=!editForm.hidden;});
     const editFormatInput=$('select[name="editFormat"]',detail);
     const editRrWrap=$("#editRrTeamCountWrap",detail),editGroupWrap=$("#editGroupCountWrap",detail),editPerGroupWrap=$("#editTeamsPerGroupWrap",detail);
-    const refreshEditStructure=()=>{const grouped=editFormatInput?.value==="groups_playoffs";editRrWrap.hidden=grouped;editGroupWrap.hidden=!grouped;editPerGroupWrap.hidden=!grouped;};
-    editFormatInput?.addEventListener("change",refreshEditStructure);refreshEditStructure();
-    editInput?.addEventListener("input",()=>{const url=bannerPath(editInput.value);editPreview.innerHTML=url?'<img src="'+esc(url)+'" alt="Preview banner">':(editInput.value.trim()?"Nama file gambar tidak valid.":"Belum ada banner khusus event.");});
+    const refreshEditStructure=()=>{
+      const grouped=editFormatInput?.value==="groups_playoffs";
+      if(editRrWrap) editRrWrap.hidden=grouped;
+      if(editGroupWrap) editGroupWrap.hidden=!grouped;
+      if(editPerGroupWrap) editPerGroupWrap.hidden=!grouped;
+    };
+    editFormatInput?.addEventListener("change",refreshEditStructure);
+    refreshEditStructure();
+    editInput?.addEventListener("input",()=>{
+      const url=bannerPath(editInput.value);
+      if(editPreview) editPreview.innerHTML=url?'<img src="'+esc(url)+'" alt="Preview banner">':(editInput.value.trim()?"Nama file gambar tidak valid.":"Belum ada banner khusus event.");
+    });
     editForm?.addEventListener("submit",async e=>{
       e.preventDefault();const data=Object.fromEntries(new FormData(editForm));
       const categories=Array.from(editForm.querySelectorAll('input[name="editCategories"]:checked')).map(input=>input.value);
