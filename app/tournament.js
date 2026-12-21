@@ -404,8 +404,8 @@ async function openTournament(tournamentId,profile,root){
         const userId=auth.currentUser.uid;
         const userRef=doc(db,"users",userId);
         const eventRef=doc(db,"tournaments",tournamentId);
-        const guardRef=doc(db,"tournamentRegistrationGuards",admin?"admin_"+teamRef.id:tournamentId+"_"+userId+"_"+data.category);
         const teamRef=doc(collection(db,"tournamentTeams"));
+        const guardRef=doc(db,"tournamentRegistrationGuards",admin?"admin_"+teamRef.id:tournamentId+"_"+userId+"_"+data.category);
         const mutationRef=doc(collection(db,"walletMutations"));
         await runTransaction(db,async transaction=>{
           const [userSnap,currentEventSnap,guardSnap]=await Promise.all([
