@@ -4,7 +4,7 @@ import {
   serverTimestamp, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { requestTransactionPin } from "./pinTrx.js";
-import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
+
 
 const CATEGORIES = [
   { id:"mixed_doubles", label:"Ganda Putra-Putri" },
@@ -145,7 +145,7 @@ async function openTournament(tournamentId,profile,root){
             <label>Nama pemain 1<input name="player1Name" required maxlength="80" placeholder="Nama lengkap pemain pertama"></label>
             <label>Nama pemain 2<input name="player2Name" required maxlength="80" placeholder="Nama lengkap pasangan"></label>
             <div class="tournament-payment-summary"><span>Biaya pendaftaran satu tim</span><strong>${money(fee)}</strong><small>Satu kali pembayaran untuk dua pemain.</small></div>
-            <button type="submit" class="tournament-primary">Konfirmasi & Bayar</button>
+            <button type="button" class="tournament-primary" disabled>Pembayaran sedang disiapkan</button>
             <p class="tournament-feedback" id="tournamentRegisterFeedback" aria-live="polite"></p>
           </form>
         </div>
@@ -157,29 +157,6 @@ async function openTournament(tournamentId,profile,root){
       const panel=$("#tournamentRegistrationPanel",detail);panel.hidden=!panel.hidden;
       if(!panel.hidden)panel.scrollIntoView({behavior:"smooth",block:"start"});
     });
-    $("#tournamentRegisterForm",detail)?.addEventListener("submit",async e=>{
-      e.preventDefault();
-      const form=e.currentTarget,data=Object.fromEntries(new FormData(form)),feedback=$("#tournamentRegisterFeedback",detail),user=auth.currentUser;
-      if(!user){feedback.textContent="Silakan login terlebih dahulu.";return;}
-      const p1=data.player1Name.trim(),p2=data.player2Name.trim();
-      if(p1.toLocaleLowerCase()===p2.toLocaleLowerCase()){feedback.textContent="Nama kedua pemain harus berbeda.";return;}
-      if(!feeReady){feedback.textContent="Biaya pendaftaran belum ditentukan.";return;}
-      const already=teams.some(t=>t.category===data.category&&[t.player1Uid,t.createdBy].includes(user.uid)&&t.registrationStatus!=="REJECTED");
-      if(already){feedback.textContent="Akun kamu sudah mendaftarkan tim pada kategori ini.";return;}
-      try{
-        feedback.textContent="Meminta konfirmasi PIN transaksi…";
-        const pin=await requestTransactionPin();
-        if(!pin){feedback.textContent="Pembayaran dibatalkan.";return;}
-        const registerTournamentTeam=httpsCallable(getFunctions(undefined,"asia-southeast1"),"registerTournamentTeam");
-        const result=await registerTournamentTeam({
-          tournamentId,category:data.category,teamName:data.teamName.trim(),
-          player1Name:p1,player2Name:p2,pin
-        });
-        if(!result.data?.success) throw new Error(result.data?.message||"Pendaftaran gagal.");
-        feedback.textContent="Pembayaran berhasil. Tim kamu resmi terdaftar!";
-        form.reset();
-        await openTournament(tournamentId,profile,root);
-      }catch(error){console.error("Tournament registration/payment failed:",error);feedback.textContent=error.message||"Pendaftaran gagal. Silakan coba lagi.";}
-    });
+    // Payment is intentionally disabled until the trusted server-side wallet callable is deployed.
   }catch(error){console.error("Tournament detail failed:",error);detail.innerHTML='<div class="tournament-empty">Detail tournament gagal dimuat. Silakan coba lagi.</div>';}
 }
