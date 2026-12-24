@@ -384,7 +384,8 @@ function updateActiveNav(page){
     const sponsors = [
       "/app/assets/sponsors/aplogo.png",
       "/app/assets/sponsors/aplusgold1.png",
-      "/app/assets/sponsors/kunkwanlogo.png"
+      "/app/assets/sponsors/kunkwanlogo.png",
+      "/app/assets/sponsors/wirasena.webp"
     ];
     let index = 0;
     let busy = false;
