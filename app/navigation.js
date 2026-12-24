@@ -229,7 +229,7 @@ case "skill":
          TOURNAMENT
       ====================== */
       case "tournament":
-        (await import("./tournament.js")).renderTournament();
+        (await import("./tournament.js?v=standings-diff-podium-2")).renderTournament();
         break;
 
       /* ======================
