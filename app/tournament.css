@@ -512,3 +512,14 @@
  .tournament-group-assignment-row{grid-template-columns:minmax(0,1fr) 100px;gap:7px}
  .tournament-group-assignment-row strong{font-size:11px}
 }
+
+
+/* Group standings podium highlights */
+.tournament-structure-board .tournament-standing-table th:nth-child(2){width:34%}
+.tournament-structure-board .tournament-standing-table th:nth-child(n+3){width:11.4%}
+.tournament-structure-board .tournament-standing-table tbody tr.is-top td{background:rgba(34,197,94,.075)}
+.tournament-structure-board .tournament-standing-table tbody tr.is-third td{background:rgba(249,115,22,.09)}
+.tournament-structure-board .tournament-standing-table tbody tr.is-bottom td{background:rgba(239,68,68,.085)}
+.tournament-structure-board .tournament-standing-table tbody tr.is-top td:first-child{box-shadow:inset 3px 0 0 rgba(34,197,94,.48)}
+.tournament-structure-board .tournament-standing-table tbody tr.is-third td:first-child{box-shadow:inset 3px 0 0 rgba(249,115,22,.55)}
+.tournament-structure-board .tournament-standing-table tbody tr.is-bottom td:first-child{box-shadow:inset 3px 0 0 rgba(239,68,68,.55)}
