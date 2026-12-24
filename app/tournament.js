@@ -95,7 +95,7 @@ export async function renderTournament(){
   if(!document.querySelector('link[data-tournament-styles]')){
     const styleLink=document.createElement("link");
     styleLink.rel="stylesheet";
-    styleLink.href="/app/tournament.css";
+    styleLink.href="/app/tournament.css?v=standings-podium-2";
     styleLink.dataset.tournamentStyles="true";
     document.head.appendChild(styleLink);
   }
