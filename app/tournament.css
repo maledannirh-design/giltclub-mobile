@@ -392,3 +392,102 @@
   .tournament-participant-row,.tournament-team-edit-form input{transition:none}
   .tournament-team-edit-form{animation:none}
 }
+
+
+/* FIX: participant edit form must occupy a full row, never sit beside team details */
+.tournament-teams-scroll .tournament-team-row.tournament-participant-row{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  column-gap:12px;
+  row-gap:0;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+}
+.tournament-teams-scroll .tournament-participant-main{
+  grid-column:1;
+  grid-row:1;
+  min-width:0;
+  width:100%;
+}
+.tournament-teams-scroll .tournament-participant-actions{
+  grid-column:2;
+  grid-row:1;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:7px;
+  min-width:0;
+}
+.tournament-teams-scroll .tournament-team-edit-form{
+  grid-column:1/-1;
+  grid-row:2;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+  margin:12px 0 0;
+  padding:14px;
+}
+.tournament-teams-scroll .tournament-team-edit-form[hidden]{display:none!important}
+.tournament-teams-scroll .tournament-team-edit-form label{width:100%;min-width:0}
+.tournament-teams-scroll .tournament-team-edit-form input{
+  display:block;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+}
+.tournament-teams-scroll .tournament-team-edit-form .tournament-participant-actions{
+  grid-column:1/-1;
+  grid-row:auto;
+  justify-content:flex-end;
+  width:100%;
+  margin-top:4px;
+}
+.tournament-teams-scroll .tournament-team-edit-form .tournament-feedback{
+  grid-column:1/-1;
+}
+@media(max-width:560px){
+  .tournament-teams-scroll .tournament-team-row.tournament-participant-row{
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:start;
+    column-gap:8px;
+    padding:12px;
+  }
+  .tournament-teams-scroll .tournament-participant-main{
+    grid-column:1;
+    grid-row:1;
+  }
+  .tournament-teams-scroll .tournament-participant-actions{
+    grid-column:2;
+    grid-row:1;
+    flex-wrap:nowrap;
+    align-self:center;
+  }
+  .tournament-teams-scroll .tournament-team-edit-form{
+    grid-column:1/-1;
+    grid-row:2;
+    margin-top:12px;
+    padding:13px;
+  }
+}
+@media(max-width:380px){
+  .tournament-teams-scroll .tournament-team-row.tournament-participant-row{
+    grid-template-columns:minmax(0,1fr);
+    row-gap:9px;
+  }
+  .tournament-teams-scroll .tournament-participant-main,
+  .tournament-teams-scroll .tournament-participant-actions{
+    grid-column:1;
+  }
+  .tournament-teams-scroll .tournament-participant-actions{
+    grid-row:2;
+    justify-content:flex-start;
+  }
+  .tournament-teams-scroll .tournament-team-edit-form{
+    grid-row:3;
+  }
+}
