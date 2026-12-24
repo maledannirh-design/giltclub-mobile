@@ -491,3 +491,24 @@
     grid-row:3;
   }
 }
+
+
+/* Admin group assignment editor */
+.tournament-edit-groups-form[hidden]{display:none!important}
+.tournament-edit-groups-form{display:grid;gap:14px;margin-top:12px;padding:14px;border:1px solid rgba(101,163,13,.25);border-radius:14px;background:var(--color-card)}
+.tournament-edit-groups-form>p{margin:0;font-size:12px;line-height:1.5}
+.tournament-group-assignment{display:grid;gap:8px;min-width:0;margin:0;padding:12px;border:1px solid var(--color-border);border-radius:12px}
+.tournament-group-assignment legend{padding:0 6px;font-size:12px;font-weight:850;color:var(--color-text)}
+.tournament-group-assignment-row{display:grid;grid-template-columns:minmax(0,1fr) 112px;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--color-border)}
+.tournament-group-assignment-row:last-child{border-bottom:0}
+.tournament-group-assignment-row span{display:grid;gap:3px;min-width:0}
+.tournament-group-assignment-row strong{font-size:12px;line-height:1.35;overflow-wrap:anywhere;color:var(--color-text)}
+.tournament-group-assignment-row small{font-size:10px;color:var(--color-text-muted)}
+.tournament-group-assignment-row select{width:100%;min-width:0;min-height:38px;padding:7px 9px;border:1px solid var(--color-border);border-radius:9px;background:var(--color-bg);color:var(--color-text);font:inherit;font-size:11px;font-weight:750}
+.tournament-group-assignment-row select:focus{outline:2px solid rgba(132,204,22,.25);border-color:#65a30d}
+.tournament-edit-groups-form>.tournament-participant-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+@media(max-width:420px){
+ .tournament-edit-groups-form{padding:10px}
+ .tournament-group-assignment-row{grid-template-columns:minmax(0,1fr) 100px;gap:7px}
+ .tournament-group-assignment-row strong{font-size:11px}
+}
