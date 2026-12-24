@@ -85,6 +85,13 @@ async function getProfile(){
 }
 
 export async function renderTournament(){
+  if(!document.querySelector('link[data-tournament-styles]')){
+    const styleLink=document.createElement("link");
+    styleLink.rel="stylesheet";
+    styleLink.href="./app/tournament.css";
+    styleLink.dataset.tournamentStyles="true";
+    document.head.appendChild(styleLink);
+  }
   const root=document.getElementById("content");
   if(!root) return;
   root.innerHTML='<section class="tournament-shell"><div class="tournament-loading">Memuat tournament GMTC…</div></section>';
