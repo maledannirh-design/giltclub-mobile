@@ -276,7 +276,7 @@ async function openTournament(tournamentId,profile,root){
           <div class="tournament-admin-tools">
             <h3>Admin Control</h3>
             <button type="button" class="tournament-secondary" id="tournamentGenerateDraw">${schedule.length?"↻ Regenerate Drawing & Jadwal":"Generate Drawing & Jadwal"}</button>
-            ${event.format==="groups_playoffs" ? '<button type="button" class="tournament-secondary" id="tournamentGeneratePlayoffs">Generate Playoffs / Final</button>' : ""}
+            ${event.format==="groups_playoffs" ? '<button type="button" class="tournament-secondary" id="tournamentEditGroupsToggle">✎ Edit Susunan Tim di Grup</button><form id="tournamentEditGroupsForm" class="tournament-form tournament-edit-groups-form" hidden><p class="tournament-muted">Atur grup setiap tim secara manual. Susunan berlaku per kategori.</p>'+[...new Set(confirmed.map(t=>t.category))].map(category=>'<fieldset class="tournament-group-assignment"><legend>'+esc(categoryLabel(category))+'</legend>'+confirmed.filter(t=>t.category===category).map(t=>{const current=schedule.find(m=>m.stage==="GROUP"&&m.category===category&&(m.teamAId===t.id||m.teamBId===t.id))?.groupName||t.groupName||"Group A";return '<label class="tournament-group-assignment-row"><span><strong>'+esc(t.teamName||t.player1Name+" / "+t.player2Name)+'</strong><small>'+esc(t.player1Name)+' & '+esc(t.player2Name)+'</small></span><select name="group_'+esc(t.id)+'"><option value="Group A" '+(current==="Group A"?"selected":"")+'>Group A</option><option value="Group B" '+(current==="Group B"?"selected":"")+'>Group B</option></select></label>';}).join("")+'</fieldset>').join("")+'<div class="tournament-participant-actions"><button type="submit" class="tournament-primary">Simpan Susunan Grup</button><button type="button" class="tournament-secondary" id="tournamentEditGroupsCancel">Batal</button></div><p class="tournament-feedback" id="tournamentEditGroupsFeedback" aria-live="polite"></p></form><button type="button" class="tournament-secondary" id="tournamentGeneratePlayoffs">Generate Playoffs / Final</button>' : ""}
             <p class="tournament-feedback" id="tournamentDrawFeedback"></p>
             <button type="button" class="tournament-secondary" id="tournamentEditToggle">✎ Edit Tournament</button>
             <form id="tournamentEditForm" class="tournament-form" hidden>
@@ -376,6 +376,62 @@ async function openTournament(tournamentId,profile,root){
         await openTournament(tournamentId,profile,root);
       }catch(error){console.error(error);alert("Gagal menghapus tim. Periksa Firestore Rules.");button.disabled=false;}
     }));
+    $("#tournamentEditGroupsToggle",detail)?.addEventListener("click",()=>{
+      const form=$("#tournamentEditGroupsForm",detail);
+      if(form)form.hidden=!form.hidden;
+    });
+    $("#tournamentEditGroupsCancel",detail)?.addEventListener("click",()=>{
+      const form=$("#tournamentEditGroupsForm",detail);
+      if(form)form.hidden=true;
+    });
+    $("#tournamentEditGroupsForm",detail)?.addEventListener("submit",async e=>{
+      e.preventDefault();
+      const form=e.currentTarget,feedback=$("#tournamentEditGroupsFeedback",detail),submit=form.querySelector('button[type="submit"]');
+      const assignments=new Map();
+      confirmed.forEach(team=>{
+        const group=form.elements["group_"+team.id]?.value||"Group A";
+        if(!assignments.has(team.category))assignments.set(team.category,{"Group A":[],"Group B":[]});
+        assignments.get(team.category)[group].push(team);
+      });
+      for(const [category,groups] of assignments){
+        if(groups["Group A"].length<2||groups["Group B"].length<2){
+          feedback.textContent=categoryLabel(category)+": setiap grup minimal harus berisi 2 tim.";
+          return;
+        }
+      }
+      if(!confirm("Menyimpan susunan grup akan membuat ulang jadwal Group Stage dan menghapus skor/jadwal pertandingan yang sudah ada, termasuk playoff. Lanjutkan?"))return;
+      submit.disabled=true;feedback.textContent="Menyimpan susunan dan membuat ulang jadwal grup…";
+      try{
+        const oldMatches=matches.filter(m=>m.stage==="GROUP"||m.stage==="PLAYOFF");
+        for(const match of oldMatches)await deleteDoc(doc(db,"tournamentMatches",match.id));
+        const newMatches=[];
+        for(const [category,groups] of assignments){
+          for(const groupName of ["Group A","Group B"]){
+            const group=groups[groupName];
+            buildRoundRobin(group).forEach((pairs,ri)=>pairs.forEach((pair,mi)=>newMatches.push({
+              tournamentId,category,stage:"GROUP",groupName,
+              round:"Round "+(ri+1)+" · Match "+(mi+1),
+              teamAId:pair[0].id,teamBId:pair[1].id,
+              teamAName:pair[0].teamName||pair[0].player1Name+" / "+pair[0].player2Name,
+              teamBName:pair[1].teamName||pair[1].player1Name+" / "+pair[1].player2Name,
+              status:"SCHEDULED",score:"",winnerId:"",scheduledDate:"",scheduledTime:"",
+              createdAt:serverTimestamp(),createdBy:auth.currentUser.uid
+            })));
+          }
+        }
+        await Promise.all(confirmed.map(team=>{
+          const groupName=form.elements["group_"+team.id]?.value||"Group A";
+          return updateDoc(doc(db,"tournamentTeams",team.id),{groupName,updatedAt:serverTimestamp(),updatedBy:auth.currentUser?.uid||null});
+        }));
+        for(const match of newMatches)await addDoc(collection(db,"tournamentMatches"),match);
+        invalidateTournamentCache("teams:"+tournamentId,"matches:"+tournamentId);
+        await openTournament(tournamentId,profile,root);
+      }catch(error){
+        console.error("Save group arrangement failed:",error);
+        feedback.textContent="Gagal menyimpan susunan grup. Periksa Firestore Rules.";
+        submit.disabled=false;
+      }
+    });
     $("#tournamentGenerateDraw",detail)?.addEventListener("click",async()=>{
       const feedback=$("#tournamentDrawFeedback",detail),button=$("#tournamentGenerateDraw",detail);
       if(!confirmed.length){feedback.textContent="Belum ada regu terkonfirmasi.";return;}
