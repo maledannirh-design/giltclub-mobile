@@ -531,3 +531,28 @@
 .tournament-structure-board .tournament-standing-table tbody tr.is-bottom > td{background-color:rgba(239,68,68,.13)!important}
 .tournament-structure-board .tournament-standing-table th:nth-child(2){width:34%}
 .tournament-structure-board .tournament-standing-table th:nth-child(n+3){width:11.4%}
+
+
+/* Upper / Lower bracket progression layout */
+.tournament-bracket-layout{overflow:visible}
+.tournament-bracket-map{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.92fr) minmax(0,.92fr);gap:22px;align-items:stretch;margin-top:14px}
+.tournament-bracket-column{display:flex;flex-direction:column;min-width:0;gap:26px}
+.bracket-zone{position:relative;display:flex;flex-direction:column;gap:12px;min-width:0;padding:12px;border-radius:12px;background:rgba(132,204,22,.035)}
+.bracket-zone h5{margin:0 0 2px;font-size:9px;letter-spacing:.09em;color:var(--color-text-muted)}
+.bracket-upper-zone{justify-content:space-around;min-height:245px}
+.bracket-lower-zone{justify-content:space-around;min-height:210px;background:rgba(249,115,22,.035)}
+.bracket-middle .bracket-upper-zone .bracket-upper-final{margin:auto 0}
+.bracket-middle .bracket-lower-zone .bracket-lower-final{margin:auto 0}
+.bracket-grand-zone{justify-content:center;min-height:100%;background:rgba(132,204,22,.045)}
+.tournament-bracket-layout .tournament-bracket-match{width:100%;box-sizing:border-box}
+.tournament-bracket-layout .tournament-bracket-match:after{display:none}
+.bracket-middle .bracket-zone:before{content:"";position:absolute;left:-23px;top:50%;width:22px;border-top:1px solid rgba(100,116,139,.65)}
+.bracket-right .bracket-grand-zone:before{content:"";position:absolute;left:-23px;top:50%;width:22px;border-top:1px solid rgba(100,116,139,.65)}
+.bracket-champion{margin-top:22px;padding:15px 10px;border-radius:9px;background:#16a34a;color:white;text-align:center;font-weight:850;font-size:12px;letter-spacing:.04em}
+@media(max-width:620px){
+ .tournament-bracket-map{grid-template-columns:1fr;gap:12px}
+ .tournament-bracket-column{gap:12px}
+ .bracket-zone,.bracket-upper-zone,.bracket-lower-zone,.bracket-grand-zone{min-height:0;padding:11px}
+ .bracket-middle .bracket-zone:before,.bracket-right .bracket-grand-zone:before{display:none}
+ .bracket-champion{margin-top:12px}
+}
