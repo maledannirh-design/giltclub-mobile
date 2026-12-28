@@ -523,9 +523,17 @@ async function openTournament(tournamentId,profile,root){
           });
           if(groupRows.some(rows=>rows.length<2))throw new Error("Setiap grup harus memiliki minimal dua tim.");
           const [a,b]=groupRows;
-          if(!find("Semifinal 1"))pending.push(makeMatch(category,"Semifinal 1","UPPER",{teamId:a[0].teamId,teamName:playerNames(a[0].teamId)},{teamId:b[1].teamId,teamName:playerNames(b[1].teamId)}));
-          if(!find("Semifinal 2"))pending.push(makeMatch(category,"Semifinal 2","UPPER",{teamId:b[0].teamId,teamName:playerNames(b[0].teamId)},{teamId:a[1].teamId,teamName:playerNames(a[1].teamId)}));
-          if(a[2]&&b[2]&&!find("Lower Round 2"))pending.push(makeMatch(category,"Lower Round 2","LOWER_ROUND_2",{teamId:a[2].teamId,teamName:playerNames(a[2].teamId)},{teamId:b[2].teamId,teamName:playerNames(b[2].teamId)}));
+          const syncOpeningMatch=async(round,side,teamA,teamB)=>{
+            const current=find(round);
+            const next=makeMatch(category,round,side,{teamId:teamA.teamId,teamName:playerNames(teamA.teamId)},{teamId:teamB.teamId,teamName:playerNames(teamB.teamId)});
+            if(current){
+              if(current.status==="COMPLETED"&&current.winnerId)return;
+              await updateDoc(doc(db,"tournamentMatches",current.id),{teamAId:next.teamAId,teamBId:next.teamBId,teamAName:next.teamAName,teamBName:next.teamBName,status:"SCHEDULED",score:"",winnerId:"",updatedBy:auth.currentUser.uid});
+            }else pending.push(next);
+          };
+          await syncOpeningMatch("Semifinal 1","UPPER",a[0],b[0]);
+          await syncOpeningMatch("Semifinal 2","UPPER",a[1],b[1]);
+          if(a[2]&&b[2])await syncOpeningMatch("Lower Round 2","LOWER_ROUND_2",a[2],b[2]);
           const semi1=find("Semifinal 1"),semi2=find("Semifinal 2");
           if(semi1?.status==="COMPLETED"&&semi2?.status==="COMPLETED"&&semi1.winnerId&&semi2.winnerId){
             if(!find("Upper Final"))pending.push(makeMatch(category,"Upper Final","UPPER_FINAL",winner(semi1),winner(semi2)));
