@@ -229,7 +229,7 @@ case "skill":
          TOURNAMENT
       ====================== */
       case "tournament":
-        (await import("./tournament.js?v=mobile-lower-final-arrow-join-20261228")).renderTournament();
+        (await import("./tournament.js?v=lower-final-mobile-position-v2-20261228")).renderTournament();
         break;
 
       /* ======================
