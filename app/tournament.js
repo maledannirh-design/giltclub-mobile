@@ -5,7 +5,6 @@ import {
   serverTimestamp, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-
 const CATEGORIES = [
   { id:"men_doubles", label:"Ganda Putra" },
   { id:"women_doubles", label:"Ganda Putri" },
