@@ -229,7 +229,7 @@ case "skill":
          TOURNAMENT
       ====================== */
       case "tournament":
-        (await import("./tournament.js?v=orthogonal-pipes-20261228")).renderTournament();
+        (await import("./tournament.js?v=mobile-pipes-refined-20261228")).renderTournament();
         break;
 
       /* ======================
