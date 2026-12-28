@@ -68,17 +68,13 @@ function getSingleSetScoreWinner(score,teamAId,teamBId){
   if(a===b)return null;
   return a>b?teamAId:teamBId;
 }
-function renderMainPlayoffBracket(category,schedule){
+function renderMainPlayoffBracket(category,schedule,admin){
   const matches=schedule.filter(m=>m.stage==="PLAYOFF"&&m.category===category);
-  const find=(round,side)=>matches.find(m=>m.round===round||m.bracketSide===side);
+  const find=(round)=>matches.find(m=>m.round===round);
   const side=(m,index)=>m?(index===0?(m.teamAName||"TBD"):(m.teamBName||"TBD")):"TBD";
-  const score=m=>m&&m.status==="COMPLETED"&&m.score?m.score:"TBD";
-  const card=(title,m,labels)=>'<article class="tournament-bracket-match"><span class="tournament-bracket-round">'+title+'</span><div class="tournament-bracket-side"><span>'+esc(m?side(m,0):labels[0])+'</span><b>'+score(m)+'</b></div><div class="tournament-bracket-side"><span>'+esc(m?side(m,1):labels[1])+'</span><b>'+score(m)+'</b></div></article>';
-  const semi1=find("Semifinal 1","UPPER"),semi2=find("Semifinal 2","UPPER");
-  const lower1=find("Lower Round 1","LOWER_ROUND_1"),lower2=find("Lower Round 2","LOWER_ROUND_2");
-  const upperFinal=find("Upper Final","UPPER_FINAL"),lowerFinal=find("Lower Bracket Final","LOWER_FINAL");
-  const grand=find("Grand Final","GRAND_FINAL");
-  return '<section class="tournament-bracket-panel tournament-bracket-layout"><div class="tournament-bracket-header"><span class="tournament-kicker">PLAYOFF PATH</span><h3>Tournament Bracket</h3><p>'+esc(categoryLabel(category))+' · Upper dan Lower Bracket bertemu di Grand Final.</p></div><div class="tournament-bracket-map"><div class="tournament-bracket-column bracket-left"><section class="bracket-zone bracket-upper-zone"><h5>UPPER BRACKET</h5>'+card("Semifinal 1",semi1,["Juara Group A","Runner-up Group B"])+card("Semifinal 2",semi2,["Juara Group B","Runner-up Group A"])+'</section><section class="bracket-zone bracket-lower-zone"><h5>LOWER BRACKET</h5>'+card("Lower Round 1",lower1,["Kalah Semifinal 1","Kalah Semifinal 2"])+card("Lower Round 2",lower2,["Juara 3 Group A","Juara 3 Group B"])+'</section></div><div class="tournament-bracket-column bracket-middle"><section class="bracket-zone bracket-upper-zone"><h5>FINAL UPPER BRACKET</h5>'+card("Upper Final",upperFinal,["Winner Semifinal 1","Winner Semifinal 2"])+'</section><section class="bracket-zone bracket-lower-zone"><h5>FINAL LOWER BRACKET</h5>'+card("Lower Bracket Final",lowerFinal,["Winner Lower Round 1","Winner Lower Round 2"])+'</section></div><div class="tournament-bracket-column bracket-right"><section class="bracket-zone bracket-grand-zone"><h5>GRAND FINAL</h5>'+card("Grand Final",grand,["Champion Upper Bracket","Champion Lower Bracket"])+'<div class="bracket-champion">CHAMPION GMTC</div></section></div></div></section>';
+  const scoreValue=(m,index)=>{const pair=String(m?.score||"").match(/^(\\d{1,2})\\s*[-:]\\s*(\\d{1,2})$/);return pair?pair[index+1]:"";};
+  const card=(title,m,labels)=>'<article class="tournament-bracket-match '+(m?.status==="COMPLETED"?"is-completed":"")+'"><span class="tournament-bracket-round">'+title+'</span><div class="tournament-bracket-side '+(m?.winnerId===m?.teamAId?"is-winner":"")+'"><span>'+esc(m?side(m,0):labels[0])+'</span>'+(admin&&m?'<input class="bracket-score-input" type="number" min="0" max="99" step="1" name="scoreA" form="bracket-score-'+esc(m.id)+'" value="'+scoreValue(m,0)+'" aria-label="Skor '+esc(side(m,0))+'">':'<b>'+(m?.winnerId===m?.teamAId?"WIN":m?.score?esc(m.score):"—")+'</b>')+'</div><div class="tournament-bracket-side '+(m?.winnerId===m?.teamBId?"is-winner":"")+'"><span>'+esc(m?side(m,1):labels[1])+'</span>'+(admin&&m?'<input class="bracket-score-input" type="number" min="0" max="99" step="1" name="scoreB" form="bracket-score-'+esc(m.id)+'" value="'+scoreValue(m,1)+'" aria-label="Skor '+esc(side(m,1))+'">':'<b>'+(m?.winnerId===m?.teamBId?"WIN":"—")+'</b>')+'</div>'+(admin&&m?'<form class="bracket-score-form" id="bracket-score-'+esc(m.id)+'" data-match-id="'+esc(m.id)+'"><button type="submit" class="tournament-secondary">Simpan Skor</button></form>':'')+'</article>';
+  return '<section class="tournament-bracket-panel tournament-bracket-layout"><div class="tournament-bracket-header"><span class="tournament-kicker">PLAYOFF PATH</span><h3>Tournament Bracket</h3><p>'+esc(categoryLabel(category))+' · Upper dan Lower Bracket bertemu di Grand Final.</p></div><div class="tournament-bracket-map"><div class="tournament-bracket-column bracket-left"><section class="bracket-zone bracket-upper-zone"><h5>UPPER BRACKET</h5>'+card("Semifinal 1",find("Semifinal 1"),["Juara Group A","Runner-up Group B"])+card("Semifinal 2",find("Semifinal 2"),["Juara Group B","Runner-up Group A"])+'</section><section class="bracket-zone bracket-lower-zone"><h5>LOWER BRACKET</h5>'+card("Lower Round 1",find("Lower Round 1"),["Kalah Semifinal 1","Kalah Semifinal 2"])+card("Lower Round 2",find("Lower Round 2"),["Juara 3 Group A","Juara 3 Group B"])+'</section></div><div class="tournament-bracket-column bracket-middle"><section class="bracket-zone bracket-upper-zone"><h5>FINAL UPPER BRACKET</h5>'+card("Upper Final",find("Upper Final"),["Winner Semifinal 1","Winner Semifinal 2"])+'</section><section class="bracket-zone bracket-lower-zone"><h5>FINAL LOWER BRACKET</h5>'+card("Lower Bracket Final",find("Lower Bracket Final"),["Winner Lower Round 1","Winner Lower Round 2"])+'</section></div><div class="tournament-bracket-column bracket-right"><section class="bracket-zone bracket-grand-zone"><h5>GRAND FINAL</h5>'+card("Grand Final",find("Grand Final"),["Champion Upper Bracket","Champion Lower Bracket"])+'<div class="bracket-champion">'+(find("Grand Final")?.winnerId?esc(find("Grand Final").winnerId===find("Grand Final").teamAId?find("Grand Final").teamAName:find("Grand Final").teamBName):"CHAMPION GMTC")+'</div></section></div></div></section>';
 }
 const getEventStatus = event => { const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Makassar"}); if(event.endDate && today>event.endDate)return {label:"Event Selesai",className:"is-finished",canRegister:false}; if(event.startDate && today>=event.startDate)return {label:"Sedang Berlangsung",className:"is-live",canRegister:false}; if(event.registrationOpen===false || event.status==="CLOSED")return {label:"Registration Closed",className:"is-closed",canRegister:false}; return {label:"Registration Open",className:"is-open",canRegister:true}; };
 const tournamentReadCache = new Map();
@@ -499,59 +495,62 @@ async function openTournament(tournamentId,profile,root){
       const feedback=$("#tournamentDrawFeedback",detail),button=$("#tournamentGeneratePlayoffs",detail);
       const groupMatches=schedule.filter(m=>m.stage==="GROUP");
       if(!groupMatches.length){feedback.textContent="Buat drawing Group Stage terlebih dahulu.";return;}
-      if(groupMatches.some(m=>m.status!=="COMPLETED"||!m.winnerId)){feedback.textContent="Selesaikan seluruh pertandingan grup dan input pemenang terlebih dahulu.";return;}
-      const existingPlayoffs=schedule.filter(m=>m.stage==="PLAYOFF");
+      if(groupMatches.some(m=>m.status!=="COMPLETED"||!m.winnerId)){feedback.textContent="Selesaikan seluruh pertandingan grup dan input skor terlebih dahulu.";return;}
+      button.disabled=true;feedback.textContent="Menghitung jalur playoff…";
       try{
-        let next=[];
-        if(!existingPlayoffs.length){
-          const categories=[...new Set(groupMatches.map(m=>m.category))];
-          for(const category of categories){
-            const categoryGroups=[...new Set(groupMatches.filter(m=>m.category===category).map(m=>m.groupName))];
-            if(categoryGroups.length!==2)throw new Error("Playoff membutuhkan tepat dua grup per kategori.");
-            const topA=calculateStandings(confirmed.filter(t=>groupMatches.some(m=>m.category===category&&m.groupName===categoryGroups[0]&&(m.teamAId===t.id||m.teamBId===t.id))),groupMatches.filter(m=>m.category===category&&m.groupName===categoryGroups[0])).slice(0,2);
-            const topB=calculateStandings(confirmed.filter(t=>groupMatches.some(m=>m.category===category&&m.groupName===categoryGroups[1]&&(m.teamAId===t.id||m.teamBId===t.id))),groupMatches.filter(m=>m.category===category&&m.groupName===categoryGroups[1])).slice(0,2);
-            if(topA.length<2||topB.length<2)throw new Error("Setiap grup harus memiliki minimal dua tim.");
-            [[topA[0],topB[1]],[topB[0],topA[1]]].forEach((pair,index)=>next.push({tournamentId,category,stage:"PLAYOFF",bracketSide:"UPPER",round:"Semifinal "+(index+1),teamAId:pair[0].teamId,teamBId:pair[1].teamId,teamAName:(confirmed.find(t=>t.id===pair[0].teamId)?.player1Name||"")+" / "+(confirmed.find(t=>t.id===pair[0].teamId)?.player2Name||""),teamBName:(confirmed.find(t=>t.id===pair[1].teamId)?.player1Name||"")+" / "+(confirmed.find(t=>t.id===pair[1].teamId)?.player2Name||""),status:"SCHEDULED",score:"",winnerId:"",scheduledDate:"",scheduledTime:"",createdAt:serverTimestamp(),createdBy:auth.currentUser.uid})); if(topA[2]&&topB[2])next.push({tournamentId,category,stage:"PLAYOFF",bracketSide:"LOWER",round:"Lower Round 2",bracketSide:"LOWER_ROUND_2",teamAId:topA[2].teamId,teamBId:topB[2].teamId,teamAName:(confirmed.find(t=>t.id===topA[2].teamId)?.player1Name||"")+" / "+(confirmed.find(t=>t.id===topA[2].teamId)?.player2Name||""),teamBName:(confirmed.find(t=>t.id===topB[2].teamId)?.player1Name||"")+" / "+(confirmed.find(t=>t.id===topB[2].teamId)?.player2Name||""),status:"SCHEDULED",score:"",winnerId:"",scheduledDate:"",scheduledTime:"",createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
-          }
-        }else{
-          const categories=[...new Set(existingPlayoffs.map(m=>m.category))];
-          categories.forEach(category=>{
-            const list=existingPlayoffs.filter(m=>m.category===category);
-            const semis=list.filter(m=>String(m.round).startsWith("Semifinal"));
-            const lower=list.find(m=>m.bracketSide==="LOWER"||m.round==="Lower Bracket Final");
-            const upperFinal=list.find(m=>m.bracketSide==="UPPER_FINAL"||m.round==="Upper Final");
-            const grandFinal=list.find(m=>m.bracketSide==="GRAND_FINAL"||m.round==="Grand Final");
-            if(!upperFinal){
-              if(semis.length!==2||semis.some(m=>m.status!=="COMPLETED"||!m.winnerId)){feedback.textContent="Selesaikan dua semifinal Upper Bracket terlebih dahulu.";return;}
-              const winners=semis.map(m=>({teamId:m.winnerId,teamName:m.winnerId===m.teamAId?m.teamAName:m.teamBName}));
-              next.push({tournamentId,category,stage:"PLAYOFF",bracketSide:"UPPER_FINAL",round:"Upper Final",teamAId:winners[0].teamId,teamBId:winners[1].teamId,teamAName:winners[0].teamName,teamBName:winners[1].teamName,status:"SCHEDULED",score:"",winnerId:"",scheduledDate:"",scheduledTime:"",createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
-            }else if(!grandFinal){
-              if(upperFinal.status!=="COMPLETED"||!upperFinal.winnerId||!lower||lower.status!=="COMPLETED"||!lower.winnerId){feedback.textContent="Selesaikan Upper Final dan Lower Bracket Final terlebih dahulu.";return;}
-              const uw={teamId:upperFinal.winnerId,teamName:upperFinal.winnerId===upperFinal.teamAId?upperFinal.teamAName:upperFinal.teamBName};
-              const lw={teamId:lower.winnerId,teamName:lower.winnerId===lower.teamAId?lower.teamAName:lower.teamBName};
-              next.push({tournamentId,category,stage:"PLAYOFF",bracketSide:"GRAND_FINAL",round:"Grand Final",teamAId:uw.teamId,teamBId:lw.teamId,teamAName:uw.teamName,teamBName:lw.teamName,status:"SCHEDULED",score:"",winnerId:"",scheduledDate:"",scheduledTime:"",createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
-            }else{feedback.textContent="Grand Final sudah dibuat.";return;}
+        const existing=schedule.filter(m=>m.stage==="PLAYOFF");
+        const pending=[];
+        const playerNames=(teamId)=>{const t=confirmed.find(x=>x.id===teamId);return t?[t.player1Name,t.player2Name].filter(Boolean).join(" / "):"TBD";};
+        const makeMatch=(category,round,side,a,b)=>({tournamentId,category,stage:"PLAYOFF",bracketSide:side,round,teamAId:a.teamId,teamBId:b.teamId,teamAName:a.teamName||playerNames(a.teamId),teamBName:b.teamName||playerNames(b.teamId),status:"SCHEDULED",score:"",winnerId:"",scheduledDate:"",scheduledTime:"",createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
+        const winner=m=>m?.winnerId?{teamId:m.winnerId,teamName:m.winnerId===m.teamAId?m.teamAName:m.teamBName}:null;
+        const loser=m=>m?.winnerId?{teamId:m.winnerId===m.teamAId?m.teamBId:m.teamAId,teamName:m.winnerId===m.teamAId?m.teamBName:m.teamAName}:null;
+        for(const category of [...new Set(groupMatches.map(m=>m.category))]){
+          const groupNames=[...new Set(groupMatches.filter(m=>m.category===category).map(m=>m.groupName))].sort();
+          if(groupNames.length!==2)throw new Error("Playoff membutuhkan dua grup per kategori.");
+          const list=existing.filter(m=>m.category===category);
+          const find=round=>list.find(m=>m.round===round);
+          const groupRows=groupNames.map(groupName=>{
+            const gm=groupMatches.filter(m=>m.category===category&&m.groupName===groupName);
+            const teams=confirmed.filter(t=>gm.some(m=>m.teamAId===t.id||m.teamBId===t.id));
+            return calculateStandings(teams,gm);
           });
+          if(groupRows.some(rows=>rows.length<2))throw new Error("Setiap grup harus memiliki minimal dua tim.");
+          const [a,b]=groupRows;
+          if(!find("Semifinal 1"))pending.push(makeMatch(category,"Semifinal 1","UPPER",{teamId:a[0].teamId,teamName:playerNames(a[0].teamId)},{teamId:b[1].teamId,teamName:playerNames(b[1].teamId)}));
+          if(!find("Semifinal 2"))pending.push(makeMatch(category,"Semifinal 2","UPPER",{teamId:b[0].teamId,teamName:playerNames(b[0].teamId)},{teamId:a[1].teamId,teamName:playerNames(a[1].teamId)}));
+          if(a[2]&&b[2]&&!find("Lower Round 2"))pending.push(makeMatch(category,"Lower Round 2","LOWER_ROUND_2",{teamId:a[2].teamId,teamName:playerNames(a[2].teamId)},{teamId:b[2].teamId,teamName:playerNames(b[2].teamId)}));
+          const semi1=find("Semifinal 1"),semi2=find("Semifinal 2");
+          if(semi1?.status==="COMPLETED"&&semi2?.status==="COMPLETED"&&semi1.winnerId&&semi2.winnerId){
+            if(!find("Upper Final"))pending.push(makeMatch(category,"Upper Final","UPPER_FINAL",winner(semi1),winner(semi2)));
+            if(!find("Lower Round 1"))pending.push(makeMatch(category,"Lower Round 1","LOWER_ROUND_1",loser(semi1),loser(semi2)));
+          }
+          const lower1=find("Lower Round 1"),lower2=find("Lower Round 2");
+          if(lower1?.status==="COMPLETED"&&lower2?.status==="COMPLETED"&&lower1.winnerId&&lower2.winnerId&&!find("Lower Bracket Final")){
+            pending.push(makeMatch(category,"Lower Bracket Final","LOWER_FINAL",winner(lower1),winner(lower2)));
+          }
+          const upperFinal=find("Upper Final"),lowerFinal=find("Lower Bracket Final");
+          if(upperFinal?.status==="COMPLETED"&&lowerFinal?.status==="COMPLETED"&&upperFinal.winnerId&&lowerFinal.winnerId&&!find("Grand Final")){
+            pending.push(makeMatch(category,"Grand Final","GRAND_FINAL",winner(upperFinal),winner(lowerFinal)));
+          }
         }
-        if(!next.length)throw new Error("Tidak ada pertandingan playoff yang dapat dibuat.");
-        for(const match of next)await addDoc(collection(db,"tournamentMatches"),match);
+        if(!pending.length){feedback.textContent="Belum ada babak baru yang bisa dibuka. Pastikan kedua skor sudah disimpan pada setiap pertandingan yang selesai.";return;}
+        for(const match of pending)await addDoc(collection(db,"tournamentMatches"),match);
         invalidateTournamentCache("matches:"+tournamentId);
-        feedback.textContent=next.length+" pertandingan playoff berhasil dibuat.";
-        setTimeout(()=>openTournament(tournamentId,profile,root),500);
-      }catch(error){console.error(error);feedback.textContent=error.message||"Gagal membuat playoff.";}
+        feedback.textContent=pending.length+" pertandingan / babak berhasil diperbarui.";
+        await openTournament(tournamentId,profile,root);
+      }catch(error){console.error(error);feedback.textContent=error.message||"Gagal menghitung playoff.";}
+      finally{button.disabled=false;}
     });
-    detail.querySelectorAll(".tournament-score-form").forEach(form=>form.addEventListener("submit",async e=>{
-      e.preventDefault();const data=Object.fromEntries(new FormData(form));
-      const score=String(data.score||"").trim();
-      const parsed=score.match(/^(\d{1,2})\s*[-:]\s*(\d{1,2})$/);
-      if(!parsed){alert("Masukkan satu set saja, contoh 6-4 atau 4-2. Jangan masukkan beberapa set.");return;}
-      const matchId=form.dataset.matchId;
-      const match=schedule.find(item=>item.id===matchId);
-      if(!match?.teamAId||!match?.teamBId){alert("Data pasangan pertandingan belum lengkap.");return;}
-      const resolvedWinnerId=getSingleSetScoreWinner(score,match.teamAId,match.teamBId);
-      if(!resolvedWinnerId){alert("Skor satu set tidak valid atau seri. Periksa hasil pertandingan.");return;}
+    detail.querySelectorAll(".bracket-score-form").forEach(form=>form.addEventListener("submit",async e=>{
+      e.preventDefault();
+      const match=schedule.find(item=>item.id===form.dataset.matchId);
+      if(!match?.teamAId||!match?.teamBId)return;
+      const scoreA=Number(detail.querySelector('[form="'+form.id+'"][name="scoreA"]')?.value);
+      const scoreB=Number(detail.querySelector('[form="'+form.id+'"][name="scoreB"]')?.value);
+      if(!Number.isInteger(scoreA)||!Number.isInteger(scoreB)||scoreA<0||scoreB<0||scoreA===scoreB){alert("Masukkan dua skor angka yang valid dan tidak boleh seri.");return;}
+      const score=scoreA+"-"+scoreB,winnerId=getSingleSetScoreWinner(score,match.teamAId,match.teamBId);
       const submit=form.querySelector("button");submit.disabled=true;
-      try{await updateDoc(doc(db,"tournamentMatches",matchId),{score,winnerId:resolvedWinnerId,status:"COMPLETED",scheduledDate:data.scheduledDate||"",scheduledTime:data.scheduledTime||"",completedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});invalidateTournamentCache("matches:"+tournamentId);await openTournament(tournamentId,profile,root);}
+      try{await updateDoc(doc(db,"tournamentMatches",match.id),{score,winnerId,status:"COMPLETED",completedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});invalidateTournamentCache("matches:"+tournamentId);await openTournament(tournamentId,profile,root);}
       catch(error){console.error(error);alert("Gagal menyimpan skor. Periksa Firestore Rules.");submit.disabled=false;}
     }));
     const editForm=$("#tournamentEditForm",detail),editInput=$('input[name="editBannerFile"]',detail),editPreview=$("#tournamentEditBannerPreview",detail),editFeedback=$("#tournamentEditBannerFeedback",detail);
