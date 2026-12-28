@@ -304,7 +304,7 @@ async function openTournament(tournamentId,profile,root){
           <div class="tournament-admin-tools">
             <h3>Admin Control</h3>
             <button type="button" class="tournament-secondary" id="tournamentGenerateDraw">${schedule.length?"↻ Regenerate Drawing & Jadwal":"Generate Drawing & Jadwal"}</button>
-            ${event.format==="groups_playoffs" ? '<button type="button" class="tournament-secondary" id="tournamentEditGroupsToggle">✎ Edit Susunan Tim di Grup</button><form id="tournamentEditGroupsForm" class="tournament-form tournament-edit-groups-form" hidden><p class="tournament-muted">Atur grup setiap tim secara manual. Susunan berlaku per kategori.</p>'+[...new Set(confirmed.map(t=>t.category))].map(category=>'<fieldset class="tournament-group-assignment"><legend>'+esc(categoryLabel(category))+'</legend>'+confirmed.filter(t=>t.category===category).map(t=>{const current=schedule.find(m=>m.stage==="GROUP"&&m.category===category&&(m.teamAId===t.id||m.teamBId===t.id))?.groupName||t.groupName||"Group A";return '<label class="tournament-group-assignment-row"><span><strong>'+esc(t.teamName||t.player1Name+" / "+t.player2Name)+'</strong><small>'+esc(t.player1Name)+' & '+esc(t.player2Name)+'</small></span><select name="group_'+esc(t.id)+'"><option value="Group A" '+(current==="Group A"?"selected":"")+'>Group A</option><option value="Group B" '+(current==="Group B"?"selected":"")+'>Group B</option></select></label>';}).join("")+'</fieldset>').join("")+'<div class="tournament-participant-actions"><button type="submit" class="tournament-primary">Simpan Susunan Grup</button><button type="button" class="tournament-secondary" id="tournamentEditGroupsCancel">Batal</button></div><p class="tournament-feedback" id="tournamentEditGroupsFeedback" aria-live="polite"></p></form><button type="button" class="tournament-secondary" id="tournamentGeneratePlayoffs">Generate Playoffs / Final</button>' : ""}
+            ${event.format==="groups_playoffs" ? '<button type="button" class="tournament-secondary" id="tournamentEditGroupsToggle">✎ Edit Susunan Tim di Grup</button><form id="tournamentEditGroupsForm" class="tournament-form tournament-edit-groups-form" hidden><p class="tournament-muted">Atur grup setiap tim secara manual. Susunan berlaku per kategori.</p>'+[...new Set(confirmed.map(t=>t.category))].map(category=>'<fieldset class="tournament-group-assignment"><legend>'+esc(categoryLabel(category))+'</legend>'+confirmed.filter(t=>t.category===category).map(t=>{const current=schedule.find(m=>m.stage==="GROUP"&&m.category===category&&(m.teamAId===t.id||m.teamBId===t.id))?.groupName||t.groupName||"Group A";return '<label class="tournament-group-assignment-row"><span><strong>'+esc(t.teamName||t.player1Name+" / "+t.player2Name)+'</strong><small>'+esc(t.player1Name)+' & '+esc(t.player2Name)+'</small></span><select name="group_'+esc(t.id)+'"><option value="Group A" '+(current==="Group A"?"selected":"")+'>Group A</option><option value="Group B" '+(current==="Group B"?"selected":"")+'>Group B</option></select></label>';}).join("")+'</fieldset>').join("")+'<div class="tournament-participant-actions"><button type="submit" class="tournament-primary">Simpan Susunan Grup</button><button type="button" class="tournament-secondary" id="tournamentEditGroupsCancel">Batal</button></div><p class="tournament-feedback" id="tournamentEditGroupsFeedback" aria-live="polite"></p></form><div class="tournament-playoff-actions"><button type="button" class="tournament-secondary" id="tournamentGeneratePlayoffs">Generate Playoffs / Final</button><button type="button" class="tournament-danger" id="tournamentResetPlayoffs">↻ Reset Playoffs</button></div>' : ""}
             <p class="tournament-feedback" id="tournamentDrawFeedback"></p>
             <button type="button" class="tournament-secondary" id="tournamentEditToggle">✎ Edit Tournament</button>
             <form id="tournamentEditForm" class="tournament-form" hidden>
@@ -497,6 +497,26 @@ async function openTournament(tournamentId,profile,root){
         setTimeout(()=>openTournament(tournamentId,profile,root),500);
       }catch(error){console.error(error);feedback.textContent=error.message||"Gagal membuat drawing.";}
       finally{button.disabled=false;}
+    });
+    $("#tournamentResetPlayoffs",detail)?.addEventListener("click",async()=>{
+      const playoffMatches=schedule.filter(m=>m.stage==="PLAYOFF");
+      if(!playoffMatches.length){alert("Belum ada data playoff yang perlu di-reset.");return;}
+      if(!confirm("Reset seluruh pertandingan playoff untuk semua kategori? Semua skor dan hasil Upper/Lower Bracket hingga Grand Final akan dihapus. Hasil Group Stage tetap aman."))return;
+      const button=$("#tournamentResetPlayoffs",detail),feedback=$("#tournamentDrawFeedback",detail);
+      button.disabled=true;
+      if($("#tournamentGeneratePlayoffs",detail))$("#tournamentGeneratePlayoffs",detail).disabled=true;
+      feedback.textContent="Menghapus data playoff…";
+      try{
+        for(const match of playoffMatches)await deleteDoc(doc(db,"tournamentMatches",match.id));
+        invalidateTournamentCache("matches:"+tournamentId);
+        feedback.textContent="Playoff berhasil di-reset. Klik Generate Playoffs untuk membuat ulang dari klasemen Group Stage.";
+        await openTournament(tournamentId,profile,root);
+      }catch(error){
+        console.error("Reset playoff failed:",error);
+        feedback.textContent="Gagal reset playoff. Periksa Firestore Rules dan coba lagi.";
+        button.disabled=false;
+        if($("#tournamentGeneratePlayoffs",detail))$("#tournamentGeneratePlayoffs",detail).disabled=false;
+      }
     });
     $("#tournamentGeneratePlayoffs",detail)?.addEventListener("click",async()=>{
       const feedback=$("#tournamentDrawFeedback",detail),button=$("#tournamentGeneratePlayoffs",detail);
