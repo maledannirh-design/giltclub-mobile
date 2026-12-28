@@ -577,3 +577,8 @@
 .bracket-score-form button{justify-self:end}
 .tournament-bracket-side b{min-width:20px;text-align:right}
 @media(max-width:600px){.bracket-score-fields{grid-template-columns:1fr 1fr}}
+
+.tournament-playoff-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tournament-playoff-actions button{min-height:36px}
+.tournament-danger{border:1px solid #d95a52!important;color:#b42318!important;background:#fff7f5!important;border-radius:9px;padding:8px 12px;font-weight:800;cursor:pointer}
+.tournament-danger:disabled{opacity:.55;cursor:wait}
