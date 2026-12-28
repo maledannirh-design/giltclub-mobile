@@ -533,13 +533,11 @@ async function openTournament(tournamentId,profile,root){
       const score=String(data.score||"").trim();
       const parsed=score.match(/^(\\d{1,2})\\s*[-:]\\s*(\\d{1,2})$/);
       if(!parsed){alert("Masukkan satu set saja, contoh 6-4 atau 4-2. Jangan masukkan beberapa set.");return;}
-      const scoreA=Number(parsed[1]),scoreB=Number(parsed[2]);
-      if(scoreA===scoreB){alert("Skor satu set tidak boleh seri. Periksa hasil pertandingan.");return;}
-      const winnerId=scoreA>scoreB?form.querySelector('input[name="score"]').dataset.teamAId:form.querySelector('input[name="score"]').dataset.teamBId;
       const matchId=form.dataset.matchId;
       const match=schedule.find(item=>item.id===matchId);
       if(!match?.teamAId||!match?.teamBId){alert("Data pasangan pertandingan belum lengkap.");return;}
-      const resolvedWinnerId=scoreA>scoreB?match.teamAId:match.teamBId;
+      const resolvedWinnerId=getSingleSetScoreWinner(score,match.teamAId,match.teamBId);
+      if(!resolvedWinnerId){alert("Skor satu set tidak valid atau seri. Periksa hasil pertandingan.");return;}
       const submit=form.querySelector("button");submit.disabled=true;
       try{await updateDoc(doc(db,"tournamentMatches",matchId),{score,winnerId:resolvedWinnerId,status:"COMPLETED",scheduledDate:data.scheduledDate||"",scheduledTime:data.scheduledTime||"",completedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});invalidateTournamentCache("matches:"+tournamentId);await openTournament(tournamentId,profile,root);}
       catch(error){console.error(error);alert("Gagal menyimpan skor. Periksa Firestore Rules.");submit.disabled=false;}
