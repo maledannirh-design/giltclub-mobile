@@ -62,7 +62,7 @@ function calculateStandings(teams,matches){
   return table.sort((a,b)=>b.points-a.points||b.wins-a.wins||b.scoreDiff-a.scoreDiff||b.scoreFor-a.scoreFor||a.teamName.localeCompare(b.teamName));
 }
 function getSingleSetScoreWinner(score,teamAId,teamBId){
-  const match=String(score||"").trim().match(/^(\\d{1,2})\\s*[-:]\\s*(\\d{1,2})$/);
+  const match=String(score||"").trim().match(/^(\d{1,2})\s*[-:]\s*(\d{1,2})$/);
   if(!match)return null;
   const a=Number(match[1]),b=Number(match[2]);
   if(a===b)return null;
@@ -531,7 +531,7 @@ async function openTournament(tournamentId,profile,root){
     detail.querySelectorAll(".tournament-score-form").forEach(form=>form.addEventListener("submit",async e=>{
       e.preventDefault();const data=Object.fromEntries(new FormData(form));
       const score=String(data.score||"").trim();
-      const parsed=score.match(/^(\\d{1,2})\\s*[-:]\\s*(\\d{1,2})$/);
+      const parsed=score.match(/^(\d{1,2})\s*[-:]\s*(\d{1,2})$/);
       if(!parsed){alert("Masukkan satu set saja, contoh 6-4 atau 4-2. Jangan masukkan beberapa set.");return;}
       const matchId=form.dataset.matchId;
       const match=schedule.find(item=>item.id===matchId);
