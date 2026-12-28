@@ -90,7 +90,7 @@ function drawPlayoffConnectors(map,matches){
   const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
   svg.setAttribute("class","bracket-connector-layer");svg.setAttribute("viewBox","0 0 "+bounds.width+" "+bounds.height);
   svg.setAttribute("width",bounds.width);svg.setAttribute("height",bounds.height);svg.setAttribute("aria-hidden","true");
-  svg.innerHTML='<defs><marker id="bracket-arrow-blue" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#1677f2"/></marker><marker id="bracket-arrow-red" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#dc2626"/></marker></defs>';
+  svg.innerHTML='<defs><marker id="bracket-arrow-blue" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0,0 L0,5 L5,2.5 z" fill="#1677f2"/></marker><marker id="bracket-arrow-red" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#dc2626"/></marker></defs>';
   const node=key=>map.querySelector('[data-bracket-node="'+key+'"]');
   const match=key=>matches.find(m=>m._bracketKey===key);
   const point=(key,id,edge)=>{
@@ -105,15 +105,15 @@ function drawPlayoffConnectors(map,matches){
     let elbow;
     if(edge==="left"){
       // Loser exits the semifinal's LEFT edge and travels through a dedicated outer gutter.
-      elbow=Math.max(5,Math.min(a.x,b.x)-12-lane*7);
+      elbow=Math.max(5,Math.min(a.x,b.x)-10-lane*16);
     }else{
       // Winner exits the card's RIGHT edge and turns in the gap before the next column.
-      elbow=a.x+Math.max(12,(b.x-a.x)*.5)+lane*7;
+      elbow=a.x+Math.max(12,(b.x-a.x)*.5)+lane*12;
     }
     const d="M "+a.x+" "+a.y+" H "+elbow+" V "+b.y+" H "+b.x;
     const path=document.createElementNS(ns,"path");
     path.setAttribute("d",d);path.setAttribute("fill","none");path.setAttribute("stroke",color);
-    path.setAttribute("stroke-width","3.5");path.setAttribute("stroke-linecap","round");path.setAttribute("stroke-linejoin","round");
+    path.setAttribute("stroke-width",color==="#dc2626"?"2.2":"2.6");path.setAttribute("stroke-linecap","round");path.setAttribute("stroke-linejoin","round");
     path.setAttribute("marker-end",color==="#1677f2"?"url(#bracket-arrow-blue)":"url(#bracket-arrow-red)");
     svg.appendChild(path);
   };
