@@ -128,7 +128,7 @@ function drawPlayoffConnectors(map,matches){
     feeders.forEach(({point})=>drawPath("M "+point.x+" "+point.y+" H "+trunkX,color,false));
     // One continuous shared vertical pipe, then a single arrow into the next card.
     drawPath("M "+trunkX+" "+Math.min(...ys)+" V "+Math.max(...ys),color,false);
-    drawPath("M "+trunkX+" "+targetY+" H "+(targetX+8),color,true);
+    drawPath("M "+trunkX+" "+targetY+" H "+targetX,color,true);
   };
   const completedWinner=key=>{
     const m=match(key);if(!m||m.status!=="COMPLETED"||!m.winnerId)return null;
@@ -152,7 +152,7 @@ function drawPlayoffConnectors(map,matches){
     loserRoutes.forEach((route,index)=>{
       const cardEdge=Math.min(route.source.x,route.target.x);
       const laneX=Math.max(2,cardEdge-18-(index*22));
-      const arrowEnd=route.target.x+10;
+      const arrowEnd=route.target.x;
       drawPath(
         "M "+route.source.x+" "+route.source.y+
         " H "+laneX+
