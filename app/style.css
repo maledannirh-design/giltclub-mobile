@@ -5267,3 +5267,44 @@ body.admin-user .bottom-nav:not(.store-gate-open) button span {
   font-size: clamp(5.5px, 1.75vw, 9px) !important;
   letter-spacing: -0.5px !important;
 }
+
+/* FINAL ROLE-BASED NAVIGATION — only the destinations requested for each role. */
+.bottom-nav:not(.store-gate-open) {
+  display: grid !important;
+  grid-auto-flow: column !important;
+  grid-template-rows: 1fr !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  width: 100% !important;
+  overflow: hidden !important;
+}
+
+/* Hide destinations not included in the current navigation specification. */
+.bottom-nav:not(.store-gate-open) button[data-page="weeklySchedule"],
+.bottom-nav:not(.store-gate-open) button[data-page="skill"],
+.bottom-nav:not(.store-gate-open) button[data-page="store"] {
+  display: none !important;
+}
+
+/* Standard member and visitor navigation: Menu, Teras, Calendar, Tournament, Saldo, Akun. */
+.bottom-nav:not(.store-gate-open) button[data-page="menu"],
+.bottom-nav:not(.store-gate-open) button[data-page="home"],
+.bottom-nav:not(.store-gate-open) button[data-page="booking"],
+.bottom-nav:not(.store-gate-open) button[data-page="tournament"],
+.bottom-nav:not(.store-gate-open) button[data-page="wallet"],
+.bottom-nav:not(.store-gate-open) button[data-page="account"] {
+  display: grid !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+
+/* Admin and Supercoach receive one additional destination: Admin. */
+.bottom-nav:not(.store-gate-open) button[data-page="admin"] {
+  display: none !important;
+}
+body.admin-user .bottom-nav:not(.store-gate-open) {
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+}
+body.admin-user .bottom-nav:not(.store-gate-open) button[data-page="admin"] {
+  display: grid !important;
+}
+
