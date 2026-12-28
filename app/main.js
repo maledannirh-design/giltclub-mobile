@@ -11,6 +11,17 @@ import { runVerifiedCheck } from "./verifiedlist/verifiedService.js";
 import { recordUserOnlineLog } from "./services/userService.js";
 import { initPushForUser } from "./pushNotification.js";
 
+// Consume the Video Lab deep link once so it opens Skill Dashboard on app entry.
+let startupPage = new URLSearchParams(window.location.search).get("openSkillDashboard") === "1" ? "skill" : "menu";
+if (startupPage === "skill") {
+  window.history.replaceState(null, "", window.location.pathname);
+}
+function navigateStartupPage() {
+  const page = startupPage;
+  startupPage = "menu";
+  navigate(page);
+}
+
 import {
   doc,
   getDoc,
@@ -536,7 +547,7 @@ onAuthStateChanged(auth, async (user)=>{
       unsubscribeAttendance = null;
     }
 
-    navigate("menu");
+    navigateStartupPage();
 
     if(label) label.innerText = "Not logged in";
     if(adminButton) adminButton.style.display = "none";
@@ -552,7 +563,7 @@ onAuthStateChanged(auth, async (user)=>{
 await syncVerifiedEmail();
   // ================= LOGIN FLOW =================
 
-  navigate("menu");
+  navigateStartupPage();
 
   const statusRef = ref(rtdb, "status/" + user.uid);
 
