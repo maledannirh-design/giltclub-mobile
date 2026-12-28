@@ -136,7 +136,20 @@ function drawPlayoffConnectors(map,matches){
   };
   const semis=["semi1","semi2"].map(key=>({key,result:completedWinner(key)})).filter(x=>x.result);
   mergeInto(semis.map(x=>({key:x.key,id:x.result.winner})).filter(x=>["upperFinal"].some(k=>{const t=match(k);return t&&[t.teamAId,t.teamBId].includes(x.id)})),"upperFinal","#1677f2","right");
-  mergeInto(semis.map(x=>({key:x.key,id:x.result.loser})).filter(x=>{const t=match("lower1");return t&&[t.teamAId,t.teamBId].includes(x.id)}),"lower1","#dc2626","left");
+  // Losers do NOT merge into a shared red trunk: each losing row gets its own direct route.
+  const lowerTarget=node("lower1");
+  if(lowerTarget){
+    const targetRect=lowerTarget.getBoundingClientRect();
+    const targetX=targetRect.left-bounds.left;
+    semis.forEach((x,index)=>{
+      const id=x.result.loser, t=match("lower1");
+      if(!t||![t.teamAId,t.teamBId].includes(id))return;
+      const from=rowPoint(x.key,id,"left");if(!from)return;
+      const toY=targetRect.top-bounds.top+targetRect.height*(index===0?.38:.68);
+      const gutterX=Math.max(5,Math.min(from.x,targetX)-10-index*9);
+      drawPath("M "+from.x+" "+from.y+" H "+gutterX+" V "+toY+" H "+targetX,"#dc2626",true);
+    });
+  }
   const lower1=completedWinner("lower1"),lower2=completedWinner("lower2");
   const lowerFeed=[];
   if(lower1&&match("lowerFinal")&&[match("lowerFinal").teamAId,match("lowerFinal").teamBId].includes(lower1.winner))lowerFeed.push({key:"lower1",id:lower1.winner});
