@@ -74,14 +74,34 @@ function renderMainPlayoffBracket(category,schedule,admin,confirmed){
   const participantName=id=>{const t=confirmed.find(x=>x.id===id);return t?[t.player1Name,t.player2Name].filter(Boolean).join(" / "):"TBD";};
   const side=(m,index)=>m?participantName(index===0?m.teamAId:m.teamBId):"TBD";
   const scoreValue=(m,index)=>{const pair=String(m?.score||"").match(/^(\d{1,2})\s*[-:]\s*(\d{1,2})$/);return pair?pair[index+1]:"";};
-  const card=(title,m,labels)=>{
+  const card=(key,title,m,labels)=>{
     const aName=m?side(m,0):labels[0],bName=m?side(m,1):labels[1];
     const aWin=m?.winnerId===m?.teamAId,bWin=m?.winnerId===m?.teamBId;
     const editor=admin&&m?'<details class="bracket-score-editor"><summary class="tournament-secondary">✎ Update Score</summary><form class="bracket-score-form" data-match-id="'+esc(m.id)+'"><div class="bracket-score-fields"><label>'+esc(aName)+'<input class="bracket-score-input" type="number" min="0" max="99" step="1" name="scoreA" value="'+scoreValue(m,0)+'" required></label><label>'+esc(bName)+'<input class="bracket-score-input" type="number" min="0" max="99" step="1" name="scoreB" value="'+scoreValue(m,1)+'" required></label></div><button type="submit" class="tournament-primary">Simpan Skor</button></form></details>':'';
-    return '<article class="tournament-bracket-match '+(m?.status==="COMPLETED"?"is-completed":"")+'"><span class="tournament-bracket-round">'+title+'</span><div class="tournament-bracket-side '+(aWin?"is-winner":"")+'"><span>'+esc(aName)+'</span><b>'+(m?.status==="COMPLETED"?scoreValue(m,0):"—")+'</b></div><div class="tournament-bracket-side '+(bWin?"is-winner":"")+'"><span>'+esc(bName)+'</span><b>'+(m?.status==="COMPLETED"?scoreValue(m,1):"—")+'</b></div>'+editor+'</article>';
+    return '<article data-bracket-node="'+key+'" class="tournament-bracket-match '+(m?.status==="COMPLETED"?"is-completed":"")+'"><span class="tournament-bracket-round">'+title+'</span><div class="tournament-bracket-side '+(aWin?"is-winner":"")+'"><span>'+esc(aName)+'</span><b>'+(m?.status==="COMPLETED"?scoreValue(m,0):"—")+'</b></div><div class="tournament-bracket-side '+(bWin?"is-winner":"")+'"><span>'+esc(bName)+'</span><b>'+(m?.status==="COMPLETED"?scoreValue(m,1):"—")+'</b></div>'+editor+'</article>';
   };
   const grand=find("Grand Final"),champion=grand?.winnerId?participantName(grand.winnerId):"CHAMPION GMTC";
-  return '<section class="tournament-bracket-panel tournament-bracket-layout"><div class="tournament-bracket-header"><span class="tournament-kicker">PLAYOFF PATH</span><h3>Tournament Bracket</h3><p>'+esc(categoryLabel(category))+' · Upper dan Lower Bracket bertemu di Grand Final.</p></div><div class="tournament-bracket-map"><div class="tournament-bracket-column bracket-left"><section class="bracket-zone bracket-upper-zone"><h5>UPPER BRACKET</h5>'+card("Semifinal 1",find("Semifinal 1"),["Juara Group A","Runner-up Group B"])+card("Semifinal 2",find("Semifinal 2"),["Juara Group B","Runner-up Group A"])+'</section><section class="bracket-zone bracket-lower-zone"><h5>LOWER BRACKET</h5>'+card("Lower Round 1",find("Lower Round 1"),["Kalah Semifinal 1","Kalah Semifinal 2"])+card("Lower Round 2",find("Lower Round 2"),["Juara 3 Group A","Juara 3 Group B"])+'</section></div><div class="tournament-bracket-column bracket-middle"><section class="bracket-zone bracket-upper-zone"><h5>FINAL UPPER BRACKET</h5>'+card("Upper Final",find("Upper Final"),["Winner Semifinal 1","Winner Semifinal 2"])+'</section><section class="bracket-zone bracket-lower-zone"><h5>FINAL LOWER BRACKET</h5>'+card("Lower Bracket Final",find("Lower Bracket Final"),["Winner Lower Round 1","Winner Lower Round 2"])+'</section></div><div class="tournament-bracket-column bracket-right"><section class="bracket-zone bracket-grand-zone"><h5>GRAND FINAL</h5>'+card("Grand Final",grand,["Champion Upper Bracket","Champion Lower Bracket"])+'<div class="bracket-champion">'+esc(champion)+'</div></section></div></div></section>';
+  return '<section class="tournament-bracket-panel tournament-bracket-layout"><div class="tournament-bracket-header"><span class="tournament-kicker">PLAYOFF PATH</span><h3>Tournament Bracket</h3><p>'+esc(categoryLabel(category))+' · Upper dan Lower Bracket bertemu di Grand Final.</p></div><div class="tournament-bracket-map"><div class="tournament-bracket-column bracket-left"><section class="bracket-zone bracket-upper-zone"><h5>UPPER BRACKET</h5>'+card("semi1","Semifinal 1",find("Semifinal 1"),["Juara Group A","Runner-up Group B"])+card("semi2","Semifinal 2",find("Semifinal 2"),["Juara Group B","Runner-up Group A"])+'</section><section class="bracket-zone bracket-lower-zone"><h5>LOWER BRACKET</h5>'+card("lower1","Lower Round 1",find("Lower Round 1"),["Kalah Semifinal 1","Kalah Semifinal 2"])+card("lower2","Lower Round 2",find("Lower Round 2"),["Juara 3 Group A","Juara 3 Group B"])+'</section></div><div class="tournament-bracket-column bracket-middle"><section class="bracket-zone bracket-upper-zone"><h5>FINAL UPPER BRACKET</h5>'+card("upperFinal","Upper Final",find("Upper Final"),["Winner Semifinal 1","Winner Semifinal 2"])+'</section><section class="bracket-zone bracket-lower-zone"><h5>FINAL LOWER BRACKET</h5>'+card("lowerFinal","Lower Bracket Final",find("Lower Bracket Final"),["Winner Lower Round 1","Winner Lower Round 2"])+'</section></div><div class="tournament-bracket-column bracket-right"><section class="bracket-zone bracket-grand-zone"><h5>GRAND FINAL</h5>'+card("grandFinal","Grand Final",grand,["Champion Upper Bracket","Champion Lower Bracket"])+'<div class="bracket-champion">'+esc(champion)+'</div></section></div></div></section>';
+}
+
+function drawPlayoffConnectors(map,matches){
+  if(!map)return;
+  map.querySelector(".bracket-connector-layer")?.remove();
+  const bounds=map.getBoundingClientRect();if(!bounds.width||!bounds.height)return;
+  const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+  svg.setAttribute("class","bracket-connector-layer");svg.setAttribute("viewBox","0 0 "+bounds.width+" "+bounds.height);
+  svg.setAttribute("width",bounds.width);svg.setAttribute("height",bounds.height);svg.setAttribute("aria-hidden","true");
+  svg.innerHTML='<defs><marker id="bracket-arrow-blue" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#1677f2"/></marker><marker id="bracket-arrow-red" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#dc2626"/></marker></defs>';
+  const node=key=>map.querySelector('[data-bracket-node="'+key+'"]');
+  const match=key=>matches.find(m=>m._bracketKey===key);
+  const point=(key,id,edge)=>{const card=node(key),m=match(key);if(!card||!m)return null;const idx=m.teamAId===id?0:m.teamBId===id?1:-1;if(idx<0)return null;const row=card.querySelectorAll(".tournament-bracket-side")[idx];if(!row)return null;const r=row.getBoundingClientRect();return{x:(edge==="left"?r.left:r.right)-bounds.left,y:r.top-bounds.top+r.height/2};};
+  const connect=(fromKey,toKey,id,color,edge)=>{const a=point(fromKey,id,edge),b=point(toKey,id,"left");if(!a||!b)return;const sign=edge==="right"?1:-1,curve=Math.max(22,Math.abs(b.x-a.x)*.42),mx=a.x+sign*curve;const p=document.createElementNS(ns,"path");p.setAttribute("d","M"+a.x+","+a.y+" C"+mx+","+a.y+" "+(b.x-curve*.55)+","+b.y+" "+b.x+","+b.y);p.setAttribute("fill","none");p.setAttribute("stroke",color);p.setAttribute("stroke-width","3.5");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");p.setAttribute("marker-end",color==="#1677f2"?"url(#bracket-arrow-blue)":"url(#bracket-arrow-red)");svg.appendChild(p);};
+  const route=(fromKey,toKey,includeLoser)=>{const a=match(fromKey),b=match(toKey);if(!a||!b||a.status!=="COMPLETED"||!a.winnerId)return;const win=a.winnerId,lose=win===a.teamAId?a.teamBId:a.teamAId;if([b.teamAId,b.teamBId].includes(win))connect(fromKey,toKey,win,"#1677f2","right");if(includeLoser&&[b.teamAId,b.teamBId].includes(lose))connect(fromKey,toKey,lose,"#dc2626","left");};
+  route("semi1","upperFinal",true);route("semi2","upperFinal",true);
+  route("semi1","lower1",true);route("semi2","lower1",true);
+  route("lower1","lowerFinal",false);route("lower2","lowerFinal",false);
+  route("upperFinal","grandFinal",false);route("lowerFinal","grandFinal",false);
+  map.insertBefore(svg,map.firstChild);
 }
 const getEventStatus = event => { const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Makassar"}); if(event.endDate && today>event.endDate)return {label:"Event Selesai",className:"is-finished",canRegister:false}; if(event.startDate && today>=event.startDate)return {label:"Sedang Berlangsung",className:"is-live",canRegister:false}; if(event.registrationOpen===false || event.status==="CLOSED")return {label:"Registration Closed",className:"is-closed",canRegister:false}; return {label:"Registration Open",className:"is-open",canRegister:true}; };
 const tournamentReadCache = new Map();
@@ -335,6 +355,17 @@ async function openTournament(tournamentId,profile,root){
             </form>
           </div>` : ""}
       </section>`;
+    detail.querySelectorAll(".tournament-bracket-map").forEach(map=>{
+      const panel=map.closest(".tournament-bracket-panel");
+      const categoryText=panel?.querySelector(".tournament-bracket-header p")?.textContent||"";
+      const category=(event.categories||CATEGORIES.map(c=>c.id)).find(id=>categoryText.startsWith(categoryLabel(id)));
+      const keys={"Semifinal 1":"semi1","Semifinal 2":"semi2","Lower Round 1":"lower1","Lower Round 2":"lower2","Upper Final":"upperFinal","Lower Bracket Final":"lowerFinal","Grand Final":"grandFinal"};
+      const matches=schedule.filter(m=>m.stage==="PLAYOFF"&&m.category===category).map(m=>({...m,_bracketKey:keys[m.round]}));
+      const redraw=()=>drawPlayoffConnectors(map,matches);
+      requestAnimationFrame(redraw);
+      if(typeof ResizeObserver!=="undefined"){const observer=new ResizeObserver(redraw);observer.observe(map);}
+    });
+
     $("#tournamentBack",detail)?.addEventListener("click",()=>{detail.innerHTML="";if(eventList)eventList.hidden=false;});
     $("#tournamentOpenTeams",detail)?.addEventListener("click",()=>{
       const card=$("#tournamentDetailCard",detail),page=$("#tournamentTeamsPage",detail);
