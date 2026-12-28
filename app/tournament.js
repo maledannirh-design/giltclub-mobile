@@ -90,43 +90,63 @@ function drawPlayoffConnectors(map,matches){
   const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
   svg.setAttribute("class","bracket-connector-layer");svg.setAttribute("viewBox","0 0 "+bounds.width+" "+bounds.height);
   svg.setAttribute("width",bounds.width);svg.setAttribute("height",bounds.height);svg.setAttribute("aria-hidden","true");
-  svg.innerHTML='<defs><marker id="bracket-arrow-blue" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0,0 L0,5 L5,2.5 z" fill="#1677f2"/></marker><marker id="bracket-arrow-red" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#dc2626"/></marker></defs>';
+  svg.innerHTML='<defs><marker id="bracket-arrow-blue" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0,0 L0,5 L5,2.5 z" fill="#1677f2"/></marker><marker id="bracket-arrow-red" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0,0 L0,5 L5,2.5 z" fill="#dc2626"/></marker></defs>';
   const node=key=>map.querySelector('[data-bracket-node="'+key+'"]');
   const match=key=>matches.find(m=>m._bracketKey===key);
-  const point=(key,id,edge)=>{
+  const rowPoint=(key,id,edge)=>{
     const card=node(key),m=match(key);if(!card||!m)return null;
     const idx=m.teamAId===id?0:m.teamBId===id?1:-1;if(idx<0)return null;
     const row=card.querySelectorAll(".tournament-bracket-side")[idx];if(!row)return null;
     const r=row.getBoundingClientRect();
     return{x:(edge==="left"?r.left:r.right)-bounds.left,y:r.top-bounds.top+r.height/2};
   };
-  const connect=(fromKey,toKey,id,color,edge,lane=0)=>{
-    const a=point(fromKey,id,edge),b=point(toKey,id,"left");if(!a||!b)return;
-    let elbow;
-    if(edge==="left"){
-      // Loser exits the semifinal's LEFT edge and travels through a dedicated outer gutter.
-      elbow=Math.max(5,Math.min(a.x,b.x)-10-lane*16);
+  const drawPath=(d,color,arrow=false)=>{
+    const p=document.createElementNS(ns,"path");p.setAttribute("d",d);p.setAttribute("fill","none");
+    p.setAttribute("stroke",color);p.setAttribute("stroke-width",color==="#dc2626"?"2.1":"2.6");
+    p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");
+    if(arrow)p.setAttribute("marker-end",color==="#1677f2"?"url(#bracket-arrow-blue)":"url(#bracket-arrow-red)");
+    svg.appendChild(p);
+  };
+  // Multiple feeder matches share one trunk and ONE arrowhead at the destination.
+  const mergeInto=(sources,targetKey,color,sourceEdge)=>{
+    const target=node(targetKey);if(!target)return;
+    const targetRect=target.getBoundingClientRect();
+    const targetX=targetRect.left-bounds.left;
+    const targetY=targetRect.top-bounds.top+targetRect.height/2;
+    const feeders=sources.map(({key,id})=>({point:rowPoint(key,id,sourceEdge),key,id})).filter(x=>x.point);
+    if(!feeders.length)return;
+    const ys=feeders.map(x=>x.point.y);
+    let trunkX;
+    if(sourceEdge==="right"){
+      const maxX=Math.max(...feeders.map(x=>x.point.x));
+      trunkX=maxX+Math.max(14,(targetX-maxX)*.48);
     }else{
-      // Winner exits the card's RIGHT edge and turns in the gap before the next column.
-      elbow=a.x+Math.max(12,(b.x-a.x)*.5)+lane*12;
+      const minX=Math.min(...feeders.map(x=>x.point.x));
+      trunkX=Math.max(4,minX-12);
     }
-    const d="M "+a.x+" "+a.y+" H "+elbow+" V "+b.y+" H "+b.x;
-    const path=document.createElementNS(ns,"path");
-    path.setAttribute("d",d);path.setAttribute("fill","none");path.setAttribute("stroke",color);
-    path.setAttribute("stroke-width",color==="#dc2626"?"2.2":"2.6");path.setAttribute("stroke-linecap","round");path.setAttribute("stroke-linejoin","round");
-    path.setAttribute("marker-end",color==="#1677f2"?"url(#bracket-arrow-blue)":"url(#bracket-arrow-red)");
-    svg.appendChild(path);
+    // Draw each branch only as far as the shared trunk.
+    feeders.forEach(({point})=>drawPath("M "+point.x+" "+point.y+" H "+trunkX,color,false));
+    // One continuous shared vertical pipe, then a single arrow into the next card.
+    drawPath("M "+trunkX+" "+Math.min(...ys)+" V "+Math.max(...ys),color,false);
+    drawPath("M "+trunkX+" "+targetY+" H "+targetX,color,true);
   };
-  const route=(fromKey,toKey,includeLoser,lane=0)=>{
-    const a=match(fromKey),b=match(toKey);if(!a||!b||a.status!=="COMPLETED"||!a.winnerId)return;
-    const win=a.winnerId,lose=win===a.teamAId?a.teamBId:a.teamAId;
-    if([b.teamAId,b.teamBId].includes(win))connect(fromKey,toKey,win,"#1677f2","right",lane);
-    if(includeLoser&&[b.teamAId,b.teamBId].includes(lose))connect(fromKey,toKey,lose,"#dc2626","left",lane);
+  const completedWinner=key=>{
+    const m=match(key);if(!m||m.status!=="COMPLETED"||!m.winnerId)return null;
+    return {winner:m.winnerId,loser:m.winnerId===m.teamAId?m.teamBId:m.teamAId};
   };
-  route("semi1","upperFinal",true,0);route("semi2","upperFinal",true,1);
-  route("semi1","lower1",true,0);route("semi2","lower1",true,1);
-  route("lower1","lowerFinal",false,0);route("lower2","lowerFinal",false,1);
-  route("upperFinal","grandFinal",false,0);route("lowerFinal","grandFinal",false,1);
+  const semis=["semi1","semi2"].map(key=>({key,result:completedWinner(key)})).filter(x=>x.result);
+  mergeInto(semis.map(x=>({key:x.key,id:x.result.winner})).filter(x=>["upperFinal"].some(k=>{const t=match(k);return t&&[t.teamAId,t.teamBId].includes(x.id)})),"upperFinal","#1677f2","right");
+  mergeInto(semis.map(x=>({key:x.key,id:x.result.loser})).filter(x=>{const t=match("lower1");return t&&[t.teamAId,t.teamBId].includes(x.id)}),"lower1","#dc2626","left");
+  const lower1=completedWinner("lower1"),lower2=completedWinner("lower2");
+  const lowerFeed=[];
+  if(lower1&&match("lowerFinal")&&[match("lowerFinal").teamAId,match("lowerFinal").teamBId].includes(lower1.winner))lowerFeed.push({key:"lower1",id:lower1.winner});
+  if(lower2&&match("lowerFinal")&&[match("lowerFinal").teamAId,match("lowerFinal").teamBId].includes(lower2.winner))lowerFeed.push({key:"lower2",id:lower2.winner});
+  mergeInto(lowerFeed,"lowerFinal","#1677f2","right");
+  const upper=completedWinner("upperFinal"),lower=completedWinner("lowerFinal");
+  const grandFeed=[];
+  if(upper&&match("grandFinal")&&[match("grandFinal").teamAId,match("grandFinal").teamBId].includes(upper.winner))grandFeed.push({key:"upperFinal",id:upper.winner});
+  if(lower&&match("grandFinal")&&[match("grandFinal").teamAId,match("grandFinal").teamBId].includes(lower.winner))grandFeed.push({key:"lowerFinal",id:lower.winner});
+  mergeInto(grandFeed,"grandFinal","#1677f2","right");
   map.insertBefore(svg,map.firstChild);
 }
 const getEventStatus = event => { const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Makassar"}); if(event.endDate && today>event.endDate)return {label:"Event Selesai",className:"is-finished",canRegister:false}; if(event.startDate && today>=event.startDate)return {label:"Sedang Berlangsung",className:"is-live",canRegister:false}; if(event.registrationOpen===false || event.status==="CLOSED")return {label:"Registration Closed",className:"is-closed",canRegister:false}; return {label:"Registration Open",className:"is-open",canRegister:true}; };
