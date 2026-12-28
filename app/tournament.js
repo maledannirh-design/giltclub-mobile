@@ -146,9 +146,12 @@ function drawPlayoffConnectors(map,matches){
       source:rowPoint(key,result.loser,"left"),
       target:rowPoint("lower1",result.loser,"left")
     })).filter(route=>route.source&&route.target);
+    // Reserve fixed, separate gutter lanes from the left edge of the bracket sheet.
+    // Fixed offsets avoid both routes collapsing onto the same x-coordinate on narrow mobile layouts.
+    loserRoutes.sort((a,b)=>a.source.y-b.source.y);
     loserRoutes.forEach((route,index)=>{
-      const laneX=Math.max(3,Math.min(route.source.x,route.target.x)-22-(index*20));
-      const arrowEnd=Math.max(laneX+8,route.target.x-7);
+      const laneX=12+(index*26);
+      const arrowEnd=Math.max(laneX+10,route.target.x-7);
       drawPath(
         "M "+route.source.x+" "+route.source.y+
         " H "+laneX+
