@@ -94,13 +94,40 @@ function drawPlayoffConnectors(map,matches){
   svg.innerHTML='<defs><marker id="bracket-arrow-blue" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#1677f2"/></marker><marker id="bracket-arrow-red" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#dc2626"/></marker></defs>';
   const node=key=>map.querySelector('[data-bracket-node="'+key+'"]');
   const match=key=>matches.find(m=>m._bracketKey===key);
-  const point=(key,id,edge)=>{const card=node(key),m=match(key);if(!card||!m)return null;const idx=m.teamAId===id?0:m.teamBId===id?1:-1;if(idx<0)return null;const row=card.querySelectorAll(".tournament-bracket-side")[idx];if(!row)return null;const r=row.getBoundingClientRect();return{x:(edge==="left"?r.left:r.right)-bounds.left,y:r.top-bounds.top+r.height/2};};
-  const connect=(fromKey,toKey,id,color,edge)=>{const a=point(fromKey,id,edge),b=point(toKey,id,"left");if(!a||!b)return;const sign=edge==="right"?1:-1,curve=Math.max(22,Math.abs(b.x-a.x)*.42),mx=a.x+sign*curve;const p=document.createElementNS(ns,"path");p.setAttribute("d","M"+a.x+","+a.y+" C"+mx+","+a.y+" "+(b.x-curve*.55)+","+b.y+" "+b.x+","+b.y);p.setAttribute("fill","none");p.setAttribute("stroke",color);p.setAttribute("stroke-width","3.5");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");p.setAttribute("marker-end",color==="#1677f2"?"url(#bracket-arrow-blue)":"url(#bracket-arrow-red)");svg.appendChild(p);};
-  const route=(fromKey,toKey,includeLoser)=>{const a=match(fromKey),b=match(toKey);if(!a||!b||a.status!=="COMPLETED"||!a.winnerId)return;const win=a.winnerId,lose=win===a.teamAId?a.teamBId:a.teamAId;if([b.teamAId,b.teamBId].includes(win))connect(fromKey,toKey,win,"#1677f2","right");if(includeLoser&&[b.teamAId,b.teamBId].includes(lose))connect(fromKey,toKey,lose,"#dc2626","left");};
-  route("semi1","upperFinal",true);route("semi2","upperFinal",true);
-  route("semi1","lower1",true);route("semi2","lower1",true);
-  route("lower1","lowerFinal",false);route("lower2","lowerFinal",false);
-  route("upperFinal","grandFinal",false);route("lowerFinal","grandFinal",false);
+  const point=(key,id,edge)=>{
+    const card=node(key),m=match(key);if(!card||!m)return null;
+    const idx=m.teamAId===id?0:m.teamBId===id?1:-1;if(idx<0)return null;
+    const row=card.querySelectorAll(".tournament-bracket-side")[idx];if(!row)return null;
+    const r=row.getBoundingClientRect();
+    return{x:(edge==="left"?r.left:r.right)-bounds.left,y:r.top-bounds.top+r.height/2};
+  };
+  const connect=(fromKey,toKey,id,color,edge,lane=0)=>{
+    const a=point(fromKey,id,edge),b=point(toKey,id,"left");if(!a||!b)return;
+    let elbow;
+    if(edge==="left"){
+      // Loser exits the semifinal's LEFT edge and travels through a dedicated outer gutter.
+      elbow=Math.max(5,Math.min(a.x,b.x)-12-lane*7);
+    }else{
+      // Winner exits the card's RIGHT edge and turns in the gap before the next column.
+      elbow=a.x+Math.max(12,(b.x-a.x)*.5)+lane*7;
+    }
+    const d="M "+a.x+" "+a.y+" H "+elbow+" V "+b.y+" H "+b.x;
+    const path=document.createElementNS(ns,"path");
+    path.setAttribute("d",d);path.setAttribute("fill","none");path.setAttribute("stroke",color);
+    path.setAttribute("stroke-width","3.5");path.setAttribute("stroke-linecap","round");path.setAttribute("stroke-linejoin","round");
+    path.setAttribute("marker-end",color==="#1677f2"?"url(#bracket-arrow-blue)":"url(#bracket-arrow-red)");
+    svg.appendChild(path);
+  };
+  const route=(fromKey,toKey,includeLoser,lane=0)=>{
+    const a=match(fromKey),b=match(toKey);if(!a||!b||a.status!=="COMPLETED"||!a.winnerId)return;
+    const win=a.winnerId,lose=win===a.teamAId?a.teamBId:a.teamAId;
+    if([b.teamAId,b.teamBId].includes(win))connect(fromKey,toKey,win,"#1677f2","right",lane);
+    if(includeLoser&&[b.teamAId,b.teamBId].includes(lose))connect(fromKey,toKey,lose,"#dc2626","left",lane);
+  };
+  route("semi1","upperFinal",true,0);route("semi2","upperFinal",true,1);
+  route("semi1","lower1",true,0);route("semi2","lower1",true,1);
+  route("lower1","lowerFinal",false,0);route("lower2","lowerFinal",false,1);
+  route("upperFinal","grandFinal",false,0);route("lowerFinal","grandFinal",false,1);
   map.insertBefore(svg,map.firstChild);
 }
 const getEventStatus = event => { const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Makassar"}); if(event.endDate && today>event.endDate)return {label:"Event Selesai",className:"is-finished",canRegister:false}; if(event.startDate && today>=event.startDate)return {label:"Sedang Berlangsung",className:"is-live",canRegister:false}; if(event.registrationOpen===false || event.status==="CLOSED")return {label:"Registration Closed",className:"is-closed",canRegister:false}; return {label:"Registration Open",className:"is-open",canRegister:true}; };
