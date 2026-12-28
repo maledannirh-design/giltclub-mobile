@@ -556,3 +556,11 @@
  .bracket-middle .bracket-zone:before,.bracket-right .bracket-grand-zone:before{display:none}
  .bracket-champion{margin-top:12px}
 }
+
+/* Inline playoff score entry inside the existing bracket cards */
+.tournament-bracket-match .tournament-bracket-side{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center;gap:8px}
+.tournament-bracket-match .tournament-bracket-side span{min-width:0;overflow-wrap:anywhere}
+.bracket-score-input{box-sizing:border-box;width:48px;min-width:0;padding:6px 4px;border:1px solid var(--color-border);border-radius:7px;background:var(--color-bg);color:var(--color-text);font:inherit;font-size:12px;font-weight:800;text-align:center}
+.bracket-score-form{display:flex;justify-content:flex-end;margin-top:8px}
+.bracket-score-form button{padding:7px 10px;font-size:10px}
+.tournament-bracket-side.is-winner{font-weight:850;color:#15803d}
