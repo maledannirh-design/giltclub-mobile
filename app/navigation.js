@@ -229,7 +229,7 @@ case "skill":
          TOURNAMENT
       ====================== */
       case "tournament":
-        (await import("./tournament.js?v=red-lanes-outside-cards-20261228")).renderTournament();
+        (await import("./tournament.js?v=arrowheads-at-card-edge-20261228")).renderTournament();
         break;
 
       /* ======================
