@@ -146,7 +146,7 @@ function drawPlayoffConnectors(map,matches){
       if(!t||![t.teamAId,t.teamBId].includes(id))return;
       const from=rowPoint(x.key,id,"left");if(!from)return;
       const toY=targetRect.top-bounds.top+targetRect.height*(index===0?.38:.68);
-      const gutterX=Math.max(5,Math.min(from.x,targetX)-10-index*9);
+      const gutterX=Math.max(5,Math.min(from.x,targetX)-30-index*16);
       drawPath("M "+from.x+" "+from.y+" H "+gutterX+" V "+toY+" H "+targetX,"#dc2626",true);
     });
   }
