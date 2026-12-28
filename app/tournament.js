@@ -196,7 +196,7 @@ export async function renderTournament(){
   if(!document.querySelector('link[data-tournament-styles]')){
     const styleLink=document.createElement("link");
     styleLink.rel="stylesheet";
-    styleLink.href="/app/tournament.css?v=single-score-action-20261228";
+    styleLink.href="/app/tournament.css?v=jade-champion-alignment-20261228";
     styleLink.dataset.tournamentStyles="true";
     document.head.appendChild(styleLink);
   }
