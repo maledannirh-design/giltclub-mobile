@@ -668,3 +668,23 @@
 .tournament-bracket-card-head .bracket-score-editor>summary{padding:5px 8px;font-size:10px;white-space:nowrap}
 .tournament-bracket-card-head .bracket-score-editor[open]{position:relative;z-index:8}
 .tournament-bracket-card-head .bracket-score-editor[open] .bracket-score-form{position:absolute;right:0;top:100%;width:min(260px,70vw);background:#fffdf7;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+
+/* Final bracket alignment and jade champion treatment */
+@media(min-width:621px){
+ .tournament-bracket-map .bracket-middle .bracket-lower-zone .bracket-lower-final{transform:translateY(220px)}
+ .tournament-bracket-map .bracket-right .bracket-grand-zone .tournament-bracket-match{transform:translateY(5px)}
+ .tournament-bracket-map .bracket-middle .bracket-upper-zone,
+ .tournament-bracket-map .bracket-middle .bracket-lower-zone{gap:8px}
+ .tournament-bracket-map .bracket-middle .bracket-upper-zone h5,
+ .tournament-bracket-map .bracket-middle .bracket-lower-zone h5,
+ .tournament-bracket-map .bracket-right .bracket-grand-zone h5{margin-bottom:-6px}
+}
+.bracket-champion{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:76px;padding:14px 12px;color:#174c37;background:linear-gradient(115deg,#dff2c8 0%,#8fcf9b 34%,#fff4d5 68%,#39a86d 100%);border:1px solid rgba(218,190,112,.85);box-shadow:0 0 12px rgba(83,190,121,.3),inset 0 1px 0 rgba(255,255,255,.9);animation:jadeChampionGlow 2.8s ease-in-out infinite}
+.bracket-champion:before{content:"";position:absolute;inset:-70% -40%;z-index:-1;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.72) 48%,rgba(255,239,180,.42) 53%,transparent 66%);transform:translateX(-70%) rotate(8deg);animation:jadeChampionShine 3.2s ease-in-out infinite}
+.bracket-champion:after{content:"✦  ✧  ✦";position:absolute;right:10px;top:6px;color:rgba(255,248,211,.9);font-size:12px;letter-spacing:7px;text-shadow:0 0 8px #fff2ae;animation:jadeChampionSparkle 1.5s ease-in-out infinite alternate}
+.bracket-champion span{font-size:10px;font-weight:900;letter-spacing:.2em;color:#527b54}
+.bracket-champion strong{font-size:17px;font-weight:950;letter-spacing:.02em;text-align:center;color:#145c3b;text-shadow:0 1px 0 rgba(255,255,255,.65)}
+@keyframes jadeChampionGlow{0%,100%{box-shadow:0 0 9px rgba(83,190,121,.25),inset 0 1px 0 rgba(255,255,255,.9)}50%{box-shadow:0 0 24px rgba(71,201,125,.62),0 0 34px rgba(240,213,135,.3),inset 0 1px 0 #fff}}
+@keyframes jadeChampionShine{0%,35%{transform:translateX(-75%) rotate(8deg)}75%,100%{transform:translateX(75%) rotate(8deg)}}
+@keyframes jadeChampionSparkle{from{opacity:.45;filter:brightness(.9)}to{opacity:1;filter:brightness(1.5)}}
+@media(prefers-reduced-motion:reduce){.bracket-champion,.bracket-champion:before,.bracket-champion:after{animation:none}}
