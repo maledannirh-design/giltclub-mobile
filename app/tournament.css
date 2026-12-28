@@ -595,6 +595,6 @@
 .tournament-bracket-map .bracket-middle .bracket-zone:before,
 .tournament-bracket-map .bracket-right .bracket-grand-zone:before{content:none!important;display:none!important}
 @media(max-width:620px){
- .tournament-bracket-map .bracket-middle .bracket-lower-zone{min-height:340px;justify-content:center}
- .tournament-bracket-map .bracket-middle .bracket-lower-zone .bracket-lower-final{margin:20px 0 -20px}
+ .tournament-bracket-map .bracket-middle .bracket-lower-zone{min-height:460px;justify-content:center}
+ .tournament-bracket-map .bracket-middle .bracket-lower-zone .bracket-lower-final{margin:100px 0 -100px}
 }
