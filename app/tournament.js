@@ -196,7 +196,7 @@ export async function renderTournament(){
   if(!document.querySelector('link[data-tournament-styles]')){
     const styleLink=document.createElement("link");
     styleLink.rel="stylesheet";
-    styleLink.href="/app/tournament.css?v=desktop-feeder-center-20261228";
+    styleLink.href="/app/tournament.css?v=sort-upcoming-first-20261228";
     styleLink.dataset.tournamentStyles="true";
     document.head.appendChild(styleLink);
   }
