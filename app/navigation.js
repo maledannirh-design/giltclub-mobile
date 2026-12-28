@@ -229,7 +229,7 @@ case "skill":
          TOURNAMENT
       ====================== */
       case "tournament":
-        (await import("./tournament.js?v=inline-playoff-scores-20261228")).renderTournament();
+        (await import("./tournament.js?v=participant-names-collapsible-score-20261228")).renderTournament();
         break;
 
       /* ======================
