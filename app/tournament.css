@@ -546,15 +546,15 @@
 .bracket-grand-zone{justify-content:center;min-height:100%;background:rgba(132,204,22,.045)}
 .tournament-bracket-layout .tournament-bracket-match{width:100%;box-sizing:border-box}
 .tournament-bracket-layout .tournament-bracket-match:after{display:none}
-.bracket-middle .bracket-zone:before{content:"";position:absolute;left:-23px;top:50%;width:22px;border-top:1px solid rgba(100,116,139,.65)}
-.bracket-right .bracket-grand-zone:before{content:"";position:absolute;left:-23px;top:50%;width:22px;border-top:1px solid rgba(100,116,139,.65)}
+.bracket-middle .bracket-zone:before{display:none!important}
+.bracket-right .bracket-grand-zone:before{display:none!important}
 .bracket-champion{margin-top:22px;padding:15px 10px;border-radius:9px;background:#16a34a;color:white;text-align:center;font-weight:850;font-size:12px;letter-spacing:.04em}
 @media(max-width:620px){
  .tournament-bracket-panel{overflow-x:auto;overscroll-behavior-x:contain}
  .tournament-bracket-map{min-width:790px;grid-template-columns:minmax(0,1.04fr) minmax(0,.91fr) minmax(0,.91fr);gap:16px;padding:0 12px 0 42px}
  .tournament-bracket-column{gap:12px}
  .bracket-zone,.bracket-upper-zone,.bracket-lower-zone,.bracket-grand-zone{min-height:0;padding:11px}
- .bracket-middle .bracket-zone:before,.bracket-right .bracket-grand-zone:before{display:block}
+ .bracket-middle .bracket-zone:before,.bracket-right .bracket-grand-zone:before{display:none!important}
  .bracket-champion{margin-top:12px}
 }
 
@@ -590,3 +590,11 @@
 .tournament-bracket-column,.bracket-zone{position:relative;z-index:2}
 .tournament-bracket-match{position:relative;z-index:3}
 @media(max-width:620px){.bracket-connector-layer{display:block}}
+
+/* Final bracket connector cleanup */
+.tournament-bracket-map .bracket-middle .bracket-zone:before,
+.tournament-bracket-map .bracket-right .bracket-grand-zone:before{content:none!important;display:none!important}
+@media(max-width:620px){
+ .tournament-bracket-map .bracket-middle .bracket-lower-zone{min-height:340px;justify-content:center}
+ .tournament-bracket-map .bracket-middle .bracket-lower-zone .bracket-lower-final{margin:auto 0}
+}
