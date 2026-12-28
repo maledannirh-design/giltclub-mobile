@@ -110,7 +110,7 @@ export async function renderTournament(){
   if(!document.querySelector('link[data-tournament-styles]')){
     const styleLink=document.createElement("link");
     styleLink.rel="stylesheet";
-    styleLink.href="/app/tournament.css?v=bracket-layout-20261225";
+    styleLink.href="/app/tournament.css?v=playoff-score-inline-20261228";
     styleLink.dataset.tournamentStyles="true";
     document.head.appendChild(styleLink);
   }
