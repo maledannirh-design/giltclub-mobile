@@ -68,6 +68,18 @@ function getSingleSetScoreWinner(score,teamAId,teamBId){
   if(a===b)return null;
   return a>b?teamAId:teamBId;
 }
+function renderMainPlayoffBracket(category,schedule){
+  const matches=schedule.filter(m=>m.stage==="PLAYOFF"&&m.category===category);
+  const find=(round,side)=>matches.find(m=>m.round===round||m.bracketSide===side);
+  const side=(m,index)=>m?(index===0?(m.teamAName||"TBD"):(m.teamBName||"TBD")):"TBD";
+  const score=m=>m&&m.status==="COMPLETED"&&m.score?m.score:"TBD";
+  const card=(title,m,labels)=>'<article class="tournament-bracket-match"><span class="tournament-bracket-round">'+title+'</span><div class="tournament-bracket-side"><span>'+esc(m?side(m,0):labels[0])+'</span><b>'+score(m)+'</b></div><div class="tournament-bracket-side"><span>'+esc(m?side(m,1):labels[1])+'</span><b>'+score(m)+'</b></div></article>';
+  const semi1=find("Semifinal 1","UPPER"),semi2=find("Semifinal 2","UPPER");
+  const lower1=find("Lower Round 1","LOWER_ROUND_1"),lower2=find("Lower Round 2","LOWER_ROUND_2");
+  const upperFinal=find("Upper Final","UPPER_FINAL"),lowerFinal=find("Lower Bracket Final","LOWER_FINAL");
+  const grand=find("Grand Final","GRAND_FINAL");
+  return '<section class="tournament-bracket-panel tournament-bracket-layout"><div class="tournament-bracket-header"><span class="tournament-kicker">PLAYOFF PATH</span><h3>Tournament Bracket</h3><p>'+esc(categoryLabel(category))+' · Upper dan Lower Bracket bertemu di Grand Final.</p></div><div class="tournament-bracket-map"><div class="tournament-bracket-column bracket-left"><section class="bracket-zone bracket-upper-zone"><h5>UPPER BRACKET</h5>'+card("Semifinal 1",semi1,["Juara Group A","Runner-up Group B"])+card("Semifinal 2",semi2,["Juara Group B","Runner-up Group A"])+'</section><section class="bracket-zone bracket-lower-zone"><h5>LOWER BRACKET</h5>'+card("Lower Round 1",lower1,["Kalah Semifinal 1","Kalah Semifinal 2"])+card("Lower Round 2",lower2,["Juara 3 Group A","Juara 3 Group B"])+'</section></div><div class="tournament-bracket-column bracket-middle"><section class="bracket-zone bracket-upper-zone"><h5>FINAL UPPER BRACKET</h5>'+card("Upper Final",upperFinal,["Winner Semifinal 1","Winner Semifinal 2"])+'</section><section class="bracket-zone bracket-lower-zone"><h5>FINAL LOWER BRACKET</h5>'+card("Lower Bracket Final",lowerFinal,["Winner Lower Round 1","Winner Lower Round 2"])+'</section></div><div class="tournament-bracket-column bracket-right"><section class="bracket-zone bracket-grand-zone"><h5>GRAND FINAL</h5>'+card("Grand Final",grand,["Champion Upper Bracket","Champion Lower Bracket"])+'<div class="bracket-champion">CHAMPION GMTC</div></section></div></div></section>';
+}
 const getEventStatus = event => { const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Makassar"}); if(event.endDate && today>event.endDate)return {label:"Event Selesai",className:"is-finished",canRegister:false}; if(event.startDate && today>=event.startDate)return {label:"Sedang Berlangsung",className:"is-live",canRegister:false}; if(event.registrationOpen===false || event.status==="CLOSED")return {label:"Registration Closed",className:"is-closed",canRegister:false}; return {label:"Registration Open",className:"is-open",canRegister:true}; };
 const tournamentReadCache = new Map();
 const tournamentReadPending = new Map();
