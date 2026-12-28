@@ -647,3 +647,16 @@
   margin-top:20px;
  }
 }
+
+/* Desktop: center each destination match between its two blue feeder routes */
+@media(min-width:621px){
+ .tournament-bracket-map .bracket-middle .bracket-upper-zone .bracket-upper-final{
+  transform:translateY(30px);
+ }
+ .tournament-bracket-map .bracket-middle .bracket-lower-zone .bracket-lower-final{
+  transform:translateY(140px);
+ }
+ .tournament-bracket-map .bracket-right .bracket-grand-zone .tournament-bracket-match{
+  transform:translateY(-60px);
+ }
+}
