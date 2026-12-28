@@ -208,7 +208,12 @@ export async function renderTournament(){
     const [snap,settingsSnap]=await Promise.all([cachedTournamentRead("list",()=>getDocs(collection(db,"tournaments"))),cachedTournamentRead("appearance",()=>getDoc(doc(db,"tournamentSettings","appearance")))]);
     const settings=settingsSnap.exists()?settingsSnap.data():{};
     const seriesBanner=bannerPath(settings.seriesBannerFile)||"";
-    const events=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.startDate||"").localeCompare(b.startDate||""));
+    const events=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>{
+      const aFinished=getEventStatus(a).className==="is-finished";
+      const bFinished=getEventStatus(b).className==="is-finished";
+      if(aFinished!==bFinished)return aFinished?1:-1;
+      return (a.startDate||"").localeCompare(b.startDate||"");
+    });
     root.innerHTML=`
       <section class="tournament-shell">
         <header class="tournament-hero ${seriesBanner?"has-image":""}">
