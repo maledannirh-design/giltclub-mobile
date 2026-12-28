@@ -582,3 +582,10 @@
 .tournament-playoff-actions button{min-height:36px}
 .tournament-danger{border:1px solid #d95a52!important;color:#b42318!important;background:#fff7f5!important;border-radius:9px;padding:8px 12px;font-weight:800;cursor:pointer}
 .tournament-danger:disabled{opacity:.55;cursor:wait}
+
+/* Dynamic row-to-row playoff connectors */
+.tournament-bracket-map{position:relative;isolation:isolate}
+.bracket-connector-layer{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:1;pointer-events:none}
+.tournament-bracket-column,.bracket-zone{position:relative;z-index:2}
+.tournament-bracket-match{position:relative;z-index:3}
+@media(max-width:620px){.bracket-connector-layer{display:none}}
