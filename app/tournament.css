@@ -622,3 +622,28 @@
  .tournament-bracket-panel{scrollbar-width:thin}
 }
 @keyframes bracketSwipeNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+
+/* Mobile bracket vertical rhythm: lower finals and grand final */
+@media(max-width:620px){
+ .tournament-bracket-map .bracket-middle .bracket-upper-zone{
+  min-height:560px;justify-content:flex-start;padding-top:20px;
+ }
+ .tournament-bracket-map .bracket-middle .bracket-upper-zone .bracket-upper-final{
+  margin:100px 0 0;
+ }
+ .tournament-bracket-map .bracket-middle .bracket-lower-zone{
+  min-height:620px;justify-content:flex-start;padding-top:20px;
+ }
+ .tournament-bracket-map .bracket-middle .bracket-lower-zone .bracket-lower-final{
+  margin:170px 0 0;
+ }
+ .tournament-bracket-map .bracket-right .bracket-grand-zone{
+  min-height:620px;justify-content:flex-start;padding-top:20px;
+ }
+ .tournament-bracket-map .bracket-right .bracket-grand-zone .tournament-bracket-match{
+  margin:125px 0 0;
+ }
+ .tournament-bracket-map .bracket-right .bracket-grand-zone .bracket-champion{
+  margin-top:20px;
+ }
+}
