@@ -334,8 +334,7 @@ async function purchaseMembership(type,button){
       const balance=Number(userData.walletBalance||0);
       if(balance<plan.price)throw new Error("INSUFFICIENT_BALANCE");
 
-      const now=new Date();
-      const expiresAt=new Date(now.getTime()+365*24*60*60*1000);
+      const expiresAt=new Date(2027,11,31,23,59,59,999);
       const newBalance=balance-plan.price;
       transaction.update(userRef,{
         walletBalance:newBalance,
