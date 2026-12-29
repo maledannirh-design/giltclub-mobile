@@ -1535,12 +1535,12 @@ async function loadAdminInvoiceStatus(){
       '<div class="gmtc-invoice-status-list">'+
       (invoices.length?invoices.map(d=>{
         const status=d.status||"UNPAID";
-        return '<article class="gmtc-invoice-status-card" role="button" tabindex="0" data-open-invoice="'+escapeInvoiceHTML(d.id)+'">'+
+        return '<article class="gmtc-invoice-status-card">'+
           '<div><b>'+escapeInvoiceHTML(d.invoiceNumber||d.id)+'</b>'+
           '<span>'+escapeInvoiceHTML(d.customerName||"Member")+'</span>'+
-          '<small>'+escapeInvoiceHTML(d.shortDescription||"")+' · '+formatInvoiceIDR(d.totalAmount)+'</small>'+
-          '<small class="gmtc-invoice-open-hint">Tekan untuk melihat detail dan mengubah status</small></div>'+
-          '<strong class="status-'+String(status).toLowerCase()+'">'+escapeInvoiceHTML(status)+'</strong></article>';
+          '<small>'+escapeInvoiceHTML(d.shortDescription||"")+' · '+formatInvoiceIDR(d.totalAmount)+'</small></div>'+
+          '<strong class="status-'+String(status).toLowerCase()+'">'+escapeInvoiceHTML(status)+'</strong>'+
+          '<button type="button" class="gmtc-invoice-open-btn" data-open-invoice="'+escapeInvoiceHTML(d.id)+'">OPEN / MANAGE INVOICE</button></article>';
       }).join(""):'<p>Belum ada invoice.</p>')+
       '</div><div id="invoiceAdminDetail"></div>'+
       '<button type="button" class="admin-btn" id="invoiceBackCreate">← Create Invoice</button>';
@@ -1605,14 +1605,8 @@ async function loadAdminInvoiceStatus(){
       };
     };
 
-    workspace.querySelectorAll("[data-open-invoice]").forEach(card=>{
-      card.onclick=()=>openInvoice(card.dataset.openInvoice);
-      card.onkeydown=event=>{
-        if(event.key==="Enter"||event.key===" "){
-          event.preventDefault();
-          openInvoice(card.dataset.openInvoice);
-        }
-      };
+    workspace.querySelectorAll(".gmtc-invoice-open-btn[data-open-invoice]").forEach(button=>{
+      button.onclick=()=>openInvoice(button.dataset.openInvoice);
     });
   }catch(error){
     console.error(error);
