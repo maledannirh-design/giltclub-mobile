@@ -631,7 +631,7 @@ function renderWalletInvoiceDetail(d){
     if(!confirm("Pastikan Anda sudah melakukan transfer. WhatsApp Admin GMTC akan dibuka untuk konfirmasi pembayaran."))return;
     const invoiceNumber=d.invoiceNumber||d.id;
     const amount=invoiceMoney(d.totalAmount);
-    const message="halo admin gmtc,\\nsaya sudah melakukan pembayaran untuk invoice "+invoiceNumber+", senilai "+amount+"\\nmohon cek konfirmasi pembayaran";
+    const message="halo admin gmtc,\nsaya sudah melakukan pembayaran untuk invoice "+invoiceNumber+", senilai "+amount+"\nmohon cek konfirmasi pembayaran";
     const waUrl="https://wa.me/6282253704720?text="+encodeURIComponent(message);
     // Open WhatsApp directly in the click gesture to avoid popup blocking.
     window.open(waUrl,"_blank","noopener,noreferrer");
