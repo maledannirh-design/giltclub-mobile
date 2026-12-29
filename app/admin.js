@@ -1531,18 +1531,85 @@ async function loadAdminInvoiceStatus(){
   try{
     const snap=await getDocs(collection(db,"invoices"));
     const invoices=snap.docs.map(s=>({id:s.id,...s.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
-    workspace.innerHTML='<div class="gmtc-invoice-status-list">'+(invoices.length?invoices.map(d=>'<article class="gmtc-invoice-status-card"><div><b>'+escapeInvoiceHTML(d.invoiceNumber||d.id)+'</b><span>'+escapeInvoiceHTML(d.customerName||"Member")+'</span><small>'+escapeInvoiceHTML(d.shortDescription||"")+' · '+formatInvoiceIDR(d.totalAmount)+'</small></div><strong class="status-'+String(d.status||"UNPAID").toLowerCase()+'">'+escapeInvoiceHTML(d.status||"UNPAID")+'</strong>'+(d.status==="WAITING_CONFIRMATION"?'<button type="button" data-mark-paid="'+escapeInvoiceHTML(d.id)+'">Mark as Paid</button>':"")+'</article>').join(""):'<p>Belum ada invoice.</p>')+'</div><button type="button" class="admin-btn" id="invoiceBackCreate">← Create Invoice</button>';
+    workspace.innerHTML=
+      '<div class="gmtc-invoice-status-list">'+
+      (invoices.length?invoices.map(d=>{
+        const status=d.status||"UNPAID";
+        return '<article class="gmtc-invoice-status-card">'+
+          '<div><b>'+escapeInvoiceHTML(d.invoiceNumber||d.id)+'</b>'+
+          '<span>'+escapeInvoiceHTML(d.customerName||"Member")+'</span>'+
+          '<small>'+escapeInvoiceHTML(d.shortDescription||"")+' · '+formatInvoiceIDR(d.totalAmount)+'</small></div>'+
+          '<strong class="status-'+String(status).toLowerCase()+'">'+escapeInvoiceHTML(status)+'</strong>'+
+          '<button type="button" class="gmtc-invoice-open-btn" data-open-invoice="'+escapeInvoiceHTML(d.id)+'">OPEN / MANAGE INVOICE</button></article>';
+      }).join(""):'<p>Belum ada invoice.</p>')+
+      '</div><div id="invoiceAdminDetail"></div>'+
+      '<button type="button" class="admin-btn" id="invoiceBackCreate">← Create Invoice</button>';
+
     workspace.querySelector("#invoiceBackCreate").onclick=()=>renderAdmin();
-    workspace.querySelectorAll("[data-mark-paid]").forEach(button=>button.onclick=async()=>{
-      const invoiceId=button.dataset.markPaid;
-      if(!confirm("Konfirmasi pembayaran invoice "+invoiceId+" sudah diterima?"))return;
-      button.disabled=true;
-      try{
-        const ref=doc(db,"invoices",invoiceId),batch=writeBatch(db),eventRef=doc(collection(db,"invoiceEvents"));
-        batch.update(ref,{status:"PAID",paidAt:serverTimestamp(),paidBy:auth.currentUser.uid,updatedAt:serverTimestamp()});
-        batch.set(eventRef,{invoiceId,userId:invoices.find(x=>x.id===invoiceId)?.userId||"",fromStatus:"WAITING_CONFIRMATION",toStatus:"PAID",actorId:auth.currentUser.uid,createdAt:serverTimestamp(),note:"Payment verified by Admin"});
-        await batch.commit();await loadAdminInvoiceStatus();
-      }catch(error){alert(error.message||"Gagal memperbarui status invoice.");button.disabled=false;}
+
+    const openInvoice=invoiceId=>{
+      const invoice=invoices.find(item=>item.id===invoiceId);
+      const detail=workspace.querySelector("#invoiceAdminDetail");
+      if(!invoice||!detail)return;
+      const status=invoice.status||"UNPAID";
+      const items=Array.isArray(invoice.items)?invoice.items:[];
+      const itemRows=items.map(item=>
+        '<div class="gmtc-invoice-line"><span>'+escapeInvoiceHTML(item.description||"")+'</span><strong>'+formatInvoiceIDR(item.amount||0)+'</strong></div>'
+      ).join("");
+      const canMarkPaid=status!=="PAID"&&status!=="CANCELLED";
+      detail.innerHTML=
+        '<article class="gmtc-invoice-paper gmtc-invoice-admin-detail">'+
+        '<div class="gmtc-invoice-brand">GMTC <small>INVOICE DETAIL</small></div>'+
+        '<div class="gmtc-invoice-meta"><b>'+escapeInvoiceHTML(invoice.invoiceNumber||invoice.id)+'</b><span>'+escapeInvoiceHTML(invoice.customerName||"Member")+'</span></div>'+
+        '<h4>'+escapeInvoiceHTML(invoice.shortDescription||"")+'</h4>'+
+        '<pre>'+escapeInvoiceHTML(invoice.classDescription||"")+'</pre>'+
+        '<div class="gmtc-invoice-line"><span>Subtotal</span><strong>'+formatInvoiceIDR(invoice.subtotal||0)+'</strong></div>'+
+        itemRows+
+        '<div class="gmtc-invoice-grand"><span>TOTAL</span><strong>'+formatInvoiceIDR(invoice.totalAmount||0)+'</strong></div>'+
+        '<p><b>Status:</b> '+escapeInvoiceHTML(status)+'</p>'+
+        (canMarkPaid?'<button type="button" class="admin-btn" id="adminConfirmInvoicePaid">MARK AS PAID</button>':
+          '<p>'+ (status==="PAID"?"Pembayaran sudah ditandai PAID.":"Invoice dibatalkan; status tidak dapat diubah menjadi PAID.")+'</p>')+
+        '</article>';
+      const markButton=detail.querySelector("#adminConfirmInvoicePaid");
+      if(markButton)markButton.onclick=async()=>{
+        if(!confirm("Pastikan dana invoice "+(invoice.invoiceNumber||invoice.id)+" sudah diterima. Ubah status menjadi PAID?"))return;
+        markButton.disabled=true;
+        markButton.textContent="Updating...";
+        try{
+          const batch=writeBatch(db);
+          const eventRef=doc(collection(db,"invoiceEvents"));
+          batch.update(doc(db,"invoices",invoice.id),{
+            status:"PAID",
+            paidAt:serverTimestamp(),
+            paidBy:auth.currentUser.uid,
+            updatedAt:serverTimestamp()
+          });
+          batch.set(eventRef,{
+            invoiceId:invoice.id,
+            userId:invoice.userId||"",
+            fromStatus:status,
+            toStatus:"PAID",
+            actorId:auth.currentUser.uid,
+            createdAt:serverTimestamp(),
+            note:"Payment manually verified and marked PAID by Admin"
+          });
+          await batch.commit();
+          alert("Status invoice berhasil diubah menjadi PAID.");
+          await loadAdminInvoiceStatus();
+        }catch(error){
+          console.error("Update invoice status failed:",error);
+          alert(error.message||"Gagal memperbarui status invoice.");
+          markButton.disabled=false;
+          markButton.textContent="MARK AS PAID";
+        }
+      };
+    };
+
+    workspace.querySelectorAll(".gmtc-invoice-open-btn[data-open-invoice]").forEach(button=>{
+      button.onclick=()=>openInvoice(button.dataset.openInvoice);
     });
-  }catch(error){console.error(error);workspace.innerHTML='<p>Gagal memuat invoice: '+escapeInvoiceHTML(error.message)+'</p>';}
+  }catch(error){
+    console.error(error);
+    workspace.innerHTML='<p>Gagal memuat invoice: '+escapeInvoiceHTML(error.message)+'</p>';
+  }
 }
