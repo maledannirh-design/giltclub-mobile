@@ -1503,13 +1503,13 @@ function initInvoiceAdmin(){
     try{
       const data={...selectedPreview,status:"UNPAID",createdBy:auth.currentUser.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
       const invoiceRef=doc(db,"invoices",data.invoiceNumber);
+      const eventRef=doc(collection(db,"invoiceEvents"));
       await runTransaction(db,async transaction=>{
         const existing=await transaction.get(invoiceRef);
         if(existing.exists())throw new Error("Nomor invoice sudah digunakan. Masukkan nomor invoice yang berbeda.");
         transaction.set(invoiceRef,data);
+        transaction.set(eventRef,{invoiceId:data.invoiceNumber,userId:data.userId,fromStatus:null,toStatus:"UNPAID",actorId:auth.currentUser.uid,createdAt:serverTimestamp(),note:"Invoice created"});
       });
-      const eventRef=doc(collection(db,"invoiceEvents"));
-      await setDoc(eventRef,{invoiceId:data.invoiceNumber,userId:data.userId,fromStatus:null,toStatus:"UNPAID",actorId:auth.currentUser.uid,createdAt:serverTimestamp(),note:"Invoice created"});
       alert("Invoice berhasil disimpan dan dikirim ke Inbox G-Wallet member.");
       ["invoiceNumberInput","invoiceShortDescription","invoiceClassDescription"].forEach(id=>document.getElementById(id).value="");
       document.getElementById("invoiceSubtotal").value="0";
@@ -1517,7 +1517,7 @@ function initInvoiceAdmin(){
     }catch(error){console.error("Invoice save failed:",error);alert(error.message||"Gagal menyimpan invoice.");}
     finally{saveBtn.textContent="Save & Send";saveBtn.disabled=!selectedPreview;}
   };
-  document.getElementById("invoiceCreateTab").onclick=()=>{document.getElementById("invoiceAdminWorkspace").innerHTML=document.getElementById("invoiceAdminWorkspace").dataset.createHtml||document.getElementById("invoiceAdminWorkspace").innerHTML;};
+  document.getElementById("invoiceCreateTab").onclick=()=>renderAdmin();
   document.getElementById("invoiceStatusTab").onclick=loadAdminInvoiceStatus;
   addItem();
 }
