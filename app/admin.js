@@ -11,6 +11,7 @@ import {
   serverTimestamp,
   setDoc,
   deleteField,
+  deleteDoc,
   writeBatch,
   runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -1569,7 +1570,34 @@ async function loadAdminInvoiceStatus(){
         '<p><b>Status:</b> '+escapeInvoiceHTML(status)+'</p>'+
         (canMarkPaid?'<button type="button" class="admin-btn" id="adminConfirmInvoicePaid">MARK AS PAID</button>':
           '<p>'+ (status==="PAID"?"Pembayaran sudah ditandai PAID.":"Invoice dibatalkan; status tidak dapat diubah menjadi PAID.")+'</p>')+
+        '<button type="button" class="admin-btn gmtc-invoice-delete-btn" id="adminDeleteInvoice">DELETE INVOICE</button>'+
         '</article>';
+      const deleteButton=detail.querySelector("#adminDeleteInvoice");
+      if(deleteButton)deleteButton.onclick=async()=>{
+        const invoiceLabel=invoice.invoiceNumber||invoice.id;
+        if(!confirm("HAPUS INVOICE "+invoiceLabel+"? Invoice ini juga akan hilang dari Inbox member dan riwayat event invoice akan dihapus. Tindakan ini tidak dapat dibatalkan."))return;
+        deleteButton.disabled=true;
+        deleteButton.textContent="Deleting...";
+        try{
+          const eventSnap=await getDocs(query(
+            collection(db,"invoiceEvents"),
+            where("invoiceId","==",invoice.id)
+          ));
+          if(eventSnap.size>499)throw new Error("Terlalu banyak riwayat event untuk dihapus sekaligus. Hubungi developer.");
+          const batch=writeBatch(db);
+          batch.delete(doc(db,"invoices",invoice.id));
+          eventSnap.docs.forEach(eventDoc=>batch.delete(eventDoc.ref));
+          await batch.commit();
+          alert("Invoice berhasil dihapus dan tidak lagi tampil di Inbox member.");
+          await loadAdminInvoiceStatus();
+        }catch(error){
+          console.error("Delete invoice failed:",error);
+          alert(error.message||"Gagal menghapus invoice.");
+          deleteButton.disabled=false;
+          deleteButton.textContent="DELETE INVOICE";
+        }
+      };
+
       const markButton=detail.querySelector("#adminConfirmInvoicePaid");
       if(markButton)markButton.onclick=async()=>{
         if(!confirm("Pastikan dana invoice "+(invoice.invoiceNumber||invoice.id)+" sudah diterima. Ubah status menjadi PAID?"))return;
