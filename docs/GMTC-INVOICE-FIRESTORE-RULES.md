@@ -1,87 +1,38 @@
-# GMTC Invoice — Firestore Rules Patch
+# GMTC Invoice — Firestore Rules Baseline
 
-Apply this patch to the existing rules in Firebase Console. Do not replace unrelated collection rules.
+## Approved baseline
 
-## 1. Add these matches before the recursive TEMP OPEN ACCESS match
+Use the Firestore Rules version explicitly supplied and approved by the project owner on 29 December 2026 as the current baseline.
 
-```javascript
-    /* =========================
-       GMTC INVOICES
-    ========================= */
-
-    match /invoices/{invoiceId} {
-      allow read: if isAdmin()
-        || (isLoggedIn() && resource.data.userId == request.auth.uid);
-
-      // Invoice number is also the document ID.
-      // A duplicate number cannot create a second invoice.
-      allow create: if isAdmin()
-        && request.resource.data.invoiceNumber == invoiceId
-        && request.resource.data.userId is string
-        && request.resource.data.totalAmount is number
-        && request.resource.data.status == "UNPAID";
-
-      // Member may only report payment. They cannot alter amount,
-      // recipient, invoice number, description, or line items.
-      allow update: if isAdmin()
-        || (
-          isLoggedIn()
-          && resource.data.userId == request.auth.uid
-          && resource.data.status == "UNPAID"
-          && request.resource.data.status == "WAITING_CONFIRMATION"
-          && request.resource.data
-            .diff(resource.data)
-            .affectedKeys()
-            .hasOnly(["status", "memberMarkedPaidAt", "updatedAt"])
-        );
-
-      allow delete: if false;
-    }
-
-    match /invoiceEvents/{eventId} {
-      allow read: if isAdmin()
-        || (isLoggedIn() && resource.data.userId == request.auth.uid);
-
-      allow create: if isAdmin()
-        || (
-          isLoggedIn()
-          && request.resource.data.userId == request.auth.uid
-          && request.resource.data.actorId == request.auth.uid
-          && request.resource.data.fromStatus == "UNPAID"
-          && request.resource.data.toStatus == "WAITING_CONFIRMATION"
-        );
-
-      allow update, delete: if false;
-    }
-```
-
-## 2. Important: exclude invoice collections from TEMP OPEN ACCESS
-
-Replace the existing block:
+**Do not replace, remove, narrow, or rewrite the existing TEMP OPEN ACCESS block as part of the invoice feature.** The approved block is:
 
 ```javascript
-    match /{document=**} {
-      allow read, write: if request.auth != null;
-    }
+match /{document=**} {
+  allow read, write: if request.auth != null;
+}
 ```
 
-with:
+Do not use `document.matches(...)` with this recursive wildcard. The wildcard variable is a path, and the proposed expression was invalid.
 
-```javascript
-    match /{document=**} {
-      allow read, write: if request.auth != null
-        && !document.matches("invoices/.*")
-        && !document.matches("invoiceEvents/.*");
-    }
-```
+## Important behavior of the approved baseline
 
-Keep the later SUPER ADMIN FULL ACCESS block unchanged. Admin/Supercoach retain their existing full access.
+Firestore combines matching `allow` statements with OR logic. Because TEMP OPEN ACCESS grants read/write to every authenticated user, the explicit `invoices` and `invoiceEvents` rules do not restrict authenticated members while this wildcard remains active.
 
-## 3. Notes
+The invoice workflow therefore currently relies on the GMTC application UI to expose invoice creation and administration only to Admin/Supercoach, and to present members with the intended payment-reporting action.
 
-- The invoice document ID is the manually entered invoice number, so uniqueness is enforced by Firestore document identity.
-- Members can read only invoices where userId matches their authenticated UID.
-- Member payment confirmation is only UNPAID → WAITING_CONFIRMATION.
-- Admin/Supercoach verifies the transfer and marks PAID.
-- This patch preserves the other collection rules and excludes only invoices and invoiceEvents from the broad authenticated-user wildcard.
-- Publish the updated rules in Firebase Console before testing the live invoice workflow.
+This is a conscious project-owner choice for the current GMTC rollout. It is **not equivalent to backend-enforced invoice restrictions**: an authenticated user with direct access to Firestore could potentially bypass the UI and write invoice documents. Do not claim that the invoice collections are protected from direct client writes under this baseline.
+
+## Invoice workflow expected by the application
+
+- Admin/Supercoach manually enters one unique invoice number for one member.
+- Invoice document ID equals the manually entered invoice number.
+- Admin previews the invoice before saving and sending it to that member's G-Wallet Inbox.
+- Member can use the app UI to report payment; this changes the displayed status to `WAITING_CONFIRMATION`.
+- Admin/Supercoach checks the actual bank/e-wallet receipt and manually marks the invoice `PAID`.
+- A member's payment claim is not treated as proof that funds have arrived.
+
+## Change control
+
+- Preserve the approved Firestore Rules baseline unless the project owner explicitly asks to change it.
+- Do not modify unrelated access for bookings, schedules, deposits, wallet, chat rooms, tournaments, users, or other collections when implementing invoice UI.
+- Any future Rules hardening must be proposed separately, with a collection-by-collection access audit and explicit approval before publishing.
