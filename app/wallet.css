@@ -633,3 +633,32 @@ body.light .ledger-filter button:hover{
 .paylater-camera-video{width:100%;max-height:55vh;min-height:220px;object-fit:cover;border-radius:14px;background:#111;}
 .paylater-camera-status{font-size:12px;margin:12px 0;}
 .paylater-camera-close{width:100%;padding:12px;border:0;border-radius:12px;background:var(--color-primary);color:#fff;font-weight:700;}
+
+
+/* GMTC invoice inbox */
+.wallet-invoice-page{max-width:760px;margin:0 auto;padding:16px;color:var(--color-text,#243b2d);}
+.wallet-invoice-page h2{margin:16px 0 6px;}
+.wallet-invoice-page>p{opacity:.7;font-size:13px;}
+.wallet-invoice-back{border:1px solid var(--color-border,#ddd);border-radius:12px;padding:9px 13px;background:var(--color-card,#fff);color:inherit;font-weight:700;}
+.wallet-invoice-list{display:grid;gap:10px;margin-top:18px;}
+.wallet-invoice-list-item{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:15px;border:1px solid var(--color-border,#ddd);border-radius:15px;background:var(--color-card,#fff);color:inherit;}
+.wallet-invoice-list-item span{display:grid;gap:5px;}.wallet-invoice-list-item span:last-child{text-align:right;}
+.wallet-invoice-list-item small{font-size:11px;opacity:.65;}
+.wallet-invoice-paper{margin:16px 0;padding:22px;border:1px solid #e6dfd0;border-radius:18px;background:#fffdf7;color:#263c30;box-shadow:0 8px 24px rgba(0,0,0,.07);}
+.wallet-invoice-brand{font-weight:900;font-size:24px;letter-spacing:2px;color:#23583d;display:flex;justify-content:space-between;align-items:center;}
+.wallet-invoice-brand small{font-size:10px;letter-spacing:3px;}
+.wallet-invoice-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0;padding-bottom:12px;border-bottom:1px solid #e8e1d4;font-size:12px;}
+.wallet-invoice-paper pre{white-space:pre-wrap;font:inherit;font-size:13px;line-height:1.6;color:#526457;}
+.wallet-invoice-line,.wallet-invoice-grand{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #eee8dc;font-size:13px;}
+.wallet-invoice-grand{margin-top:8px;border:0;border-top:2px solid #315b43;padding-top:14px;font-size:16px;font-weight:900;}
+.wallet-invoice-status{margin-top:12px;font-size:11px;font-weight:800;letter-spacing:1px;}
+.wallet-invoice-empty,.wallet-invoice-confirmed{padding:18px;margin-top:16px;border-radius:14px;background:var(--color-card,#fff);font-size:13px;}
+.wallet-invoice-paid-btn{width:100%;padding:15px;border:0;border-radius:14px;background:#245b3e;color:#fff;font-weight:800;}
+.wallet-invoice-payment{padding:14px;border:1px solid var(--color-border,#ddd);border-radius:16px;margin:14px 0;}
+.wallet-invoice-payment h3{margin:0 0 12px;}
+.wallet-invoice-payment>button{display:inline-flex;align-items:center;gap:8px;margin:4px;padding:8px 10px;border:1px solid #ddd;border-radius:10px;background:#fff;color:#263c30;}
+.wallet-invoice-payment>button img{width:48px;height:28px;object-fit:contain;}
+.wallet-invoice-payment #walletPaymentInfo{margin-top:12px;padding:12px;background:#fffdf7;color:#263c30;border-radius:12px;font-size:13px;}
+.wallet-qris-image{display:block;width:min(100%,240px);margin:12px auto;}
+.wallet-invoice-payment #walletPaymentInfo button{display:block;margin-top:10px;padding:8px 12px;border:0;border-radius:8px;background:#245b3e;color:#fff;}
+@media(max-width:480px){.wallet-invoice-paper{padding:16px;}.wallet-invoice-list-item{padding:12px;font-size:12px;}}
