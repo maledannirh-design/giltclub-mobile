@@ -34,6 +34,8 @@ const MEMBERSHIP = {
     annualFee: "Biaya tahunan",
     continue: "LANJUTKAN PEMBAYARAN",
     paid: "PEMBAYARAN SUKSES",
+    granted: "MEMBERSHIP DIAKTIFKAN",
+    grantedNote: "Membership diberikan oleh Administrasi GMTC.",
     activeStatus: "Status Membership Anda",
     expires: "Berlaku sampai",
     locked: "Pilihan membership sudah dikunci untuk periode ini.",
@@ -75,6 +77,8 @@ const MEMBERSHIP = {
     annualFee: "Annual fee",
     continue: "CONTINUE TO PAYMENT",
     paid: "PAYMENT SUCCESSFUL",
+    granted: "MEMBERSHIP ACTIVATED",
+    grantedNote: "Membership granted by GMTC Administration.",
     activeStatus: "Your Membership Status",
     expires: "Valid until",
     locked: "Membership selection is locked for this period.",
@@ -118,11 +122,14 @@ function hasVvipEligibility(userData){
 }
 
 function hasActiveMembershipPayment(userData){
-  if(userData[PAYMENT_FIELD] === true) return true;
   const expiry = userData.membershipExpiresAt?.toDate
     ? userData.membershipExpiresAt.toDate()
     : (userData.membershipExpiresAt ? new Date(userData.membershipExpiresAt) : null);
-  return Boolean(userData.membershipPaidAt && expiry && expiry > new Date());
+  const expiryActive = Boolean(expiry && expiry > new Date());
+  if(userData.membershipGrantSource === "ADMIN_GRANTED" && expiryActive) return true;
+  // Preserve the existing purchased-membership flag behavior.
+  if(userData[PAYMENT_FIELD] === true) return true;
+  return Boolean(userData.membershipPaidAt && expiryActive);
 }
 function bindFlip(card){
   if(!card || card.dataset.bound === "true") return;
@@ -204,6 +211,7 @@ function planMarkup(plan,t,userData,isPaid){
   const title=isVvip?t.vvip:t.regular;
   const benefits=isVvip?t.vvipBenefits:t.regularBenefits;
   const selected=isPaid && userData.membership===plan.id;
+  const isAdminGranted=selected && userData.membershipGrantSource==="ADMIN_GRANTED";
   const locked=isPaid && !selected;
   const cardName=userData.nama_kartu || userData.fullName || "-";
   const expires=userData.membershipExpiresAt;
@@ -223,11 +231,12 @@ function planMarkup(plan,t,userData,isPaid){
       <div class="membership-price-row"><strong>${rupiah(plan.price)}</strong><span>/ ${t.yearly}</span></div>
       <ul class="membership-benefits">${benefits.map(item=>`<li>${item}</li>`).join("")}</ul>
       ${selected ? `
-        <div class="membership-payment-success">
-          <strong><span>✓</span> ${t.paid}</strong>
+        <div class="membership-payment-success ${isAdminGranted?"membership-admin-granted":""}">
+          <strong><span>✓</span> ${isAdminGranted?t.granted:t.paid}</strong>
           <p>${t.activeStatus}: <b>${title}</b></p>
           <p>${t.cardName}: <b>${escapeHtml(cardName)}</b></p>
           <p>${t.expires}: <b>${formatDate(expires)}</b></p>
+          ${isAdminGranted?'<p class="membership-grant-note">'+t.grantedNote+'</p>':""}
         </div>
       ` : locked ? `
         <div class="membership-locked-status"><span>🔒</span> ${t.locked}</div>
@@ -325,8 +334,7 @@ async function purchaseMembership(type,button){
       const balance=Number(userData.walletBalance||0);
       if(balance<plan.price)throw new Error("INSUFFICIENT_BALANCE");
 
-      const now=new Date();
-      const expiresAt=new Date(now.getTime()+365*24*60*60*1000);
+      const expiresAt=new Date(2027,11,31,23,59,59,999);
       const newBalance=balance-plan.price;
       transaction.update(userRef,{
         walletBalance:newBalance,
@@ -334,6 +342,10 @@ async function purchaseMembership(type,button){
         membershipPaidAt:serverTimestamp(),
         membershipExpiresAt:expiresAt,
         [PAYMENT_FIELD]:true,
+        membershipGrantSource:"PURCHASED",
+        membershipGrantedAt:null,
+        membershipGrantedBy:null,
+        membershipGrantReason:null,
         nama_kartu:name,
         paylaterLimit:Number(plan.paylaterLimit)||0
       });
