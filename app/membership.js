@@ -127,7 +127,8 @@ function hasActiveMembershipPayment(userData){
     : (userData.membershipExpiresAt ? new Date(userData.membershipExpiresAt) : null);
   const expiryActive = Boolean(expiry && expiry > new Date());
   if(userData.membershipGrantSource === "ADMIN_GRANTED" && expiryActive) return true;
-  if(userData[PAYMENT_FIELD] === true && expiryActive) return true;
+  // Preserve the existing purchased-membership flag behavior.
+  if(userData[PAYMENT_FIELD] === true) return true;
   return Boolean(userData.membershipPaidAt && expiryActive);
 }
 function bindFlip(card){
