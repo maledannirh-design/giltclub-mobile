@@ -25,8 +25,8 @@ export function renderMemberCard(userData){
   const fullName=escapeCardText(userData.nama_kartu||userData.fullName||"MEMBER");
   const memberCode=escapeCardText(userData.memberCode||"-");
   const backCardUrl=userData.membership==="VVIP"
-    ?"https://raw.githubusercontent.com/maledannirh-design/giltclub-mobile/main/app/image/card/vvip_card_back.png"
-    :"https://raw.githubusercontent.com/maledannirh-design/giltclub-mobile/main/app/image/card/member_card_back.png";
+    ?"https://raw.githubusercontent.com/maledannirh-design/giltclub-mobile/main/app/image/card/vvip_card_back.webp"
+    :"https://raw.githubusercontent.com/maledannirh-design/giltclub-mobile/main/app/image/card/member_card_back.webp";
 
   return `
     <div class="membership-card-flip" data-card-flip>
