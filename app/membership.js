@@ -93,7 +93,7 @@ const MEMBERSHIP = {
 
 const PLANS = [
   { id: "VVIP", price: 75000, paylaterLimit: 350000, front: "./image/card/vvip_card.webp", back: "./image/card/vvip_card_back.png" },
-  { id: "MEMBER", price: 50000, paylaterLimit: 200000, front: "./image/card/member_card.webp", back: "./image/card/member_card_back.png" }
+  { id: "MEMBER", price: 50000, paylaterLimit: 200000, front: "./image/card/member_card.webp", back: "./image/card/member_card_back.webp" }
 ];
 
 const CONCIERGE_PHONE = "6282253704720";
