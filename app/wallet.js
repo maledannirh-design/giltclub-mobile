@@ -609,8 +609,27 @@ async function renderWalletInvoiceInbox(){
     page.querySelectorAll("[data-invoice-id]").forEach(btn=>btn.onclick=()=>renderWalletInvoiceDetail(invoices.find(d=>d.id===btn.dataset.invoiceId)));
   }catch(error){console.error(error);content.innerHTML='<div class="wallet-invoice-page"><button class="wallet-invoice-back" onclick="renderWallet(true)">← Kembali</button><p>Gagal memuat Inbox: '+invoiceEscape(error.message)+'</p></div>';}
 }
+let invoiceStatusRefreshHandler=null;
 function renderWalletInvoiceDetail(d){
   const content=document.getElementById("content");if(!d||!content)return;
+  if(invoiceStatusRefreshHandler){
+    document.removeEventListener("visibilitychange",invoiceStatusRefreshHandler);
+    window.removeEventListener("focus",invoiceStatusRefreshHandler);
+  }
+  invoiceStatusRefreshHandler=async()=>{
+    if(document.visibilityState&&document.visibilityState!=="visible")return;
+    try{
+      const latest=await getDoc(doc(db,"invoices",d.id));
+      if(!latest.exists())return;
+      const latestStatus=latest.data().status||"UNPAID";
+      if(latestStatus!==d.status){
+        d={...d,...latest.data()};
+        renderWalletInvoiceDetail(d);
+      }
+    }catch(error){console.warn("Invoice status refresh skipped:",error);}
+  };
+  document.addEventListener("visibilitychange",invoiceStatusRefreshHandler);
+  window.addEventListener("focus",invoiceStatusRefreshHandler);
   const itemRows=(d.items||[]).map(item=>'<div class="wallet-invoice-line"><span>'+invoiceEscape(item.description)+'</span><b>'+invoiceMoney(item.amount)+'</b></div>').join("");
   const isPaid=d.status==="PAID";
   const paymentHtml='<section class="wallet-invoice-payment"><h3>Metode Pembayaran</h3><div class="wallet-invoice-payment-methods"><button type="button" data-payment="dana"><img src="./image/payment/dana.png" alt="DANA"><span>DANA / QRIS</span></button><button type="button" data-payment="mandiri"><img src="./image/payment/mandiri.png" alt="Mandiri"><span>Mandiri</span></button><button type="button" data-payment="bca"><img src="./image/payment/bca.png" alt="BCA"><span>BCA</span></button></div><div id="walletPaymentInfo"></div></section>';
