@@ -533,3 +533,34 @@ html[data-theme="dark"] .admin-container hr {
 .gmtc-invoice-status-card strong{font-size:10px;align-self:start;}
 .status-unpaid{color:#b7791f;}.status-waiting_confirmation{color:#2563eb;}.status-paid{color:#15803d;}.status-cancelled{color:#777;}
 @media(max-width:520px){.gmtc-invoice-grid{grid-template-columns:1fr;}.gmtc-invoice-wide{grid-column:auto;}.gmtc-invoice-item-row{grid-template-columns:1fr 100px 34px;}.gmtc-invoice-tabs .admin-btn{font-size:12px;padding:10px 6px;}}
+
+
+/* GMTC invoice status interaction */
+.gmtc-invoice-status-card{
+  cursor:pointer;
+  transition:border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.gmtc-invoice-status-card:hover,
+.gmtc-invoice-status-card:focus-visible{
+  border-color:var(--color-primary,#245b3e);
+  outline:none;
+  transform:translateY(-1px);
+  box-shadow:0 6px 18px rgba(0,0,0,.08);
+}
+.gmtc-invoice-open-hint{
+  font-size:10px;
+  opacity:.6;
+}
+.gmtc-invoice-admin-detail{
+  margin-bottom:16px;
+}
+.gmtc-invoice-admin-detail #adminConfirmInvoicePaid{
+  width:100%;
+  margin-top:14px;
+  background:#245b3e;
+  color:#fff;
+}
+.gmtc-invoice-admin-detail #adminConfirmInvoicePaid:disabled{
+  opacity:.6;
+  cursor:wait;
+}
