@@ -583,3 +583,18 @@ html[data-theme="dark"] .admin-container hr {
   z-index:2;
 }
 .gmtc-invoice-open-btn:active{transform:scale(.99);}
+
+.gmtc-invoice-admin-detail .gmtc-invoice-delete-btn{
+  width:100%;
+  margin-top:9px;
+  background:#fff;
+  color:#b42318;
+  border:1px solid #b42318;
+}
+.gmtc-invoice-admin-detail .gmtc-invoice-delete-btn:hover{
+  background:#fff4f2;
+}
+.gmtc-invoice-admin-detail .gmtc-invoice-delete-btn:disabled{
+  opacity:.55;
+  cursor:wait;
+}
