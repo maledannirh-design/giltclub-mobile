@@ -564,3 +564,22 @@ html[data-theme="dark"] .admin-container hr {
   opacity:.6;
   cursor:wait;
 }
+
+.gmtc-invoice-open-btn{
+  grid-column:1/-1;
+  display:block;
+  width:100%;
+  min-height:40px;
+  padding:10px 14px;
+  border:0;
+  border-radius:10px;
+  background:#159fca;
+  color:#fff;
+  font-size:12px;
+  font-weight:800;
+  cursor:pointer;
+  pointer-events:auto;
+  position:relative;
+  z-index:2;
+}
+.gmtc-invoice-open-btn:active{transform:scale(.99);}
