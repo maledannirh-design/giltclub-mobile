@@ -289,6 +289,30 @@ document.getElementById("loadUsersBtn").onclick = async () => {
 };
 
   document.getElementById("adminBalanceAdjustment").insertAdjacentHTML("beforebegin", `
+    <section class="admin-card gmtc-membership-grant-admin" id="adminMembershipGrantCard">
+      <h3>Membership Management</h3>
+      <p>Berikan membership Regular atau VVIP secara manual kepada member. Masa berlaku ditetapkan sampai 31 December 2027.</p>
+      <button type="button" class="admin-btn" id="loadGrantMembersBtn">LOAD MEMBERS</button>
+      <div class="gmtc-membership-grant-form">
+        <label>Assign To
+          <select id="grantMembershipMember">
+            <option value="">Load members terlebih dahulu</option>
+          </select>
+        </label>
+        <label>Membership Type
+          <select id="grantMembershipType">
+            <option value="VVIP">VVIP</option>
+            <option value="MEMBER">Regular</option>
+          </select>
+        </label>
+        <label>Card Name
+          <input id="grantMembershipCardName" maxlength="28" placeholder="Nama pada kartu">
+        </label>
+        <div class="gmtc-membership-grant-expiry">Valid until: <strong>31 December 2027</strong></div>
+        <button type="button" class="admin-btn" id="grantMembershipBtn" disabled>GRANT MEMBERSHIP</button>
+        <div id="grantMembershipStatus" role="status"></div>
+      </div>
+    </section>
     <section class="admin-card gmtc-invoice-admin">
       <h3>Invoice Management</h3>
       <div class="gmtc-invoice-tabs">
@@ -315,6 +339,7 @@ document.getElementById("loadUsersBtn").onclick = async () => {
     </section>
   `);
   initInvoiceAdmin();
+  initAdminMembershipGrant();
 
   await initBroadcastUI();
 }
@@ -1641,3 +1666,106 @@ async function loadAdminInvoiceStatus(){
     workspace.innerHTML='<p>Gagal memuat invoice: '+escapeInvoiceHTML(error.message)+'</p>';
   }
 }
+
+
+/* =====================================================
+   ADMIN-GRANTED MEMBERSHIP
+===================================================== */
+function escapeMembershipAdminHTML(value){
+  return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+}
+
+function initAdminMembershipGrant(){
+  const loadBtn=document.getElementById("loadGrantMembersBtn");
+  const memberSelect=document.getElementById("grantMembershipMember");
+  const typeSelect=document.getElementById("grantMembershipType");
+  const cardNameInput=document.getElementById("grantMembershipCardName");
+  const grantBtn=document.getElementById("grantMembershipBtn");
+  const status=document.getElementById("grantMembershipStatus");
+  if(!loadBtn||!memberSelect||!grantBtn)return;
+
+  loadBtn.onclick=async()=>{
+    loadBtn.disabled=true;
+    loadBtn.textContent="LOADING MEMBERS...";
+    status.textContent="";
+    try{
+      const snap=await getDocs(collection(db,"users"));
+      const members=snap.docs
+        .map(userDoc=>({id:userDoc.id,...userDoc.data()}))
+        .filter(member=>!["ADMIN","SUPERCOACH"].includes(String(member.role||"").toUpperCase()))
+        .sort((a,b)=>String(a.fullName||a.username||"").localeCompare(String(b.fullName||b.username||"")));
+      memberSelect.innerHTML='<option value="">Pilih member</option>'+members.map(member=>{
+        const label=member.fullName||member.username||member.nama_kartu||member.id;
+        return '<option value="'+escapeMembershipAdminHTML(member.id)+'" data-card-name="'+escapeMembershipAdminHTML(member.nama_kartu||member.fullName||member.username||"")+'">'+escapeMembershipAdminHTML(label)+(member.username&&member.fullName?" (@"+escapeMembershipAdminHTML(member.username)+")":"")+'</option>';
+      }).join("");
+      status.textContent=members.length+" member berhasil dimuat.";
+    }catch(error){
+      console.error("Load membership grant members failed:",error);
+      status.textContent="Gagal memuat member: "+(error.message||"Unknown error");
+    }finally{
+      loadBtn.disabled=false;
+      loadBtn.textContent="REFRESH MEMBER LIST";
+    }
+  };
+
+  memberSelect.onchange=()=>{
+    const option=memberSelect.selectedOptions[0];
+    cardNameInput.value=option?.dataset.cardName||"";
+    grantBtn.disabled=!memberSelect.value;
+  };
+
+  grantBtn.onclick=async()=>{
+    const memberId=memberSelect.value;
+    const type=typeSelect.value;
+    if(!memberId){alert("Pilih member terlebih dahulu.");return;}
+    const memberLabel=memberSelect.selectedOptions[0]?.textContent||memberId;
+    const plan=type==="VVIP"?"VVIP":"Regular";
+    if(!confirm("Berikan "+plan+" Membership kepada "+memberLabel+" sampai 31 December 2027?"))return;
+    grantBtn.disabled=true;
+    grantBtn.textContent="ACTIVATING...";
+    status.textContent="Memproses aktivasi membership...";
+    try{
+      const adminSnap=await getDoc(doc(db,"users",auth.currentUser.uid));
+      const adminRole=adminSnap.exists()?String(adminSnap.data().role||"").toUpperCase():"";
+      if(!["ADMIN","SUPERCOACH"].includes(adminRole))throw new Error("Akses Admin/Supercoach diperlukan.");
+
+      const memberRef=doc(db,"users",memberId);
+      const memberSnap=await getDoc(memberRef);
+      if(!memberSnap.exists())throw new Error("Data member tidak ditemukan.");
+      const memberData=memberSnap.data()||{};
+      const expiry=memberData.membershipExpiresAt?.toDate
+        ? memberData.membershipExpiresAt.toDate()
+        : (memberData.membershipExpiresAt?new Date(memberData.membershipExpiresAt):null);
+      const currentlyActive=Boolean(expiry&&expiry>new Date()&&memberData.membership);
+      if(currentlyActive)throw new Error("Member masih memiliki membership aktif sampai "+expiry.toLocaleDateString("id-ID")+". Tidak ada data yang diubah.");
+
+      const cardName=String(cardNameInput.value||memberData.nama_kartu||memberData.fullName||memberData.username||"").trim().replace(/\\s+/g," ");
+      if(!cardName)throw new Error("Nama kartu wajib diisi.");
+      const expiresAt=new Date(2027,11,31,23,59,59,999);
+      const paylaterLimit=type==="VVIP"?350000:200000;
+      await updateDoc(memberRef,{
+        membership:type,
+        membershipExpiresAt:expiresAt,
+        nama_kartu:cardName,
+        paylaterLimit,
+        membershipGrantSource:"ADMIN_GRANTED",
+        membershipGrantedAt:serverTimestamp(),
+        membershipGrantedBy:auth.currentUser.uid,
+        membershipGrantReason:"CLASS_PACKAGE_BONUS"
+      });
+      status.textContent=plan+" membership berhasil diberikan kepada "+memberLabel+". Berlaku sampai 31 December 2027.";
+      alert("Membership "+plan+" berhasil diaktifkan untuk "+memberLabel+".");
+      memberSelect.value="";
+      cardNameInput.value="";
+      grantBtn.disabled=true;
+    }catch(error){
+      console.error("Grant membership failed:",error);
+      status.textContent=error.message||"Gagal memberikan membership.";
+      alert(error.message||"Gagal memberikan membership.");
+    }finally{
+      grantBtn.textContent="GRANT MEMBERSHIP";
+      grantBtn.disabled=!memberSelect.value;
+    }
+  };
+}
+
