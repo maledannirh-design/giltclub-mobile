@@ -612,8 +612,9 @@ async function renderWalletInvoiceInbox(){
 function renderWalletInvoiceDetail(d){
   const content=document.getElementById("content");if(!d||!content)return;
   const itemRows=(d.items||[]).map(item=>'<div class="wallet-invoice-line"><span>'+invoiceEscape(item.description)+'</span><b>'+invoiceMoney(item.amount)+'</b></div>').join("");
-  const paymentHtml='<section class="wallet-invoice-payment"><h3>Metode Pembayaran</h3><button type="button" data-payment="dana"><img src="./image/payment/dana.png" alt="DANA"><span>DANA / QRIS</span></button><button type="button" data-payment="mandiri"><img src="./image/payment/mandiri.png" alt="Mandiri"><span>Mandiri</span></button><button type="button" data-payment="bca"><img src="./image/payment/bca.png" alt="BCA"><span>BCA</span></button><div id="walletPaymentInfo"></div></section>';
-  content.innerHTML='<div class="wallet-invoice-page"><button class="wallet-invoice-back" id="walletInvoiceListBack">← Inbox</button><article class="wallet-invoice-paper"><div class="wallet-invoice-brand">GMTC <small>INVOICE</small></div><div class="wallet-invoice-meta"><b>'+invoiceEscape(d.invoiceNumber||d.id)+'</b><span>'+invoiceEscape(d.customerName||"Member GMTC")+'</span></div><h3>'+invoiceEscape(d.shortDescription||"")+'</h3><pre>'+invoiceEscape(d.classDescription||"")+'</pre><div class="wallet-invoice-line"><span>Subtotal</span><b>'+invoiceMoney(d.subtotal)+'</b></div>'+itemRows+'<div class="wallet-invoice-grand"><span>TOTAL</span><b>'+invoiceMoney(d.totalAmount)+'</b></div><div class="wallet-invoice-status">STATUS: '+invoiceEscape(d.status||"UNPAID")+'</div></article>'+(d.status==="UNPAID"?paymentHtml:'<div class="wallet-invoice-confirmed">'+(d.status==="WAITING_CONFIRMATION"?"Pembayaran Anda sudah dikirim untuk konfirmasi Admin.":"Invoice ini berstatus "+invoiceEscape(d.status)+".")+'</div>')+(d.status==="UNPAID"?'<button type="button" id="walletInvoicePaidBtn" class="wallet-invoice-paid-btn">Saya Sudah Bayar</button>':"")+'</div>';
+  const isPaid=d.status==="PAID";
+  const paymentHtml='<section class="wallet-invoice-payment"><h3>Metode Pembayaran</h3><div class="wallet-invoice-payment-methods"><button type="button" data-payment="dana"><img src="./image/payment/dana.png" alt="DANA"><span>DANA / QRIS</span></button><button type="button" data-payment="mandiri"><img src="./image/payment/mandiri.png" alt="Mandiri"><span>Mandiri</span></button><button type="button" data-payment="bca"><img src="./image/payment/bca.png" alt="BCA"><span>BCA</span></button></div><div id="walletPaymentInfo"></div></section>';
+  content.innerHTML='<div class="wallet-invoice-page"><button class="wallet-invoice-back" id="walletInvoiceListBack">← Inbox</button><article class="wallet-invoice-paper"><div class="wallet-invoice-brand">GMTC <small>INVOICE</small></div><div class="wallet-invoice-meta"><b>'+invoiceEscape(d.invoiceNumber||d.id)+'</b><span>'+invoiceEscape(d.customerName||"Member GMTC")+'</span></div><h3>'+invoiceEscape(d.shortDescription||"")+'</h3><pre>'+invoiceEscape(d.classDescription||"")+'</pre><div class="wallet-invoice-line"><span>Subtotal</span><b>'+invoiceMoney(d.subtotal)+'</b></div>'+itemRows+'<div class="wallet-invoice-grand"><span>TOTAL</span><b>'+invoiceMoney(d.totalAmount)+'</b></div><div class="wallet-invoice-status">STATUS: '+(isPaid?"LUNAS":invoiceEscape(d.status||"UNPAID"))+'</div></article>'+(isPaid?'<div class="wallet-invoice-confirmed wallet-invoice-paid-confirmed">Invoice sudah LUNAS. Terima kasih.</div>':paymentHtml)+(isPaid?'<button type="button" id="walletInvoicePaidBtn" class="wallet-invoice-paid-btn" disabled>LUNAS</button>':'<button type="button" id="walletInvoicePaidBtn" class="wallet-invoice-paid-btn">Saya Sudah Bayar</button>')+'</div>';
   document.getElementById("walletInvoiceListBack").onclick=renderWalletInvoiceInbox;
   content.querySelectorAll("[data-payment]").forEach(btn=>btn.onclick=()=>{
     const info=document.getElementById("walletPaymentInfo"),method=btn.dataset.payment;
@@ -626,14 +627,29 @@ function renderWalletInvoiceDetail(d){
     info.querySelector("[data-copy-account]")?.addEventListener("click",()=>navigator.clipboard?.writeText(info.querySelector("[data-copy-account]").dataset.copyAccount).then(()=>alert("Nomor rekening disalin.")));
   });
   const paidBtn=document.getElementById("walletInvoicePaidBtn");
-  if(paidBtn)paidBtn.onclick=async()=>{
-    if(!confirm("Pastikan Anda sudah melakukan transfer di luar aplikasi. Kirim konfirmasi pembayaran ke Admin?"))return;
-    paidBtn.disabled=true;paidBtn.textContent="Mengirim...";
-    try{
-      const invoiceRef=doc(db,"invoices",d.id),eventRef=doc(collection(db,"invoiceEvents")),batch=writeBatch(db);
-      batch.update(invoiceRef,{status:"WAITING_CONFIRMATION",memberMarkedPaidAt:serverTimestamp(),updatedAt:serverTimestamp()});
-      batch.set(eventRef,{invoiceId:d.id,userId:auth.currentUser.uid,fromStatus:"UNPAID",toStatus:"WAITING_CONFIRMATION",actorId:auth.currentUser.uid,createdAt:serverTimestamp(),note:"Member reported payment"});
-      await batch.commit();d.status="WAITING_CONFIRMATION";renderWalletInvoiceDetail(d);
-    }catch(error){console.error(error);alert(error.message||"Gagal mengirim konfirmasi.");paidBtn.disabled=false;paidBtn.textContent="Saya Sudah Bayar";}
+  if(paidBtn&&!isPaid)paidBtn.onclick=async()=>{
+    if(!confirm("Pastikan Anda sudah melakukan transfer. WhatsApp Admin GMTC akan dibuka untuk konfirmasi pembayaran."))return;
+    const invoiceNumber=d.invoiceNumber||d.id;
+    const amount=invoiceMoney(d.totalAmount);
+    const message="halo admin gmtc,\\nsaya sudah melakukan pembayaran untuk invoice "+invoiceNumber+", senilai "+amount+"\\nmohon cek konfirmasi pembayaran";
+    const waUrl="https://wa.me/6282253704720?text="+encodeURIComponent(message);
+    // Open WhatsApp directly in the click gesture to avoid popup blocking.
+    window.open(waUrl,"_blank","noopener,noreferrer");
+
+    if(d.status==="UNPAID"){
+      paidBtn.disabled=true;paidBtn.textContent="Mengirim...";
+      try{
+        const invoiceRef=doc(db,"invoices",d.id),eventRef=doc(collection(db,"invoiceEvents")),batch=writeBatch(db);
+        batch.update(invoiceRef,{status:"WAITING_CONFIRMATION",memberMarkedPaidAt:serverTimestamp(),updatedAt:serverTimestamp()});
+        batch.set(eventRef,{invoiceId:d.id,userId:auth.currentUser.uid,fromStatus:"UNPAID",toStatus:"WAITING_CONFIRMATION",actorId:auth.currentUser.uid,createdAt:serverTimestamp(),note:"Member opened WhatsApp payment confirmation"});
+        await batch.commit();
+        d.status="WAITING_CONFIRMATION";
+        renderWalletInvoiceDetail(d);
+      }catch(error){
+        console.error(error);
+        alert("WhatsApp sudah dibuka, tetapi status invoice belum berhasil diperbarui: "+(error.message||"Unknown error"));
+        paidBtn.disabled=false;paidBtn.textContent="Saya Sudah Bayar";
+      }
+    }
   };
 }
