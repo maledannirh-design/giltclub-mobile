@@ -69,3 +69,20 @@
 .membership-upgrade-panel h3{margin:0 0 6px;font-size:17px}
 .membership-upgrade-panel p{font-size:12px;color:var(--color-text-muted,#66756b);margin:0 0 13px}
 .membership-upgrade-button{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:11px;background:#185c3a;color:#fff;text-decoration:none;font-size:12px;font-weight:800}
+
+
+/* Membership granted manually by GMTC Admin */
+.membership-admin-granted{
+  background:#eaf6ee;
+  border-color:rgba(22,128,68,.22);
+}
+.membership-admin-granted>strong{
+  color:#168044;
+}
+.membership-grant-note{
+  margin-top:7px!important;
+  padding-top:7px;
+  border-top:1px solid rgba(22,128,68,.16);
+  color:#47745a!important;
+  font-size:11px!important;
+}
