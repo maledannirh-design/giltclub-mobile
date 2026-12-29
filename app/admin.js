@@ -11,7 +11,8 @@ import {
   serverTimestamp,
   setDoc,
   deleteField,
-  writeBatch
+  writeBatch,
+  runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { sendAdminBroadcast } from "./broadcast.js";
 import { applyMutation } from "./services/mutationService.js";
@@ -285,6 +286,35 @@ document.getElementById("loadUsersBtn").onclick = async () => {
   await renderBalanceAdjustmentPanel();
   document.getElementById("adjustForm").style.display = "block";
 };
+
+  document.getElementById("adminBalanceAdjustment").insertAdjacentHTML("beforebegin", `
+    <section class="admin-card gmtc-invoice-admin">
+      <h3>Invoice Management</h3>
+      <div class="gmtc-invoice-tabs">
+        <button type="button" id="invoiceCreateTab" class="admin-btn">Create Invoice</button>
+        <button type="button" id="invoiceStatusTab" class="admin-btn">Invoice Status</button>
+      </div>
+      <div id="invoiceAdminWorkspace">
+        <div class="gmtc-invoice-grid">
+          <label>Invoice Number <input id="invoiceNumberInput" maxlength="80" placeholder="GTX-PC-2027-B0301"></label>
+          <label>Assign To <select id="invoiceMemberSelect"><option value="">Pilih satu member</option></select></label>
+          <label class="gmtc-invoice-wide">Short Description <input id="invoiceShortDescription" maxlength="140" placeholder="Private Tennis Class — Batch 03"></label>
+          <label class="gmtc-invoice-wide">Class Description <textarea id="invoiceClassDescription" rows="4" placeholder="Private Tennis Class&#10;Paket: 8x Meets&#10;Program: Upper Beginner to Intermediate&#10;Outdoor"></textarea></label>
+          <label>Subtotal (Rp) <input id="invoiceSubtotal" type="number" min="0" step="1" value="0"></label>
+        </div>
+        <div class="gmtc-invoice-items-head"><strong>Additional Items</strong><button type="button" id="invoiceAddItem">+ Add Item</button></div>
+        <div id="invoiceItemsList"></div>
+        <div class="gmtc-invoice-total" id="invoiceTotalPreview">Total: Rp 0</div>
+        <div class="gmtc-invoice-actions">
+          <button type="button" id="invoicePreviewBtn" class="admin-btn">Preview Invoice</button>
+          <button type="button" id="invoiceSaveBtn" class="admin-btn" disabled>Save &amp; Send</button>
+        </div>
+        <div id="invoicePreviewArea"></div>
+      </div>
+    </section>
+  `);
+  initInvoiceAdmin();
+
   await initBroadcastUI();
 }
 
@@ -1387,3 +1417,132 @@ window.rejectTopup = async function(trxId){
     alert("Gagal reject");
   }
 };
+
+
+/* =====================================================
+   GMTC INVOICE MANAGEMENT — ONE MEMBER / ONE NUMBER
+===================================================== */
+function formatInvoiceIDR(value){
+  return "Rp " + Number(value || 0).toLocaleString("id-ID");
+}
+function escapeInvoiceHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function initInvoiceAdmin(){
+  const memberSelect=document.getElementById("invoiceMemberSelect");
+  const itemsList=document.getElementById("invoiceItemsList");
+  const previewArea=document.getElementById("invoicePreviewArea");
+  const saveBtn=document.getElementById("invoiceSaveBtn");
+  let selectedPreview=null;
+
+  const addItem=()=>{
+    const row=document.createElement("div");
+    row.className="gmtc-invoice-item-row";
+    row.innerHTML='<input class="invoice-item-description" maxlength="120" placeholder="Description"><input class="invoice-item-amount" type="number" step="1" placeholder="Amount (+/-)"><button type="button" aria-label="Remove item">×</button>';
+    row.querySelector("button").onclick=()=>{row.remove();refreshTotal();};
+    row.querySelectorAll("input").forEach(input=>input.addEventListener("input",()=>{selectedPreview=null;saveBtn.disabled=true;refreshTotal();}));
+    itemsList.appendChild(row);
+    refreshTotal();
+  };
+  const readItems=()=>Array.from(itemsList.querySelectorAll(".gmtc-invoice-item-row")).map(row=>({
+    description:row.querySelector(".invoice-item-description").value.trim(),
+    amount:Number(row.querySelector(".invoice-item-amount").value||0)
+  })).filter(item=>item.description && item.amount!==0);
+  const total=()=>Number(document.getElementById("invoiceSubtotal").value||0)+readItems().reduce((sum,item)=>sum+item.amount,0);
+  const refreshTotal=()=>{document.getElementById("invoiceTotalPreview").textContent="Total: "+formatInvoiceIDR(total());};
+  const invalidate=()=>{selectedPreview=null;saveBtn.disabled=true;previewArea.innerHTML="";refreshTotal();};
+  document.getElementById("invoiceAddItem").onclick=addItem;
+  document.getElementById("invoiceSubtotal").addEventListener("input",()=>{invalidate();});
+  ["invoiceNumberInput","invoiceMemberSelect","invoiceShortDescription","invoiceClassDescription"].forEach(id=>document.getElementById(id).addEventListener("input",invalidate));
+  memberSelect.onfocus=async()=>{
+    if(memberSelect.dataset.loaded==="1")return;
+    memberSelect.disabled=true;
+    try{
+      const users=await getDocs(collection(db,"users"));
+      users.forEach(userSnap=>{
+        const u=userSnap.data();
+        if(["ADMIN","SUPERCOACH"].includes(u.role))return;
+        const option=document.createElement("option");
+        option.value=userSnap.id;
+        option.textContent=(u.fullName||u.username||"Member")+" — "+(u.username||userSnap.id);
+        option.dataset.name=u.fullName||u.username||"Member";
+        memberSelect.appendChild(option);
+      });
+      memberSelect.dataset.loaded="1";
+    }catch(error){alert("Gagal memuat daftar member: "+(error.message||error));}
+    finally{memberSelect.disabled=false;}
+  };
+  const collect=()=>{
+    const invoiceNumber=document.getElementById("invoiceNumberInput").value.trim();
+    const userId=memberSelect.value;
+    const shortDescription=document.getElementById("invoiceShortDescription").value.trim();
+    const classDescription=document.getElementById("invoiceClassDescription").value.trim();
+    const subtotal=Number(document.getElementById("invoiceSubtotal").value||0);
+    const items=readItems();
+    const customerName=memberSelect.selectedOptions[0]?.dataset.name||memberSelect.selectedOptions[0]?.textContent.split(" — ")[0]||"";
+    if(!invoiceNumber||invoiceNumber.includes("/"))throw new Error("Nomor invoice wajib diisi dan tidak boleh mengandung tanda /.");
+    if(!userId)throw new Error("Pilih tepat satu member penerima invoice.");
+    if(!shortDescription)throw new Error("Short Description wajib diisi.");
+    if(!classDescription)throw new Error("Class Description wajib diisi.");
+    if(!Number.isFinite(subtotal)||subtotal<0)throw new Error("Subtotal tidak valid.");
+    if(itemsList.querySelectorAll(".gmtc-invoice-item-row").length!==items.length)throw new Error("Lengkapi deskripsi dan nominal setiap additional item, atau hapus baris kosong.");
+    const totalAmount=subtotal+items.reduce((sum,item)=>sum+item.amount,0);
+    if(totalAmount<0)throw new Error("Total invoice tidak boleh negatif.");
+    return {invoiceNumber,userId,customerName,shortDescription,classDescription,subtotal,items,totalAmount,currency:"IDR"};
+  };
+  document.getElementById("invoicePreviewBtn").onclick=()=>{
+    try{
+      selectedPreview=collect();
+      previewArea.innerHTML=renderAdminInvoicePreview(selectedPreview);
+      saveBtn.disabled=false;
+    }catch(error){alert(error.message);}
+  };
+  saveBtn.onclick=async()=>{
+    if(!selectedPreview)return alert("Preview invoice terlebih dahulu.");
+    saveBtn.disabled=true;saveBtn.textContent="Saving...";
+    try{
+      const data={...selectedPreview,status:"UNPAID",createdBy:auth.currentUser.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
+      const invoiceRef=doc(db,"invoices",data.invoiceNumber);
+      const eventRef=doc(collection(db,"invoiceEvents"));
+      await runTransaction(db,async transaction=>{
+        const existing=await transaction.get(invoiceRef);
+        if(existing.exists())throw new Error("Nomor invoice sudah digunakan. Masukkan nomor invoice yang berbeda.");
+        transaction.set(invoiceRef,data);
+        transaction.set(eventRef,{invoiceId:data.invoiceNumber,userId:data.userId,fromStatus:null,toStatus:"UNPAID",actorId:auth.currentUser.uid,createdAt:serverTimestamp(),note:"Invoice created"});
+      });
+      alert("Invoice berhasil disimpan dan dikirim ke Inbox G-Wallet member.");
+      ["invoiceNumberInput","invoiceShortDescription","invoiceClassDescription"].forEach(id=>document.getElementById(id).value="");
+      document.getElementById("invoiceSubtotal").value="0";
+      memberSelect.value="";itemsList.innerHTML="";previewArea.innerHTML="";selectedPreview=null;refreshTotal();
+    }catch(error){console.error("Invoice save failed:",error);alert(error.message||"Gagal menyimpan invoice.");}
+    finally{saveBtn.textContent="Save & Send";saveBtn.disabled=!selectedPreview;}
+  };
+  document.getElementById("invoiceCreateTab").onclick=()=>renderAdmin();
+  document.getElementById("invoiceStatusTab").onclick=loadAdminInvoiceStatus;
+  addItem();
+}
+function renderAdminInvoicePreview(d){
+  const rows=d.items.map(item=>'<div class="gmtc-invoice-line"><span>'+escapeInvoiceHTML(item.description)+'</span><strong>'+formatInvoiceIDR(item.amount)+'</strong></div>').join("");
+  return '<article class="gmtc-invoice-paper"><div class="gmtc-invoice-brand">GMTC <small>INVOICE</small></div><div class="gmtc-invoice-meta"><b>'+escapeInvoiceHTML(d.invoiceNumber)+'</b><span>'+escapeInvoiceHTML(d.customerName)+'</span></div><h4>'+escapeInvoiceHTML(d.shortDescription)+'</h4><pre>'+escapeInvoiceHTML(d.classDescription)+'</pre><div class="gmtc-invoice-line"><span>Subtotal</span><strong>'+formatInvoiceIDR(d.subtotal)+'</strong></div>'+rows+'<div class="gmtc-invoice-grand"><span>TOTAL</span><strong>'+formatInvoiceIDR(d.totalAmount)+'</strong></div><small>Status: UNPAID</small></article>';
+}
+async function loadAdminInvoiceStatus(){
+  const workspace=document.getElementById("invoiceAdminWorkspace");
+  workspace.innerHTML='<p>Loading invoice status...</p>';
+  try{
+    const snap=await getDocs(collection(db,"invoices"));
+    const invoices=snap.docs.map(s=>({id:s.id,...s.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+    workspace.innerHTML='<div class="gmtc-invoice-status-list">'+(invoices.length?invoices.map(d=>'<article class="gmtc-invoice-status-card"><div><b>'+escapeInvoiceHTML(d.invoiceNumber||d.id)+'</b><span>'+escapeInvoiceHTML(d.customerName||"Member")+'</span><small>'+escapeInvoiceHTML(d.shortDescription||"")+' · '+formatInvoiceIDR(d.totalAmount)+'</small></div><strong class="status-'+String(d.status||"UNPAID").toLowerCase()+'">'+escapeInvoiceHTML(d.status||"UNPAID")+'</strong>'+(d.status==="WAITING_CONFIRMATION"?'<button type="button" data-mark-paid="'+escapeInvoiceHTML(d.id)+'">Mark as Paid</button>':"")+'</article>').join(""):'<p>Belum ada invoice.</p>')+'</div><button type="button" class="admin-btn" id="invoiceBackCreate">← Create Invoice</button>';
+    workspace.querySelector("#invoiceBackCreate").onclick=()=>renderAdmin();
+    workspace.querySelectorAll("[data-mark-paid]").forEach(button=>button.onclick=async()=>{
+      const invoiceId=button.dataset.markPaid;
+      if(!confirm("Konfirmasi pembayaran invoice "+invoiceId+" sudah diterima?"))return;
+      button.disabled=true;
+      try{
+        const ref=doc(db,"invoices",invoiceId),batch=writeBatch(db),eventRef=doc(collection(db,"invoiceEvents"));
+        batch.update(ref,{status:"PAID",paidAt:serverTimestamp(),paidBy:auth.currentUser.uid,updatedAt:serverTimestamp()});
+        batch.set(eventRef,{invoiceId,userId:invoices.find(x=>x.id===invoiceId)?.userId||"",fromStatus:"WAITING_CONFIRMATION",toStatus:"PAID",actorId:auth.currentUser.uid,createdAt:serverTimestamp(),note:"Payment verified by Admin"});
+        await batch.commit();await loadAdminInvoiceStatus();
+      }catch(error){alert(error.message||"Gagal memperbarui status invoice.");button.disabled=false;}
+    });
+  }catch(error){console.error(error);workspace.innerHTML='<p>Gagal memuat invoice: '+escapeInvoiceHTML(error.message)+'</p>';}
+}

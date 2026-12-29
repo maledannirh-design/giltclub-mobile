@@ -10,7 +10,8 @@ import {
   setDoc,        // ✅ TAMBAHKAN INI
   where,
   orderBy,
-  Timestamp
+  Timestamp,
+  writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { resolveMemberCard, renderMemberCard } from "./utils.js";
 
@@ -190,9 +191,9 @@ if (!skipPin) {
             <div class="action-icon">📄</div>
             <div class="action-title">Mutasi</div>
           </div>
-          <div class="wallet-action-card print-ledger-card is-disabled" aria-disabled="true" tabindex="-1" title="Fitur cetak mutasi sementara dinonaktifkan" style="opacity:.45;cursor:not-allowed;pointer-events:none;">
-            <div class="action-icon">🖨️</div>
-            <div class="action-title">Cetak Mutasi</div>
+          <div class="wallet-action-card wallet-inbox-card" role="button" tabindex="0">
+            <div class="action-icon">📥</div>
+            <div class="action-title">Inbox</div>
           </div>
         </div>
 
@@ -245,7 +246,7 @@ if (!skipPin) {
       alert("Sementara penarikan saldo langsung menghubungi admin club.");
     };
 
-    // Mutasi tetap aktif; fitur Cetak Mutasi sengaja di-freeze sementara.
+    // Mutasi tetap aktif; tombol Cetak Mutasi diganti Inbox G-Wallet.
     const ledgerButton = document.querySelector(".ledger-card");
     if(ledgerButton){
       ledgerButton.onclick = ()=>renderLedger("ALL");
@@ -253,6 +254,17 @@ if (!skipPin) {
         if(event.key === "Enter" || event.key === " "){
           event.preventDefault();
           renderLedger("ALL");
+        }
+      };
+    }
+
+    const inboxButton=document.querySelector(".wallet-inbox-card");
+    if(inboxButton){
+      inboxButton.onclick=()=>renderWalletInvoiceInbox();
+      inboxButton.onkeydown=event=>{
+        if(event.key==="Enter"||event.key===" "){
+          event.preventDefault();
+          renderWalletInvoiceInbox();
         }
       };
     }
@@ -577,3 +589,51 @@ window.renderLedger = renderLedger;
 
 // Expose wallet renderer for inline navigation buttons in the wallet/ledger UI.
 window.renderWallet = renderWallet;
+
+
+/* =====================================================
+   G-WALLET INBOX — MANUAL INVOICE DELIVERY
+===================================================== */
+function invoiceMoney(value){return "Rp "+Number(value||0).toLocaleString("id-ID");}
+function invoiceEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+async function renderWalletInvoiceInbox(){
+  const user=auth.currentUser,content=document.getElementById("content");if(!user||!content)return;
+  content.innerHTML='<div class="wallet-invoice-page"><button class="wallet-invoice-back" id="walletInvoiceBack">← Kembali ke Saldo</button><h2>Inbox G-Wallet</h2><p>Invoice dan tagihan yang dikirim langsung kepada Anda.</p><div>Memuat invoice...</div></div>';
+  document.getElementById("walletInvoiceBack").onclick=()=>renderWallet(true);
+  try{
+    const snap=await getDocs(query(collection(db,"invoices"),where("userId","==",user.uid)));
+    const invoices=snap.docs.map(s=>({id:s.id,...s.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+    const page=content.querySelector(".wallet-invoice-page");
+    page.innerHTML='<button class="wallet-invoice-back" id="walletInvoiceBack">← Kembali ke Saldo</button><h2>Inbox G-Wallet</h2><p>Invoice dan tagihan yang dikirim langsung kepada Anda.</p>'+(invoices.length?'<div class="wallet-invoice-list">'+invoices.map(d=>'<button type="button" class="wallet-invoice-list-item" data-invoice-id="'+invoiceEscape(d.id)+'"><span><b>'+invoiceEscape(d.invoiceNumber||d.id)+'</b><small>'+invoiceEscape(d.shortDescription||"Invoice GMTC")+'</small></span><span><strong>'+invoiceMoney(d.totalAmount)+'</strong><small>'+invoiceEscape(d.status||"UNPAID")+'</small></span></button>').join("")+'</div>':'<div class="wallet-invoice-empty">Belum ada invoice masuk.</div>');
+    page.querySelector("#walletInvoiceBack").onclick=()=>renderWallet(true);
+    page.querySelectorAll("[data-invoice-id]").forEach(btn=>btn.onclick=()=>renderWalletInvoiceDetail(invoices.find(d=>d.id===btn.dataset.invoiceId)));
+  }catch(error){console.error(error);content.innerHTML='<div class="wallet-invoice-page"><button class="wallet-invoice-back" onclick="renderWallet(true)">← Kembali</button><p>Gagal memuat Inbox: '+invoiceEscape(error.message)+'</p></div>';}
+}
+function renderWalletInvoiceDetail(d){
+  const content=document.getElementById("content");if(!d||!content)return;
+  const itemRows=(d.items||[]).map(item=>'<div class="wallet-invoice-line"><span>'+invoiceEscape(item.description)+'</span><b>'+invoiceMoney(item.amount)+'</b></div>').join("");
+  const paymentHtml='<section class="wallet-invoice-payment"><h3>Metode Pembayaran</h3><button type="button" data-payment="dana"><img src="./image/payment/dana.png" alt="DANA"><span>DANA / QRIS</span></button><button type="button" data-payment="mandiri"><img src="./image/payment/mandiri.png" alt="Mandiri"><span>Mandiri</span></button><button type="button" data-payment="bca"><img src="./image/payment/bca.png" alt="BCA"><span>BCA</span></button><div id="walletPaymentInfo"></div></section>';
+  content.innerHTML='<div class="wallet-invoice-page"><button class="wallet-invoice-back" id="walletInvoiceListBack">← Inbox</button><article class="wallet-invoice-paper"><div class="wallet-invoice-brand">GMTC <small>INVOICE</small></div><div class="wallet-invoice-meta"><b>'+invoiceEscape(d.invoiceNumber||d.id)+'</b><span>'+invoiceEscape(d.customerName||"Member GMTC")+'</span></div><h3>'+invoiceEscape(d.shortDescription||"")+'</h3><pre>'+invoiceEscape(d.classDescription||"")+'</pre><div class="wallet-invoice-line"><span>Subtotal</span><b>'+invoiceMoney(d.subtotal)+'</b></div>'+itemRows+'<div class="wallet-invoice-grand"><span>TOTAL</span><b>'+invoiceMoney(d.totalAmount)+'</b></div><div class="wallet-invoice-status">STATUS: '+invoiceEscape(d.status||"UNPAID")+'</div></article>'+(d.status==="UNPAID"?paymentHtml:'<div class="wallet-invoice-confirmed">'+(d.status==="WAITING_CONFIRMATION"?"Pembayaran Anda sudah dikirim untuk konfirmasi Admin.":"Invoice ini berstatus "+invoiceEscape(d.status)+".")+'</div>')+(d.status==="UNPAID"?'<button type="button" id="walletInvoicePaidBtn" class="wallet-invoice-paid-btn">Saya Sudah Bayar</button>':"")+'</div>';
+  document.getElementById("walletInvoiceListBack").onclick=renderWalletInvoiceInbox;
+  content.querySelectorAll("[data-payment]").forEach(btn=>btn.onclick=()=>{
+    const info=document.getElementById("walletPaymentInfo"),method=btn.dataset.payment;
+    const details={
+      dana:'<h4>DANA / QRIS</h4><p>Scan QRIS untuk melakukan pembayaran. Pastikan nama merchant dan nominal sesuai sebelum transfer.</p><img class="wallet-qris-image" src="./image/qris_deposit.webp" alt="QRIS GMTC">',
+      mandiri:'<h4>Bank Mandiri</h4><p>Nama: Yayang Lely Mualifah</p><b>1340018460344</b><button type="button" data-copy-account="1340018460344">Salin Nomor Rekening</button>',
+      bca:'<h4>Bank BCA</h4><p>Nama: Yayang Lely Mualifah</p><b>7825442693</b><button type="button" data-copy-account="7825442693">Salin Nomor Rekening</button>'
+    };
+    info.innerHTML=details[method];
+    info.querySelector("[data-copy-account]")?.addEventListener("click",()=>navigator.clipboard?.writeText(info.querySelector("[data-copy-account]").dataset.copyAccount).then(()=>alert("Nomor rekening disalin.")));
+  });
+  const paidBtn=document.getElementById("walletInvoicePaidBtn");
+  if(paidBtn)paidBtn.onclick=async()=>{
+    if(!confirm("Pastikan Anda sudah melakukan transfer di luar aplikasi. Kirim konfirmasi pembayaran ke Admin?"))return;
+    paidBtn.disabled=true;paidBtn.textContent="Mengirim...";
+    try{
+      const invoiceRef=doc(db,"invoices",d.id),eventRef=doc(collection(db,"invoiceEvents")),batch=writeBatch(db);
+      batch.update(invoiceRef,{status:"WAITING_CONFIRMATION",memberMarkedPaidAt:serverTimestamp(),updatedAt:serverTimestamp()});
+      batch.set(eventRef,{invoiceId:d.id,userId:auth.currentUser.uid,fromStatus:"UNPAID",toStatus:"WAITING_CONFIRMATION",actorId:auth.currentUser.uid,createdAt:serverTimestamp(),note:"Member reported payment"});
+      await batch.commit();d.status="WAITING_CONFIRMATION";renderWalletInvoiceDetail(d);
+    }catch(error){console.error(error);alert(error.message||"Gagal mengirim konfirmasi.");paidBtn.disabled=false;paidBtn.textContent="Saya Sudah Bayar";}
+  };
+}

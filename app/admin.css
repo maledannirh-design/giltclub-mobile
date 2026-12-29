@@ -504,3 +504,32 @@ html[data-theme="dark"] .admin-container hr {
     transform: translateY(0);
   }
 }
+
+
+/* GMTC invoice admin */
+.gmtc-invoice-admin{margin-top:20px;}
+.gmtc-invoice-tabs,.gmtc-invoice-actions,.gmtc-invoice-items-head{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:12px 0;}
+.gmtc-invoice-tabs .admin-btn,.gmtc-invoice-actions .admin-btn{width:auto;flex:1;}
+.gmtc-invoice-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.gmtc-invoice-grid label{display:block;font-size:12px;font-weight:700;}
+.gmtc-invoice-grid input,.gmtc-invoice-grid select,.gmtc-invoice-grid textarea{width:100%;margin-top:6px;padding:11px;border:1px solid var(--color-border,#ddd);border-radius:11px;background:var(--color-bg-soft,#faf8f0);color:inherit;box-sizing:border-box;}
+.gmtc-invoice-wide{grid-column:1/-1;}
+.gmtc-invoice-items-head button{border:0;border-radius:9px;padding:9px 12px;background:#d8e8d7;color:#214b35;font-weight:800;}
+.gmtc-invoice-item-row{display:grid;grid-template-columns:1fr 130px 38px;gap:8px;margin:8px 0;}
+.gmtc-invoice-item-row input{min-width:0;padding:10px;border:1px solid var(--color-border,#ddd);border-radius:9px;background:var(--color-bg-soft,#fff);color:inherit;}
+.gmtc-invoice-item-row button{border:0;border-radius:9px;background:#f5dddd;color:#922;font-size:20px;}
+.gmtc-invoice-total{text-align:right;padding:14px;font-weight:900;font-size:17px;}
+.gmtc-invoice-paper{margin-top:16px;padding:22px;border:1px solid #e6dfd0;border-radius:16px;background:#fffdf7;color:#263c30;}
+.gmtc-invoice-brand{font-size:24px;font-weight:900;letter-spacing:2px;color:#23583d;display:flex;justify-content:space-between;}
+.gmtc-invoice-brand small{font-size:10px;letter-spacing:3px;}
+.gmtc-invoice-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 0;padding-bottom:12px;border-bottom:1px solid #e8e1d4;font-size:12px;}
+.gmtc-invoice-paper pre{white-space:pre-wrap;font:inherit;font-size:13px;line-height:1.6;color:#526457;}
+.gmtc-invoice-line,.gmtc-invoice-grand{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #eee8dc;font-size:13px;}
+.gmtc-invoice-grand{margin-top:8px;border:0;border-top:2px solid #315b43;padding-top:14px;font-size:16px;font-weight:900;}
+.gmtc-invoice-status-list{display:grid;gap:10px;margin-bottom:14px;}
+.gmtc-invoice-status-card{display:grid;grid-template-columns:1fr auto;gap:8px;padding:13px;border:1px solid var(--color-border,#ddd);border-radius:13px;}
+.gmtc-invoice-status-card>div{display:grid;gap:5px;}.gmtc-invoice-status-card small{font-size:11px;opacity:.7;}
+.gmtc-invoice-status-card button{grid-column:1/-1;padding:10px;border:0;border-radius:9px;background:#245b3e;color:#fff;font-weight:800;}
+.gmtc-invoice-status-card strong{font-size:10px;align-self:start;}
+.status-unpaid{color:#b7791f;}.status-waiting_confirmation{color:#2563eb;}.status-paid{color:#15803d;}.status-cancelled{color:#777;}
+@media(max-width:520px){.gmtc-invoice-grid{grid-template-columns:1fr;}.gmtc-invoice-wide{grid-column:auto;}.gmtc-invoice-item-row{grid-template-columns:1fr 100px 34px;}.gmtc-invoice-tabs .admin-btn{font-size:12px;padding:10px 6px;}}
