@@ -191,9 +191,9 @@ if (!skipPin) {
             <div class="action-icon">📄</div>
             <div class="action-title">Mutasi</div>
           </div>
-          <div class="wallet-action-card print-ledger-card is-disabled" aria-disabled="true" tabindex="-1" title="Fitur cetak mutasi sementara dinonaktifkan" style="opacity:.45;cursor:not-allowed;pointer-events:none;">
-            <div class="action-icon">🖨️</div>
-            <div class="action-title">Cetak Mutasi</div>
+          <div class="wallet-action-card wallet-inbox-card" role="button" tabindex="0">
+            <div class="action-icon">📥</div>
+            <div class="action-title">Inbox</div>
           </div>
         </div>
 
@@ -258,7 +258,18 @@ if (!skipPin) {
       };
     }
 
-    const inboxButton=document.querySelector(".wallet-inbox-card");\n    if(inboxButton){inboxButton.onclick=()=>renderWalletInvoiceInbox();inboxButton.onkeydown=event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();renderWalletInvoiceInbox();}};}\n\n    document.querySelector(".activate-paylater-card").onclick = ()=>{
+    const inboxButton=document.querySelector(".wallet-inbox-card");
+    if(inboxButton){
+      inboxButton.onclick=()=>renderWalletInvoiceInbox();
+      inboxButton.onkeydown=event=>{
+        if(event.key==="Enter"||event.key===" "){
+          event.preventDefault();
+          renderWalletInvoiceInbox();
+        }
+      };
+    }
+
+    document.querySelector(".activate-paylater-card").onclick = ()=>{
       if(!hasPaidMembership){
         alert("Silahkan pilih membership/ keanggotaan terlebih dahulu");
         return;
