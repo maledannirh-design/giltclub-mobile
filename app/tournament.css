@@ -851,3 +851,16 @@
 .tournament-team-edit-form select:focus-visible{border-color:#84cc16;box-shadow:0 0 0 3px rgba(132,204,22,.18);background-color:#fff}
 .tournament-team-edit-form select option{padding:10px;color:#294c31;background:#fffdf7;font-weight:650}
 @media(max-width:560px){.social-rr-score-legend{gap:6px 10px;padding:9px;font-size:9px}.tournament-team-edit-form select{min-height:45px;font-size:13px}}
+
+
+/* Social RR scoreboard: wider identity columns, compact centered statistics */
+.social-rr-board .tournament-standing-table{width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0;text-align:center}
+.social-rr-board .tournament-standing-table th,.social-rr-board .tournament-standing-table td{box-sizing:border-box;text-align:center;padding:9px 3px;vertical-align:middle}
+.social-rr-board .tournament-standing-table th:nth-child(1),.social-rr-board .tournament-standing-table td:nth-child(1){width:5%;}
+.social-rr-board .tournament-standing-table th:nth-child(2),.social-rr-board .tournament-standing-table td:nth-child(2){width:29%;text-align:left;padding-left:9px;padding-right:7px;}
+.social-rr-board .tournament-standing-table th:nth-child(3),.social-rr-board .tournament-standing-table td:nth-child(3){width:17%;text-align:center;padding-left:8px;padding-right:8px;}
+.social-rr-board .tournament-standing-table th:nth-child(n+4),.social-rr-board .tournament-standing-table td:nth-child(n+4){width:7%;padding-left:2px;padding-right:2px;font-variant-numeric:tabular-nums;}
+.social-rr-board .tournament-standing-table td:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.social-rr-board .tournament-standing-table th:nth-child(3),.social-rr-board .tournament-standing-table td:nth-child(3){white-space:nowrap}
+.social-rr-board .tournament-standing-table th+th,.social-rr-board .tournament-standing-table td+td{border-left:1px solid rgba(55,85,60,.16)}
+@media(max-width:480px){.social-rr-board .tournament-standing-table th,.social-rr-board .tournament-standing-table td{padding-top:8px;padding-bottom:8px;font-size:10px}.social-rr-board .tournament-standing-table th:nth-child(2),.social-rr-board .tournament-standing-table td:nth-child(2){padding-left:7px}.social-rr-board .tournament-standing-table th:nth-child(3),.social-rr-board .tournament-standing-table td:nth-child(3){padding-left:6px;padding-right:6px}}
