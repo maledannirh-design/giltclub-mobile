@@ -812,3 +812,23 @@
 .social-rr-validation{margin:0;padding:10px 12px;border-radius:9px;background:rgba(34,197,94,.09);color:#27633c;font-size:12px;font-weight:750;line-height:1.5}
 .social-rr-validation.is-invalid{background:rgba(220,38,38,.08);color:#b42318}
 @media(max-width:560px){.social-rr-config{padding:12px}.social-rr-seeds{grid-template-columns:1fr}}
+
+/* Social Round Robin match cards and individual scoreboard */
+.social-rr-match-card{display:grid;gap:12px;margin:10px 0;padding:14px;border:1px solid var(--color-border);border-radius:14px;background:var(--color-card)}
+.social-rr-match-card>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.social-rr-match-card>header strong{font-size:13px}
+.social-rr-match-status{padding:5px 8px;border-radius:99px;background:rgba(148,163,184,.14);font-size:9px;font-weight:900;letter-spacing:.06em}
+.social-rr-match-status.is-completed{background:rgba(34,197,94,.12);color:#15803d}
+.social-rr-match-sides{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
+.social-rr-match-sides>div{display:grid;gap:5px;min-width:0;padding:10px;border:1px solid var(--color-border);border-radius:10px}
+.social-rr-match-sides small{font-size:9px;font-weight:900;letter-spacing:.08em;color:var(--color-text-muted)}
+.social-rr-match-sides strong{font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.social-rr-match-sides>b{font-size:10px;color:var(--color-text-muted)}
+.social-rr-match-score{text-align:center;font-size:18px;font-weight:950;color:var(--color-text)}
+.social-rr-match-score span{font-size:11px;font-weight:650;color:var(--color-text-muted)}
+.social-rr-score-form{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;padding:12px;border-radius:10px;background:rgba(132,204,22,.045)}
+.social-rr-score-form input{width:72px;min-height:42px;box-sizing:border-box;border:1px solid var(--color-border);border-radius:9px;background:var(--color-bg);color:var(--color-text);font:inherit;font-size:17px;font-weight:900;text-align:center}
+.social-rr-score-form>span{font-weight:900;color:var(--color-text-muted)}
+.social-rr-score-form button{min-height:40px}
+.social-rr-board .tournament-standing-table th:nth-child(2){min-width:130px}
+@media(max-width:480px){.social-rr-match-card{padding:11px}.social-rr-match-sides{gap:6px}.social-rr-match-sides>div{padding:8px}.social-rr-match-sides strong{font-size:11px}.social-rr-score-form{gap:7px}.social-rr-score-form input{width:62px}}
