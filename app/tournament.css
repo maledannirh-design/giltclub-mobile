@@ -845,3 +845,35 @@
 .social-rr-score-legend span{white-space:normal}
 .social-rr-score-legend b{color:var(--color-text);font-weight:900}
 @media(max-width:480px){.social-rr-score-legend{gap:6px 10px;padding:9px;font-size:9px}}
+
+
+/* Modern Seed selector in participant edit form */
+.tournament-team-edit-form select{
+  appearance:none;
+  -webkit-appearance:none;
+  display:block;
+  width:100%;
+  min-width:0;
+  min-height:46px;
+  box-sizing:border-box;
+  padding:0 42px 0 14px;
+  border:1px solid rgba(76,112,65,.24);
+  border-radius:12px;
+  outline:none;
+  background-color:#fffdf7;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%2716%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%233b6840%27 stroke-width=%272.2%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 14px center;
+  color:#294c31;
+  font:inherit;
+  font-size:13px;
+  font-weight:750;
+  letter-spacing:.01em;
+  cursor:pointer;
+  box-shadow:0 1px 2px rgba(35,55,35,.04),inset 0 1px 0 rgba(255,255,255,.9);
+  transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease;
+}
+.tournament-team-edit-form select:hover{border-color:rgba(76,112,65,.48);background-color:#fff}
+.tournament-team-edit-form select:focus-visible{border-color:#84cc16;box-shadow:0 0 0 3px rgba(132,204,22,.18);background-color:#fff}
+.tournament-team-edit-form select option{padding:10px;color:#294c31;background:#fffdf7;font-weight:650}
+@media(max-width:560px){.tournament-team-edit-form select{min-height:45px;font-size:13px}}
