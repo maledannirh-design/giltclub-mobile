@@ -832,3 +832,16 @@
 .social-rr-score-form button{min-height:40px}
 .social-rr-board .tournament-standing-table th:nth-child(2){min-width:130px}
 @media(max-width:480px){.social-rr-match-card{padding:11px}.social-rr-match-sides{gap:6px}.social-rr-match-sides>div{padding:8px}.social-rr-match-sides strong{font-size:11px}.social-rr-score-form{gap:7px}.social-rr-score-form input{width:62px}}
+
+
+/* Social Round Robin scoreboard grid and metric legend */
+.social-rr-board .tournament-standing-table{border-collapse:separate;border-spacing:0}
+.social-rr-board .tournament-standing-table th+th,.social-rr-board .tournament-standing-table td+td{border-left:1px solid rgba(55,85,60,.16)}
+.social-rr-board .tournament-standing-table thead th{border-bottom:1px solid rgba(55,85,60,.22)}
+.social-rr-board .tournament-standing-table tbody td{border-bottom:1px solid rgba(55,85,60,.10)}
+.social-rr-board .tournament-standing-table tbody tr:last-child td{border-bottom:0}
+.social-rr-score-legend{display:flex;flex-wrap:wrap;gap:7px 14px;margin-top:12px;padding:11px 12px;border:1px solid rgba(55,85,60,.13);border-radius:10px;background:rgba(248,250,242,.72);font-size:10px;line-height:1.5;color:var(--color-text-muted)}
+.social-rr-score-legend strong{width:100%;font-size:10px;color:var(--color-text)}
+.social-rr-score-legend span{white-space:normal}
+.social-rr-score-legend b{color:var(--color-text);font-weight:900}
+@media(max-width:480px){.social-rr-score-legend{gap:6px 10px;padding:9px;font-size:9px}}
