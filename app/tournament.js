@@ -671,7 +671,7 @@ async function openTournament(tournamentId,profile,root){
     });
     $("#tournamentGenerateDraw",detail)?.addEventListener("click",async()=>{
       const feedback=$("#tournamentDrawFeedback",detail),button=$("#tournamentGenerateDraw",detail);
-      if(!confirmed.length){feedback.textContent="Belum ada regu terkonfirmasi.";return;}
+      if(event.format!=="social_round_robin"&&!confirmed.length){feedback.textContent="Belum ada regu terkonfirmasi.";return;}
       if(schedule.length&&!confirm("Drawing baru akan menimpa jadwal dan skor yang sudah ada. Lanjutkan?"))return;
       button.disabled=true;feedback.textContent="Menyusun drawing…";
       try{
