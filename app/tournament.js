@@ -16,7 +16,7 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
 }[c]));
 const money = value => "Rp " + Number(value || 0).toLocaleString("id-ID");
 const isAdmin = profile => ["ADMIN","SUPERCOACH"].includes(String(profile?.role || "").toUpperCase());
-const categoryLabel = id => CATEGORIES.find(c=>c.id===id)?.label || id || "-";
+const categoryLabel = id => id==="social_doubles"?"Social-Doubles":(CATEGORIES.find(c=>c.id===id)?.label || id || "-");
 const validBannerFile = value => {
   const file=String(value||"").trim();
   return !file || /^[a-zA-Z0-9][a-zA-Z0-9._-]*\.(webp|png|jpe?g|avif)$/i.test(file) ? file : null;
