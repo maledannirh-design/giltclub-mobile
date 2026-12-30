@@ -358,7 +358,7 @@ export async function renderTournament(){
       if(data.format==="social_round_robin"){
         const playerCount=Number(data.socialPlayerCount),matchCount=Number(data.socialMatchCount),appearances=Number(data.socialAppearances),seedCount=Number(data.socialSeedCount);
         if(playerCount<4||matchCount<1||appearances<1||seedCount<2||seedCount>4||playerCount%seedCount!==0||matchCount*4!==playerCount*appearances){feedback.textContent="Konfigurasi Social Round Robin tidak seimbang. Pastikan pertandingan × 4 = pemain × frekuensi bermain.";return;}
-        const seeds=["A","B","C","D"].slice(0,seedCount).map(seed=>({name:"Seed "+seed,players:String(data["socialSeed"+seed]||"").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean)}));
+        const seeds=["A","B","C","D"].slice(0,seedCount).map(seed=>({name:"Seed "+seed,players:String(data["socialSeed"+seed]||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}));
         const allPlayers=seeds.flatMap(seed=>seed.players);
         if(seeds.some(seed=>seed.players.length!==playerCount/seedCount)){feedback.textContent="Setiap seed harus berisi tepat "+(playerCount/seedCount)+" nama pemain.";return;}
         if(allPlayers.length!==playerCount||new Set(allPlayers.map(x=>x.toLowerCase())).size!==playerCount){feedback.textContent="Nama pemain harus unik dan jumlahnya harus tepat "+playerCount+" orang.";return;}
