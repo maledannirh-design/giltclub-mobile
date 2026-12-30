@@ -864,3 +864,18 @@
 .social-rr-board .tournament-standing-table th:nth-child(3),.social-rr-board .tournament-standing-table td:nth-child(3){white-space:nowrap}
 .social-rr-board .tournament-standing-table th+th,.social-rr-board .tournament-standing-table td+td{border-left:1px solid rgba(55,85,60,.16)}
 @media(max-width:480px){.social-rr-board .tournament-standing-table th,.social-rr-board .tournament-standing-table td{padding-top:8px;padding-bottom:8px;font-size:10px}.social-rr-board .tournament-standing-table th:nth-child(2),.social-rr-board .tournament-standing-table td:nth-child(2){padding-left:7px}.social-rr-board .tournament-standing-table th:nth-child(3),.social-rr-board .tournament-standing-table td:nth-child(3){padding-left:6px;padding-right:6px}}
+
+
+/* Live Social Round Robin podium: 1st green, 2nd orange, 3rd yellow */
+.social-rr-board .tournament-standing-table tbody tr.social-rr-podium-1>td{background:rgba(34,197,94,.16)!important}
+.social-rr-board .tournament-standing-table tbody tr.social-rr-podium-2>td{background:rgba(249,115,22,.15)!important}
+.social-rr-board .tournament-standing-table tbody tr.social-rr-podium-3>td{background:rgba(250,204,21,.19)!important}
+.social-rr-board .tournament-standing-table tbody tr.social-rr-podium-1>td:first-child{box-shadow:inset 3px 0 0 #22c55e}
+.social-rr-board .tournament-standing-table tbody tr.social-rr-podium-2>td:first-child{box-shadow:inset 3px 0 0 #f97316}
+.social-rr-board .tournament-standing-table tbody tr.social-rr-podium-3>td:first-child{box-shadow:inset 3px 0 0 #eab308}
+.social-rr-board .social-rr-player-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.social-rr-board .social-rr-crown{display:inline-flex;align-items:center;justify-content:center;margin-left:7px;font-family:Georgia,serif;font-size:18px;font-weight:900;line-height:1;vertical-align:middle}
+.social-rr-board .social-rr-crown-1{color:#d4a017;text-shadow:0 1px 0 rgba(120,75,0,.2)}
+.social-rr-board .social-rr-crown-2{color:#9ca3af;text-shadow:0 1px 0 rgba(55,65,81,.2)}
+.social-rr-board .social-rr-crown-3{color:#b87333;text-shadow:0 1px 0 rgba(92,48,15,.2)}
+.social-rr-board .tournament-standing-table td.tournament-standing-team{display:flex;align-items:center;justify-content:space-between;gap:5px}
