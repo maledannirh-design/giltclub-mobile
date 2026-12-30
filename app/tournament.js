@@ -334,7 +334,7 @@ export async function renderTournament(){
                 <h3>${esc(event.name||"GMTC Tournament")}</h3>
                 <p>🗓 ${esc(formatDate(event.startDate))} — ${esc(formatDate(event.endDate))}</p>
                 ${event.description?`<p class="tournament-muted">${esc(event.description)}</p>`:""}
-                <div class="tournament-card-meta"><span><small>FORMAT PLAY</small><strong>${esc(event.format==="groups_playoffs"?"Group Stage + Playoffs":event.format==="social_round_robin"?"Social Round Robin":"Round Robin")}</strong></span><span><small>BIAYA / TIM</small><strong>${money(event.registrationFee||0)}</strong></span></div>
+                <div class="tournament-card-meta"><span><small>FORMAT PLAY</small><strong>${esc(event.format==="groups_playoffs"?"Group Stage + Playoffs":event.format==="social_round_robin"?"Social Round Robin":"Round Robin")}</strong></span><span><small>${event.format==="social_round_robin"?"BIAYA / PEMAIN":"BIAYA / TIM"}</small><strong>${money(event.registrationFee||0)}</strong></span></div>
                 <div class="tournament-event-categories">${(event.categories||CATEGORIES.map(c=>c.id)).map(id=>'<span>'+esc(categoryLabel(id))+'</span>').join("")}</div>
               </div>
               <span class="tournament-event-arrow">Lihat Detail&nbsp; →</span>
@@ -465,7 +465,7 @@ async function openTournament(tournamentId,profile,root){
           <div><span>KATEGORI</span><strong>${(event.categories||CATEGORIES.map(c=>c.id)).map(categoryLabel).join(" · ")}</strong></div>
           <div><span>FORMAT</span><strong>${event.format==="groups_playoffs"?"Group Stage + Playoffs":event.format==="social_round_robin"?"Social Round Robin":"Round Robin"}</strong></div>
           <div><span>PESERTA</span><strong>${event.format==="social_round_robin"?Number(event.socialConfig?.playerCount||0)+" pemain terdaftar":confirmed.length+" tim terkonfirmasi"}</strong></div>
-          <div><span>BIAYA / TIM</span><strong>${feeReady?money(fee):"Belum ditentukan"}</strong></div>
+          <div><span>${event.format==="social_round_robin"?"BIAYA / PEMAIN":"BIAYA / TIM"}</span><strong>${feeReady?money(fee):"Belum ditentukan"}</strong></div>
         </div>
         <section class="tournament-structure-board">
           ${event.format==="social_round_robin" ? '<div class="tournament-standing-group social-rr-board"><div class="tournament-standing-heading"><span>SOCIAL ROUND ROBIN</span><h3>Player Scoreboard</h3></div><div class="tournament-standing-scroll"><table class="tournament-standing-table"><thead><tr><th>#</th><th>Pemain</th><th>Seed</th><th>MP</th><th>W</th><th>L</th><th>PTS</th></tr></thead><tbody>'+calculateSocialStandings(event.socialConfig,schedule).map((row,i)=>'<tr><td>'+(i+1)+'</td><td class="tournament-standing-team">'+esc(row.name)+'</td><td>'+esc(row.seed)+'</td><td>'+row.played+'</td><td>'+row.wins+'</td><td>'+row.losses+'</td><td><strong>'+row.points+'</strong></td></tr>').join('')+'</tbody></table></div></div>' : event.format==="round_robin" ? '<div class="tournament-standing-group"><div class="tournament-standing-heading"><span>ROUND ROBIN</span><h3>League Standing</h3></div><div class="tournament-standing-scroll"><table class="tournament-standing-table"><thead><tr><th>#</th><th>Tim</th><th>P</th><th>W</th><th>L</th><th>DIFF</th><th>PTS</th></tr></thead><tbody>'+calculateStandings(confirmed,schedule.filter(m=>m.stage==="ROUND_ROBIN"||!m.stage)).map((row,i)=>'<tr><td>'+(i+1)+'</td><td class="tournament-standing-team">'+esc(row.teamName)+'</td><td>'+row.played+'</td><td>'+row.wins+'</td><td>'+row.losses+'</td><td>'+(row.scoreDiff>0?"+":"")+row.scoreDiff+'</td><td><strong>'+row.points+'</strong></td></tr>').join('')+'</tbody></table></div></div>' : '<div class="tournament-structure-groups">'+Array.from({length:Number(event.groupCount)||2},(_,g)=>{const groupName="Group "+String.fromCharCode(65+g);const groupMatches=schedule.filter(m=>m.groupName===groupName);const groupTeams=confirmed.filter(t=>groupMatches.some(m=>m.teamAId===t.id||m.teamBId===t.id));const rows=calculateStandings(groupTeams,groupMatches);return '<section class="tournament-standing-group"><div class="tournament-standing-heading"><span>GROUP STAGE</span><h3>'+groupName+'</h3></div><div class="tournament-standing-scroll"><table class="tournament-standing-table"><thead><tr><th>#</th><th>Tim</th><th>P</th><th>W</th><th>L</th><th>DIFF</th><th>PTS</th></tr></thead><tbody>'+rows.map((row,index)=>'<tr class="'+(index===rows.length-1?'is-bottom':index===2?'is-third':index<2?'is-top':'')+'"><td>'+(index+1)+'</td><td class="tournament-standing-team">'+esc(row.teamName)+'</td><td>'+row.played+'</td><td>'+row.wins+'</td><td>'+row.losses+'</td><td>'+(row.scoreDiff>0?"+":"")+row.scoreDiff+'</td><td><strong>'+row.points+'</strong></td></tr>').join('')+'</tbody></table></div></section>';}).join('')+'</div>'+[...new Set((event.categories||CATEGORIES.map(c=>c.id)))].map(category=>renderMainPlayoffBracket(category,schedule,admin,confirmed)).join("")}
@@ -473,27 +473,24 @@ async function openTournament(tournamentId,profile,root){
           ${""}
           ${schedule.length?schedule.map(m=>m.stage==="SOCIAL_ROUND_ROBIN" ? '<article class="social-rr-match-card"><header><strong>'+esc(m.round||("Match "+m.matchNumber))+'</strong><span class="social-rr-match-status '+(m.status==="COMPLETED"?"is-completed":"")+'">'+esc(m.status==="COMPLETED"?"SELESAI":"SCHEDULED")+'</span></header><div class="social-rr-match-sides"><div><small>TEAM A</small><strong>'+esc(m.teamAName||"")+'</strong></div><b>VS</b><div><small>TEAM B</small><strong>'+esc(m.teamBName||"")+'</strong></div></div><div class="social-rr-match-score">'+(m.score?'<strong>'+esc(m.score)+'</strong>':'<span>Skor belum diinput</span>')+'</div>'+(admin?'<details class="tournament-score-editor" '+(m.status==="COMPLETED"?"":"open")+'><summary>✎ Input / Update Score</summary><form class="social-rr-score-form" data-match-id="'+esc(m.id)+'"><input name="scoreA" type="number" min="0" max="99" required placeholder="Team A" value="'+(m.score?esc(m.score.split("-")[0]):"")+'"><span>–</span><input name="scoreB" type="number" min="0" max="99" required placeholder="Team B" value="'+(m.score?esc(m.score.split("-")[1]):"")+'"><button type="submit" class="tournament-primary">Simpan Score</button></form></details>':'')+'</article>' : '<div class="tournament-match-row"><div><strong>'+esc(m.round||m.stage||"Match")+'</strong><small>'+esc(m.scheduledDate||"Jadwal belum ditentukan")+(m.scheduledTime?" · "+esc(m.scheduledTime):"")+'</small></div><span>'+esc(m.teamAName||"TBD")+' <b>vs</b> '+esc(m.teamBName||"TBD")+'</span><small>'+esc(m.status==="COMPLETED"?"Selesai · "+(m.score||""):"Belum dimainkan")+'</small>'+(admin?'<details class="tournament-score-editor"><summary>✎ Edit Skor & Jadwal</summary><form class="tournament-score-form" data-match-id="'+esc(m.id)+'"><input name="score" aria-label="Skor pertandingan" placeholder="Skor, contoh 4-2" value="'+esc(m.score||"")+'" required><input name="scheduledDate" type="date" aria-label="Tanggal pertandingan" value="'+esc(m.scheduledDate||"")+'"><input name="scheduledTime" type="time" aria-label="Jam pertandingan" value="'+esc(m.scheduledTime||"")+'"><button class="tournament-secondary" type="submit">Simpan Skor</button></form></details>':'')+'</div>').join(""):'<p class="tournament-muted">Drawing dan jadwal belum dibuat admin.</p>'}
         </div>
-        <div class="tournament-detail-section tournament-participant-summary"><div><h3>Regu Peserta</h3><p class="tournament-muted">${confirmed.length} tim terkonfirmasi</p></div><button type="button" class="tournament-secondary" id="tournamentOpenTeams">Lihat Semua Regu →</button></div>
+        <div class="tournament-detail-section tournament-participant-summary"><div><h3>${event.format==="social_round_robin"?"Peserta Individual":"Regu Peserta"}</h3><p class="tournament-muted">${confirmed.length} ${event.format==="social_round_robin"?"pemain":"tim"} terkonfirmasi</p></div><button type="button" class="tournament-secondary" id="tournamentOpenTeams">Lihat Semua ${event.format==="social_round_robin"?"Peserta":"Regu"} →</button></div>
         <section class="tournament-teams-page" id="tournamentTeamsPage" hidden>
-          <header class="tournament-teams-page-header"><button type="button" class="tournament-back" id="tournamentTeamsBack">← Kembali ke Tournament</button><h2>Regu Peserta</h2><p>${confirmed.length} tim terkonfirmasi</p></header>
+          <header class="tournament-teams-page-header"><button type="button" class="tournament-back" id="tournamentTeamsBack">← Kembali ke Tournament</button><h2>${event.format==="social_round_robin"?"Peserta Individual":"Regu Peserta"}</h2><p>${confirmed.length} ${event.format==="social_round_robin"?"pemain":"tim"} terkonfirmasi</p></header>
           <div class="tournament-teams-scroll" id="tournamentTeamsList">
-            ${confirmed.length?confirmed.map((t,index)=>'<div class="tournament-team-row tournament-participant-row"><div class="tournament-participant-main"><strong>'+(index+1)+'. '+esc(t.teamName||t.player1Name+" / "+t.player2Name)+'</strong><small>'+esc(t.player1Name)+' & '+esc(t.player2Name)+'</small><small>'+esc(categoryLabel(t.category))+'</small></div>'+(admin?'<div class="tournament-participant-actions"><button type="button" class="tournament-secondary tournament-edit-team" data-team-id="'+esc(t.id)+'">Edit</button><button type="button" class="tournament-secondary tournament-delete-team" data-team-id="'+esc(t.id)+'">Hapus</button></div><form class="tournament-team-edit-form" data-team-id="'+esc(t.id)+'" hidden><label>Nama tim<input name="teamName" maxlength="60" required value="'+esc(t.teamName||"")+'"></label><label>Nama pemain 1<input name="player1Name" maxlength="80" required value="'+esc(t.player1Name||"")+'"></label><label>Nama pemain 2<input name="player2Name" maxlength="80" required value="'+esc(t.player2Name||"")+'"></label><div class="tournament-participant-actions"><button type="submit" class="tournament-primary">Simpan</button><button type="button" class="tournament-secondary tournament-cancel-team-edit">Batal</button></div><p class="tournament-feedback" aria-live="polite"></p></form>':'')+'</div>').join(""):'<p class="tournament-muted">Belum ada regu yang terkonfirmasi.</p>'}
+            ${confirmed.length?confirmed.map((t,index)=>'<div class="tournament-team-row tournament-participant-row"><div class="tournament-participant-main"><strong>'+(index+1)+'. '+esc(t.teamName||t.player1Name+" / "+t.player2Name)+'</strong><small>'+(event.format==="social_round_robin"?esc(t.player1Name):esc(t.player1Name)+" & "+esc(t.player2Name))+'</small><small>'+esc(categoryLabel(t.category))+'</small></div>'+(admin?'<div class="tournament-participant-actions"><button type="button" class="tournament-secondary tournament-edit-team" data-team-id="'+esc(t.id)+'">Edit</button><button type="button" class="tournament-secondary tournament-delete-team" data-team-id="'+esc(t.id)+'">Hapus</button></div><form class="tournament-team-edit-form" data-team-id="'+esc(t.id)+'" hidden><label>Nama tim<input name="teamName" maxlength="60" required value="'+esc(t.teamName||"")+'"></label><label>Nama pemain 1<input name="player1Name" maxlength="80" required value="'+esc(t.player1Name||"")+'"></label><label>Nama pemain 2<input name="player2Name" maxlength="80" required value="'+esc(t.player2Name||"")+'"></label><div class="tournament-participant-actions"><button type="submit" class="tournament-primary">Simpan</button><button type="button" class="tournament-secondary tournament-cancel-team-edit">Batal</button></div><p class="tournament-feedback" aria-live="polite"></p></form>':'')+'</div>').join(""):'<p class="tournament-muted">Belum ada regu yang terkonfirmasi.</p>'}
           </div>
         </section>
         ${!admin&&confirmed.some(t=>t.userId===auth.currentUser?.uid||t.payerId===auth.currentUser?.uid)
           ? '<div class="tournament-register-cta tournament-already-registered"><div><strong>Anda sudah daftar event ini</strong><p>Tim kamu sudah tercatat sebagai peserta terkonfirmasi.</p></div></div>'
           : `<div class="tournament-register-cta">
-              <div><strong>${admin?"Daftarkan Peserta":"Siap ikut pertandingan?"}</strong><p>${feeReady?(admin?"Admin dapat mendaftarkan beberapa tim. Pembayaran dipotong dari G-WALLET akun admin yang login.":"Daftarkan tim berisi dua pemain. Biaya akan dipotong dari G-WALLET."):"Biaya pendaftaran belum ditentukan admin."}</p></div>
-              <button type="button" class="tournament-primary" id="tournamentShowRegister" ${(!eventStatus.canRegister||!feeReady)?"disabled":""}>${admin?"Daftarkan Tim":"Daftar Tournament"}</button>
+              <div><strong>${admin?(event.format==="social_round_robin"?"Daftarkan Pemain":"Daftarkan Peserta"):"Siap ikut pertandingan?"}</strong><p>${feeReady?(event.format==="social_round_robin"?"Daftar sebagai satu pemain. Biaya dipotong dari G-WALLET.":admin?"Admin dapat mendaftarkan beberapa tim. Pembayaran dipotong dari G-WALLET akun admin yang login.":"Daftarkan tim berisi dua pemain. Biaya akan dipotong dari G-WALLET."):"Biaya pendaftaran belum ditentukan admin."}</p></div>
+              <button type="button" class="tournament-primary" id="tournamentShowRegister" ${(!eventStatus.canRegister||!feeReady)?"disabled":""}>${admin?(event.format==="social_round_robin"?"Daftarkan Pemain":"Daftarkan Tim"):"Daftar Tournament"}</button>
             </div>
             <div id="tournamentRegistrationPanel" class="tournament-registration-panel" hidden>
-          <h3>Registrasi Tim</h3>
+          <h3>${event.format==="social_round_robin"?"Registrasi Pemain":"Registrasi Tim"}</h3>
           <form id="tournamentRegisterForm" class="tournament-form">
             <label>Kategori pertandingan<select name="category" required>${(event.categories||CATEGORIES.map(c=>c.id)).map(id=>'<option value="'+esc(id)+'">'+esc(categoryLabel(id))+'</option>').join("")}</select></label>
-            <label>Nama tim<input name="teamName" required maxlength="60" placeholder="Contoh: GMTC Smash"></label>
-            <label>Nama pemain 1<input name="player1Name" required maxlength="80" placeholder="Nama lengkap pemain pertama"></label>
-            <label>Nama pemain 2<input name="player2Name" required maxlength="80" placeholder="Nama lengkap pasangan"></label>
-            <div class="tournament-payment-summary"><span>Biaya pendaftaran satu tim</span><strong>${money(fee)}</strong><small>Satu kali pembayaran untuk dua pemain.</small></div>
+            ${event.format==="social_round_robin"?`<label>Nama pemain<input name="playerName" required maxlength="80" value="${esc(profile?.fullName||"")}" placeholder="Nama sesuai daftar peserta"></label><div class="tournament-payment-summary"><span>Biaya pendaftaran per pemain</span><strong>${money(fee)}</strong><small>Satu akun mendaftarkan satu pemain.</small></div>`:`<label>Nama tim<input name="teamName" required maxlength="60" placeholder="Contoh: GMTC Smash"></label><label>Nama pemain 1<input name="player1Name" required maxlength="80" placeholder="Nama lengkap pemain pertama"></label><label>Nama pemain 2<input name="player2Name" required maxlength="80" placeholder="Nama lengkap pasangan"></label><div class="tournament-payment-summary"><span>Biaya pendaftaran satu tim</span><strong>${money(fee)}</strong><small>Satu kali pembayaran untuk dua pemain.</small></div>`}
             <button type="submit" class="tournament-primary" ${(!event.registrationOpen||!feeReady)?"disabled":""}>Daftar & Bayar dari G-WALLET</button>
             <p class="tournament-feedback" id="tournamentRegisterFeedback" aria-live="polite"></p>
           </form>
@@ -518,7 +515,7 @@ async function openTournament(tournamentId,profile,root){
                 <option value="round_robin" ${event.format==="round_robin"?"selected":""}>Round Robin</option>
                 <option value="groups_playoffs" ${event.format==="groups_playoffs"?"selected":""}>Group Stage + Playoffs</option><option value="social_round_robin" ${event.format==="social_round_robin"?"selected":""}>Social Round Robin</option>
               </select></label>
-              <label>Biaya pendaftaran per tim (Rp)<input name="editRegistrationFee" type="number" min="0" step="1000" required value="${fee}"></label><div class="tournament-form-grid" id="tournamentEditStructureFields">
+              <label>${event.format==="social_round_robin"?"Biaya pendaftaran per pemain (Rp)":"Biaya pendaftaran per tim (Rp)"}<input name="editRegistrationFee" type="number" min="0" step="1000" required value="${fee}"></label><div class="tournament-form-grid" id="tournamentEditStructureFields">
                 <label id="editRrTeamCountWrap">Jumlah tim peserta<input name="editPlannedTeamCount" type="number" min="2" max="64" value="${Number(event.plannedTeamCount)||5}"></label>
                 <label id="editGroupCountWrap" hidden>Jumlah grup<input name="editGroupCount" type="number" min="2" max="8" value="${Number(event.groupCount)||2}"></label>
                 <label id="editTeamsPerGroupWrap" hidden>Tim per grup<input name="editTeamsPerGroup" type="number" min="2" max="16" value="${Number(event.teamsPerGroup)||3}"></label>
@@ -863,11 +860,19 @@ async function openTournament(tournamentId,profile,root){
       const submit=form.querySelector('button[type="submit"]');
       if(!auth.currentUser){feedback.textContent="Silakan login terlebih dahulu.";return;}
       const data=Object.fromEntries(new FormData(form));
-      const player1Name=String(data.player1Name||"").trim();
-      const player2Name=String(data.player2Name||"").trim();
-      const teamName=String(data.teamName||"").trim();
-      if(!teamName||!player1Name||!player2Name){feedback.textContent="Lengkapi nama tim dan kedua pemain.";return;}
-      if(player1Name.toLowerCase()===player2Name.toLowerCase()){feedback.textContent="Nama pemain 1 dan pemain 2 tidak boleh sama.";return;}
+      const socialIndividual=event.format==="social_round_robin";
+      const player1Name=String(socialIndividual?data.playerName:data.player1Name||"").trim();
+      const player2Name=socialIndividual?"":String(data.player2Name||"").trim();
+      const teamName=socialIndividual?player1Name:String(data.teamName||"").trim();
+      if(socialIndividual){
+        const configuredNames=(event.socialConfig?.seeds||[]).flatMap(seed=>seed.players||[]);
+        if(!player1Name){feedback.textContent="Nama pemain wajib diisi.";return;}
+        if(!configuredNames.some(name=>String(name).trim().toLowerCase()===player1Name.toLowerCase())){feedback.textContent="Nama harus sesuai daftar pemain yang disiapkan admin.";return;}
+        if(confirmed.some(t=>t.socialIndividual&&String(t.player1Name||"").toLowerCase()===player1Name.toLowerCase())){feedback.textContent="Pemain ini sudah terdaftar.";return;}
+      }else{
+        if(!teamName||!player1Name||!player2Name){feedback.textContent="Lengkapi nama tim dan kedua pemain.";return;}
+        if(player1Name.toLowerCase()===player2Name.toLowerCase()){feedback.textContent="Nama pemain 1 dan pemain 2 tidak boleh sama.";return;}
+      }
       submit.disabled=true;submit.textContent="Memproses pembayaran…";
       try{
         const pin=await requestTransactionPin();
@@ -878,7 +883,7 @@ async function openTournament(tournamentId,profile,root){
         const userRef=doc(db,"users",userId);
         const eventRef=doc(db,"tournaments",tournamentId);
         const teamRef=doc(collection(db,"tournamentTeams"));
-        const guardRef=doc(db,"tournamentRegistrationGuards",admin?"admin_"+teamRef.id:tournamentId+"_"+userId+"_"+data.category);
+        const guardRef=doc(db,"tournamentRegistrationGuards",admin?"admin_"+teamRef.id:tournamentId+"_"+userId+"_"+(socialIndividual?"social":data.category));
         const mutationRef=doc(collection(db,"walletMutations"));
         await runTransaction(db,async transaction=>{
           const [userSnap,currentEventSnap,guardSnap]=await Promise.all([
@@ -890,7 +895,7 @@ async function openTournament(tournamentId,profile,root){
           if(!getEventStatus(currentEvent).canRegister)throw new Error("Pendaftaran tournament sudah ditutup atau event sudah dimulai.");
           const allowedCategories=currentEvent.categories||CATEGORIES.map(c=>c.id);
           if(!allowedCategories.includes(data.category))throw new Error("Kategori pertandingan sudah tidak tersedia.");
-          if(!admin&&guardSnap.exists())throw new Error("Kamu sudah mendaftarkan tim untuk kategori ini.");
+          if(!admin&&guardSnap.exists())throw new Error(socialIndividual?"Akun ini sudah terdaftar untuk Social Round Robin.":"Kamu sudah mendaftarkan tim untuk kategori ini.");
           const currentFee=Number(currentEvent.registrationFee||0);
           if(!Number.isFinite(currentFee)||currentFee<=0)throw new Error("Biaya pendaftaran belum valid.");
           const userData=userSnap.data();
@@ -901,7 +906,7 @@ async function openTournament(tournamentId,profile,root){
           transaction.set(guardRef,{userId,tournamentId,category:data.category,teamId:teamRef.id,status:"PAID",createdAt:serverTimestamp()});
           transaction.set(teamRef,{
             tournamentId,userId,payerId:userId,category:data.category,teamName,
-            player1Name,player2Name,registrationStatus:"CONFIRMED",paymentStatus:"PAID",
+            player1Name,player2Name,socialIndividual,registrationStatus:"CONFIRMED",paymentStatus:"PAID",
             registrationFee:currentFee,createdAt:serverTimestamp(),updatedAt:serverTimestamp()
           });
           transaction.set(mutationRef,{
