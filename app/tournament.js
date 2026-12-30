@@ -369,8 +369,8 @@ export async function renderTournament(){
      };
      const validateSocialSetup=()=>{
        const players=Number(createForm.elements.socialPlayerCount.value),matches=Number(createForm.elements.socialMatchCount.value),appearances=Number(createForm.elements.socialAppearances.value),seedCount=Number(createForm.elements.socialSeedCount.value);
-       const valid=players>=4&&matches>=1&&appearances>=1&&seedCount===2&&players%seedCount===0&&matches*4===players*appearances;
-       if(socialValidation)socialValidation.textContent=valid?"Valid: "+players+" pemain × "+appearances+" penampilan = "+(players*appearances)+" slot pemain dari "+matches+" pertandingan.":"Tidak seimbang. Pastikan total pemain habis dibagi jumlah seed dan pertandingan × 4 = pemain × frekuensi bermain.";
+       const valid=players===12&&matches===12&&appearances===4&&seedCount===2;
+       if(socialValidation)socialValidation.textContent=valid?"Valid: 12 pemain · 12 pertandingan · setiap pemain bermain tepat 4 kali.":"Generator saat ini memerlukan 12 pemain, 12 pertandingan, 4 kali bermain per pemain, dan 2 seed (6 pemain per seed).";
        if(socialValidation)socialValidation.classList.toggle("is-invalid",!valid);
        return valid;
      };
@@ -406,7 +406,7 @@ export async function renderTournament(){
       let socialConfig=null;
       if(data.format==="social_round_robin"){
         const playerCount=Number(data.socialPlayerCount),matchCount=Number(data.socialMatchCount),appearances=Number(data.socialAppearances),seedCount=Number(data.socialSeedCount);
-        if(playerCount<4||matchCount<1||appearances<1||seedCount!==2||playerCount%seedCount!==0||matchCount*4!==playerCount*appearances){feedback.textContent="Konfigurasi Social Round Robin tidak seimbang. Pastikan pertandingan × 4 = pemain × frekuensi bermain.";return;}
+        if(playerCount!==12||matchCount!==12||appearances!==4||seedCount!==2){feedback.textContent="Generator Social Round Robin saat ini menggunakan 12 pemain, 12 pertandingan, 4 kali bermain per pemain, dan 2 seed.";return;}
         const seeds=["A","B","C","D"].slice(0,seedCount).map(seed=>({name:"Seed "+seed,players:String(data["socialSeed"+seed]||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}));
         const allPlayers=seeds.flatMap(seed=>seed.players);
         if(seeds.some(seed=>seed.players.length!==playerCount/seedCount)){feedback.textContent="Setiap seed harus berisi tepat "+(playerCount/seedCount)+" nama pemain.";return;}
