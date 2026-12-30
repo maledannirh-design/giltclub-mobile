@@ -313,13 +313,9 @@ export async function renderTournament(){
               </div>
               <p class="social-rr-validation" id="socialRoundRobinValidation">Default: 12 pemain · 12 pertandingan · 4 kali bermain per pemain.</p>
               <div class="social-rr-seeds" id="socialRoundRobinSeeds">
-                <label>Seed A — 6 pemain<textarea name="socialSeedA" rows="6" placeholder="Satu nama pemain per baris"></textarea></label>
-                <label>Seed B — 6 pemain<textarea name="socialSeedB" rows="6" placeholder="Satu nama pemain per baris"></textarea></label>
-                <label data-social-seed="C" hidden>Seed C<textarea name="socialSeedC" rows="4" placeholder="Satu nama pemain per baris"></textarea></label>
-                <label data-social-seed="D" hidden>Seed D<textarea name="socialSeedD" rows="4" placeholder="Satu nama pemain per baris"></textarea></label>
+                <p class="tournament-muted">Nama pemain dan pilihan seed diisi saat registrasi. Coach/Admin akan memverifikasi seed sebelum peserta masuk drawing.</p>
               </div>
-              <p class="tournament-muted">Untuk format 2 seed, setiap pasangan ganda dibentuk lintas seed: A + B. Nama pemain dimasukkan satu per baris.</p>
-            </section>
+              </section>
             <p class="tournament-muted" id="formatStructureHint">League Standing akan disiapkan untuk 5 tim.</p>
             <label>Deskripsi singkat<textarea name="description" rows="2" placeholder="Ringkasan tournament"></textarea></label><label>Notes / Informasi tambahan<textarea name="notes" rows="4" placeholder="Ketentuan, sistem pertandingan, perlengkapan, dan informasi penting lainnya."></textarea></label>
             <button class="tournament-primary" type="submit">Simpan Tournament</button>
@@ -353,19 +349,7 @@ export async function renderTournament(){
        if(feeLabel)feeLabel.firstChild.textContent=social?"Biaya pendaftaran per pemain":"Biaya pendaftaran per tim (2 pemain)";
        if(feeNote)feeNote.textContent=social?"Biaya ini akan dipotong satu kali dari G-WALLET per pemain.":"Biaya ini akan dipotong satu kali dari G-WALLET per tim.";
      };
-     const refreshSocialSeeds=()=>{
-       const count=2;createForm.elements.socialSeedCount.value="2";
-       ["A","B","C","D"].forEach((seed,index)=>{
-         const field=createForm.elements["socialSeed"+seed],wrap=field?.closest("label");
-         if(wrap)wrap.hidden=index>=count;
-         if(field)field.required=index<count&&formatInput.value==="social_round_robin";
-       });
-       const perSeed=Math.floor((Number(createForm.elements.socialPlayerCount.value)||0)/count);
-       ["A","B","C","D"].forEach((seed,index)=>{
-         const label=createForm.elements["socialSeed"+seed]?.closest("label");
-         if(label&&index<count)label.firstChild.textContent="Seed "+seed+" — "+perSeed+" pemain";
-       });
-     };
+     const refreshSocialSeeds=()=>{createForm.elements.socialSeedCount.value="2";};
      const refreshFormatFields=()=>{
        const grouped=formatInput.value==="groups_playoffs",social=formatInput.value==="social_round_robin";
        rrWrap.hidden=grouped||social;gcWrap.hidden=!grouped;tpgWrap.hidden=!grouped;
@@ -415,11 +399,7 @@ export async function renderTournament(){
       if(data.format==="social_round_robin"){
         const playerCount=Number(data.socialPlayerCount),matchCount=Number(data.socialMatchCount),appearances=Number(data.socialAppearances),seedCount=Number(data.socialSeedCount);
         if(playerCount!==12||matchCount!==12||appearances!==4||seedCount!==2){feedback.textContent="Generator Social Round Robin saat ini menggunakan 12 pemain, 12 pertandingan, 4 kali bermain per pemain, dan 2 seed.";return;}
-        const seeds=["A","B","C","D"].slice(0,seedCount).map(seed=>({name:"Seed "+seed,players:String(data["socialSeed"+seed]||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}));
-        const allPlayers=seeds.flatMap(seed=>seed.players);
-        if(seeds.some(seed=>seed.players.length!==playerCount/seedCount)){feedback.textContent="Setiap seed harus berisi tepat "+(playerCount/seedCount)+" nama pemain.";return;}
-        if(allPlayers.length!==playerCount||new Set(allPlayers.map(x=>x.toLowerCase())).size!==playerCount){feedback.textContent="Nama pemain harus unik dan jumlahnya harus tepat "+playerCount+" orang.";return;}
-        socialConfig={matchCount,playerCount,appearances,seedCount,seeds,formatVersion:1};
+        socialConfig={matchCount,playerCount,appearances,seedCount,seeds:[{name:"Seed A",players:[]},{name:"Seed B",players:[]}],formatVersion:2,registrationMode:"individual_seed_verification"};
       }
       try{
         const created=await addDoc(collection(db,"tournaments"),{
