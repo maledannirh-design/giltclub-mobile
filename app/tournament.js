@@ -469,7 +469,7 @@ async function openTournament(tournamentId,profile,root){
         <section class="tournament-teams-page" id="tournamentTeamsPage" hidden>
           <header class="tournament-teams-page-header"><button type="button" class="tournament-back" id="tournamentTeamsBack">← Kembali ke Tournament</button><h2>${event.format==="social_round_robin"?"Peserta Individual":"Regu Peserta"}</h2><p>${confirmed.length} ${event.format==="social_round_robin"?"pemain":"tim"} terkonfirmasi</p></header>
           <div class="tournament-teams-scroll" id="tournamentTeamsList">
-            ${confirmed.length?confirmed.map((t,index)=>'<div class="tournament-team-row tournament-participant-row"><div class="tournament-participant-main"><strong>'+(index+1)+'. '+esc(t.teamName||t.player1Name+" / "+t.player2Name)+'</strong><small>'+(event.format==="social_round_robin"?esc(t.player1Name):esc(t.player1Name)+" & "+esc(t.player2Name))+'</small><small>'+esc(categoryLabel(t.category))+'</small></div>'+(admin?'<div class="tournament-participant-actions"><button type="button" class="tournament-secondary tournament-edit-team" data-team-id="'+esc(t.id)+'">Edit</button><button type="button" class="tournament-secondary tournament-delete-team" data-team-id="'+esc(t.id)+'">Hapus</button></div><form class="tournament-team-edit-form" data-team-id="'+esc(t.id)+'" hidden><label>Nama tim<input name="teamName" maxlength="60" required value="'+esc(t.teamName||"")+'"></label><label>Nama pemain 1<input name="player1Name" maxlength="80" required value="'+esc(t.player1Name||"")+'"></label><label>Nama pemain 2<input name="player2Name" maxlength="80" required value="'+esc(t.player2Name||"")+'"></label><div class="tournament-participant-actions"><button type="submit" class="tournament-primary">Simpan</button><button type="button" class="tournament-secondary tournament-cancel-team-edit">Batal</button></div><p class="tournament-feedback" aria-live="polite"></p></form>':'')+'</div>').join(""):'<p class="tournament-muted">Belum ada regu yang terkonfirmasi.</p>'}
+            ${(event.format==="social_round_robin"?socialParticipants:confirmed).length?(event.format==="social_round_robin"?socialParticipants:confirmed).map((t,index)=>'<div class="tournament-team-row tournament-participant-row"><div class="tournament-participant-main"><strong>'+(index+1)+'. '+esc(t.player1Name||t.teamName||"Peserta")+'</strong><small>'+esc(t.seed||"Seed belum dipilih")+' · '+esc(t.seedStatus==="APPROVED"?"Seed disetujui":t.seedStatus==="PENDING"?"Menunggu verifikasi":"Peserta terkonfirmasi")+'</small><small>'+esc(categoryLabel(t.category))+'</small></div>'+(seedVerifier?'<div class="tournament-participant-actions">'+(event.format==="social_round_robin"&&t.seedStatus!=="APPROVED"?'<button type="button" class="tournament-primary tournament-approve-seed" data-team-id="'+esc(t.id)+'">Setujui Seed</button>':'')+'<button type="button" class="tournament-secondary tournament-edit-team" data-team-id="'+esc(t.id)+'">Edit</button><button type="button" class="tournament-secondary tournament-delete-team" data-team-id="'+esc(t.id)+'">Hapus</button></div><form class="tournament-team-edit-form" data-team-id="'+esc(t.id)+'" hidden>'+(event.format==="social_round_robin"?'<label>Nama pemain<input name="player1Name" maxlength="80" required value="'+esc(t.player1Name||"")+'"></label><label>Seed<select name="seed"><option value="Seed A" '+(t.seed==="Seed A"?"selected":"")+'>Seed A</option><option value="Seed B" '+(t.seed==="Seed B"?"selected":"")+'>Seed B</option></select></label>':'<label>Nama tim<input name="teamName" maxlength="60" required value="'+esc(t.teamName||"")+'"></label><label>Nama pemain 1<input name="player1Name" maxlength="80" required value="'+esc(t.player1Name||"")+'"></label><label>Nama pemain 2<input name="player2Name" maxlength="80" required value="'+esc(t.player2Name||"")+'"></label>')+'<div class="tournament-participant-actions"><button type="submit" class="tournament-primary">Simpan</button><button type="button" class="tournament-secondary tournament-cancel-team-edit">Batal</button></div><p class="tournament-feedback" aria-live="polite"></p></form>':'')+'</div>').join(""):'<p class="tournament-muted">Belum ada peserta terdaftar.</p>'}
           </div>
         </section>
         ${!admin&&confirmed.some(t=>t.userId===auth.currentUser?.uid||t.payerId===auth.currentUser?.uid)
@@ -548,7 +548,8 @@ async function openTournament(tournamentId,profile,root){
       Array.from(card.children).forEach(child=>{if(child!==page)child.hidden=false;});
       card.scrollIntoView({behavior:"smooth",block:"start"});
     });
-    detail.querySelectorAll(".tournament-edit-team").forEach(button=>button.addEventListener("click",()=>{
+    detail.querySelectorAll(".tournament-approve-seed").forEach(button=>button.addEventListener("click",async()=>{const team=socialParticipants.find(t=>t.id===button.dataset.teamId);if(!team)return;button.disabled=true;try{await updateDoc(doc(db,"tournamentTeams",team.id),{seedStatus:"APPROVED",registrationStatus:"CONFIRMED",seedVerifiedAt:serverTimestamp(),seedVerifiedBy:auth.currentUser?.uid||null,updatedAt:serverTimestamp()});invalidateTournamentCache("teams:"+tournamentId);await openTournament(tournamentId,profile,root);}catch(error){console.error(error);alert("Gagal menyetujui seed. Periksa Firestore Rules.");button.disabled=false;}}));
+     detail.querySelectorAll(".tournament-edit-team").forEach(button=>button.addEventListener("click",()=>{
       const form=detail.querySelector('.tournament-team-edit-form[data-team-id="'+button.dataset.teamId+'"]');
       if(form)form.hidden=!form.hidden;
     }));
@@ -558,7 +559,7 @@ async function openTournament(tournamentId,profile,root){
     }));
     detail.querySelectorAll(".tournament-team-edit-form").forEach(form=>form.addEventListener("submit",async e=>{
       e.preventDefault();
-      const team=confirmed.find(t=>t.id===form.dataset.teamId);
+      const team=(socialFormat?socialParticipants:confirmed).find(t=>t.id===form.dataset.teamId);
       if(!team)return;
       const data=Object.fromEntries(new FormData(form));
       const teamName=String(data.teamName||"").trim();
@@ -587,7 +588,7 @@ async function openTournament(tournamentId,profile,root){
       }
     }));
     detail.querySelectorAll(".tournament-delete-team").forEach(button=>button.addEventListener("click",async()=>{
-      const team=confirmed.find(t=>t.id===button.dataset.teamId);
+      const team=(socialFormat?socialParticipants:confirmed).find(t=>t.id===button.dataset.teamId);
       if(!team)return;
       const teamLabel=team.teamName||team.player1Name+" / "+team.player2Name;
       if(!confirm("Hapus tim "+teamLabel+" dari tournament? Biaya yang sudah dibayar tidak otomatis dikembalikan. Jadwal pertandingan tim ini juga akan dihapus."))return;
@@ -595,7 +596,7 @@ async function openTournament(tournamentId,profile,root){
       try{
         const relatedMatches=matches.filter(m=>m.teamAId===team.id||m.teamBId===team.id);
         for(const match of relatedMatches)await deleteDoc(doc(db,"tournamentMatches",match.id));
-        const guardId=team.payerId===team.userId?"admin_"+team.id:tournamentId+"_"+team.userId+"_"+team.category;
+        const guardId=team.payerId===team.userId&&team.userId!==auth.currentUser?.uid?"admin_"+team.id:tournamentId+"_"+team.userId+"_"+(team.socialIndividual?"social":team.category);
         await deleteDoc(doc(db,"tournamentRegistrationGuards",guardId));
         await deleteDoc(doc(db,"tournamentTeams",team.id));
         invalidateTournamentCache("teams:"+tournamentId,"matches:"+tournamentId);
