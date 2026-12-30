@@ -879,3 +879,9 @@
 .social-rr-board .social-rr-crown-2{color:#9ca3af;text-shadow:0 1px 0 rgba(55,65,81,.2)}
 .social-rr-board .social-rr-crown-3{color:#b87333;text-shadow:0 1px 0 rgba(92,48,15,.2)}
 .social-rr-board .tournament-standing-table td.tournament-standing-team{display:flex;align-items:center;justify-content:space-between;gap:5px}
+
+
+/* Social RR seed identity colors */
+.social-rr-board .social-rr-seed-cell{font-weight:800;white-space:nowrap}
+.social-rr-board .social-rr-seed-a{color:#c62828!important}
+.social-rr-board .social-rr-seed-b{color:#2563c9!important}
