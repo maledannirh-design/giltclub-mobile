@@ -873,11 +873,7 @@
 .social-rr-board .tournament-standing-table tbody tr.social-rr-podium-1>td:first-child{box-shadow:inset 3px 0 0 #22c55e}
 .social-rr-board .tournament-standing-table tbody tr.social-rr-podium-2>td:first-child{box-shadow:inset 3px 0 0 #f97316}
 .social-rr-board .tournament-standing-table tbody tr.social-rr-podium-3>td:first-child{box-shadow:inset 3px 0 0 #eab308}
-.social-rr-board .tournament-standing-table td.tournament-standing-team{position:relative;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:38px!important}
-.social-rr-board .tournament-standing-table td.tournament-standing-team .social-rr-crown{position:absolute;right:9px;top:50%;transform:translateY(-50%);margin:0;display:inline-flex;align-items:center;justify-content:center;line-height:1;font-family:Georgia,serif;font-weight:900;pointer-events:none;background:transparent;text-shadow:0 1px 1px rgba(0,0,0,.12)}
-.social-rr-board .social-rr-crown-1{font-size:23px;color:#d4a017}
-.social-rr-board .social-rr-crown-2{font-size:19px;color:#9ca3af}
-.social-rr-board .social-rr-crown-3{font-size:17px;color:#b87333}
+.social-rr-board .tournament-standing-table td.tournament-standing-team{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 
 /* Social RR seed identity colors */
