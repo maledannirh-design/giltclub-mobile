@@ -455,7 +455,7 @@ async function openTournament(tournamentId,profile,root){
     const admin=isAdmin(profile),fee=Number(event.registrationFee||0),feeReady=Number.isFinite(fee)&&fee>0;
     const eventStatus=getEventStatus(event);
     const confirmed=teams.filter(t=>t.registrationStatus==="CONFIRMED"||t.paymentStatus==="PAID");
-    const schedule=matches.sort((a,b)=>(a.scheduledAt||"").localeCompare(b.scheduledAt||""));
+    const schedule=matches.sort((a,b)=>a.stage==="SOCIAL_ROUND_ROBIN"&&b.stage==="SOCIAL_ROUND_ROBIN"?(Number(a.matchNumber)||0)-(Number(b.matchNumber)||0):(a.scheduledAt||"").localeCompare(b.scheduledAt||""));
     detail.innerHTML=`
       <section class="tournament-detail-card" id="tournamentDetailCard">
         <button type="button" class="tournament-back" id="tournamentBack">← Semua Tournament</button>
