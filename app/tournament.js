@@ -865,7 +865,7 @@ async function openTournament(tournamentId,profile,root){
       const requestedSeed=String(data.seed||"").trim();
       if(socialIndividual){
         if(!player1Name||!["Seed A","Seed B"].includes(requestedSeed)){feedback.textContent="Isi nama pemain dan pilih Seed A atau Seed B.";return;}
-        if(socialParticipants.some(t=>t.userId===auth.currentUser.uid)){feedback.textContent="Akun ini sudah terdaftar untuk Social Round Robin.";return;}
+        if(!seedVerifier&&socialParticipants.some(t=>t.userId===auth.currentUser.uid)){feedback.textContent="Akun ini sudah terdaftar untuk Social Round Robin.";return;}
       }else{
         if(!teamName||!player1Name||!player2Name){feedback.textContent="Lengkapi nama tim dan kedua pemain.";return;}
         if(player1Name.toLowerCase()===player2Name.toLowerCase()){feedback.textContent="Nama pemain 1 dan pemain 2 tidak boleh sama.";return;}
