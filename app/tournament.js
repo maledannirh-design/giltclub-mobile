@@ -247,12 +247,29 @@ export async function renderTournament(){
             </div>
             <label>Banner event (nama file di app/assets/tournament/)<input name="bannerFile" type="text" placeholder="event-december.webp (opsional)"></label><div class="tournament-banner-preview" id="tournamentEventPreview">Preview banner event akan tampil di sini.</div><label>Biaya pendaftaran per tim (2 pemain)<input name="registrationFee" type="number" min="0" step="1000" placeholder="Contoh: 100000" required></label>
             <div class="tournament-fee-note">Biaya ini akan dipotong satu kali dari G-WALLET per tim.</div>
-            <label>Format awal<select name="format"><option value="round_robin">Round Robin</option><option value="groups_playoffs">Group Stage + Playoffs</option></select></label>
+            <label>Format awal<select name="format"><option value="round_robin">Round Robin</option><option value="groups_playoffs">Group Stage + Playoffs</option><option value="social_round_robin">Social Round Robin</option></select></label>
             <div class="tournament-form-grid">
               <label id="rrTeamCountWrap">Jumlah tim peserta<input name="plannedTeamCount" type="number" min="2" max="64" value="5"></label>
               <label id="groupCountWrap" hidden>Jumlah grup<input name="groupCount" type="number" min="2" max="8" value="2"></label>
               <label id="teamsPerGroupWrap" hidden>Tim per grup<input name="teamsPerGroup" type="number" min="2" max="16" value="3"></label>
             </div>
+            <section class="social-rr-config" id="socialRoundRobinConfig" hidden>
+              <div class="social-rr-heading"><span class="tournament-kicker">ROTATING DOUBLES</span><h4>Social Round Robin Setup</h4><p>Atur jumlah pertandingan, jumlah pemain, frekuensi bermain, lalu masukkan nama pemain per seed.</p></div>
+              <div class="tournament-form-grid">
+                <label>Total pertandingan<input name="socialMatchCount" type="number" min="1" max="100" value="12"></label>
+                <label>Total pemain<input name="socialPlayerCount" type="number" min="4" max="40" value="12"></label>
+                <label>Main per pemain<input name="socialAppearances" type="number" min="1" max="30" value="4"></label>
+                <label>Jumlah seed<input name="socialSeedCount" type="number" min="2" max="4" value="2"></label>
+              </div>
+              <p class="social-rr-validation" id="socialRoundRobinValidation">Default: 12 pemain · 12 pertandingan · 4 kali bermain per pemain.</p>
+              <div class="social-rr-seeds" id="socialRoundRobinSeeds">
+                <label>Seed A — 6 pemain<textarea name="socialSeedA" rows="6" placeholder="Satu nama pemain per baris"></textarea></label>
+                <label>Seed B — 6 pemain<textarea name="socialSeedB" rows="6" placeholder="Satu nama pemain per baris"></textarea></label>
+                <label data-social-seed="C" hidden>Seed C<textarea name="socialSeedC" rows="4" placeholder="Satu nama pemain per baris"></textarea></label>
+                <label data-social-seed="D" hidden>Seed D<textarea name="socialSeedD" rows="4" placeholder="Satu nama pemain per baris"></textarea></label>
+              </div>
+              <p class="tournament-muted">Untuk format 2 seed, setiap pasangan ganda dibentuk lintas seed: A + B. Nama pemain dimasukkan satu per baris.</p>
+            </section>
             <p class="tournament-muted" id="formatStructureHint">League Standing akan disiapkan untuk 5 tim.</p>
             <label>Deskripsi singkat<textarea name="description" rows="2" placeholder="Ringkasan tournament"></textarea></label><label>Notes / Informasi tambahan<textarea name="notes" rows="4" placeholder="Ketentuan, sistem pertandingan, perlengkapan, dan informasi penting lainnya."></textarea></label>
             <button class="tournament-primary" type="submit">Simpan Tournament</button>
@@ -279,15 +296,39 @@ export async function renderTournament(){
     $("#tournamentCreateToggle",root)?.addEventListener("click",()=>$("#tournamentCreatePanel",root).hidden=!$("#tournamentCreatePanel",root).hidden);
      const createForm=$("#tournamentCreateForm",root),formatInput=$('select[name="format"]',root);
      const rrWrap=$("#rrTeamCountWrap",root),gcWrap=$("#groupCountWrap",root),tpgWrap=$("#teamsPerGroupWrap",root),hint=$("#formatStructureHint",root);
+     const socialConfig=$("#socialRoundRobinConfig",root),socialValidation=$("#socialRoundRobinValidation",root);
+     const refreshSocialSeeds=()=>{
+       const count=Math.max(2,Math.min(4,Number(createForm.elements.socialSeedCount.value)||2));
+       ["A","B","C","D"].forEach((seed,index)=>{
+         const field=createForm.elements["socialSeed"+seed],wrap=field?.closest("label");
+         if(wrap)wrap.hidden=index>=count;
+         if(field)field.required=index<count;
+       });
+       const perSeed=Math.floor((Number(createForm.elements.socialPlayerCount.value)||0)/count);
+       ["A","B","C","D"].forEach((seed,index)=>{
+         const label=createForm.elements["socialSeed"+seed]?.closest("label");
+         if(label&&index<count)label.firstChild.textContent="Seed "+seed+" — "+perSeed+" pemain";
+       });
+     };
      const refreshFormatFields=()=>{
-       const grouped=formatInput.value==="groups_playoffs";
-       rrWrap.hidden=grouped;gcWrap.hidden=!grouped;tpgWrap.hidden=!grouped;
+       const grouped=formatInput.value==="groups_playoffs",social=formatInput.value==="social_round_robin";
+       rrWrap.hidden=grouped||social;gcWrap.hidden=!grouped;tpgWrap.hidden=!grouped;
+       socialConfig.hidden=!social;
        if(grouped){const total=(Number(createForm.elements.groupCount.value)||2)*(Number(createForm.elements.teamsPerGroup.value)||3);hint.textContent="Akan dibuat "+createForm.elements.groupCount.value+" grup × "+createForm.elements.teamsPerGroup.value+" tim = "+total+" slot peserta.";}
+       else if(social){hint.textContent="Social Round Robin menggunakan rotasi pasangan ganda berdasarkan seed.";refreshSocialSeeds();}
        else hint.textContent="League Standing akan disiapkan untuk "+createForm.elements.plannedTeamCount.value+" tim.";
      };
+     const validateSocialSetup=()=>{
+       const players=Number(createForm.elements.socialPlayerCount.value),matches=Number(createForm.elements.socialMatchCount.value),appearances=Number(createForm.elements.socialAppearances.value),seedCount=Number(createForm.elements.socialSeedCount.value);
+       const valid=players>=4&&matches>=1&&appearances>=1&&seedCount>=2&&seedCount<=4&&players%seedCount===0&&matches*4===players*appearances;
+       if(socialValidation)socialValidation.textContent=valid?"Valid: "+players+" pemain × "+appearances+" penampilan = "+(players*appearances)+" slot pemain dari "+matches+" pertandingan.":"Tidak seimbang. Pastikan total pemain habis dibagi jumlah seed dan pertandingan × 4 = pemain × frekuensi bermain.";
+       if(socialValidation)socialValidation.classList.toggle("is-invalid",!valid);
+       return valid;
+     };
      formatInput.addEventListener("change",refreshFormatFields);
-     ["plannedTeamCount","groupCount","teamsPerGroup"].forEach(n=>createForm.elements[n]?.addEventListener("input",refreshFormatFields));
-     refreshFormatFields();
+     ["plannedTeamCount","groupCount","teamsPerGroup","socialPlayerCount","socialMatchCount","socialAppearances","socialSeedCount"].forEach(n=>createForm.elements[n]?.addEventListener("input",()=>{refreshFormatFields();validateSocialSetup();}));
+     ["A","B","C","D"].forEach(seed=>createForm.elements["socialSeed"+seed]?.addEventListener("input",validateSocialSetup));
+     refreshFormatFields();validateSocialSetup();
     const bannerSettingsForm=$("#tournamentBannerSettingsForm",root);
     $("#tournamentBannerSettingsToggle",root)?.addEventListener("click",e=>{bannerSettingsForm.hidden=!bannerSettingsForm.hidden;e.currentTarget.setAttribute("aria-expanded",String(!bannerSettingsForm.hidden));e.currentTarget.textContent=bannerSettingsForm.hidden?"⚙ Ganti Banner":"✕ Tutup Pengaturan Banner";});
     const preview=(input,target)=>{const url=bannerPath(input.value);target.innerHTML=url?'<img src="'+esc(url)+'" alt="Preview banner">':(input.value.trim()?"Nama file gambar tidak valid.":"Preview banner akan tampil di sini.");};
@@ -313,11 +354,22 @@ export async function renderTournament(){
       if(data.endDate<data.startDate){feedback.textContent="Tanggal selesai tidak boleh sebelum tanggal mulai.";return;}
       if(!Number.isFinite(fee)||fee<0){feedback.textContent="Biaya pendaftaran tidak valid.";return;}
       if(data.bannerFile.trim()&&!validBannerFile(data.bannerFile)){feedback.textContent="Nama file banner tidak valid (.webp, .png, .jpg).";return;}
+      let socialConfig=null;
+      if(data.format==="social_round_robin"){
+        const playerCount=Number(data.socialPlayerCount),matchCount=Number(data.socialMatchCount),appearances=Number(data.socialAppearances),seedCount=Number(data.socialSeedCount);
+        if(playerCount<4||matchCount<1||appearances<1||seedCount<2||seedCount>4||playerCount%seedCount!==0||matchCount*4!==playerCount*appearances){feedback.textContent="Konfigurasi Social Round Robin tidak seimbang. Pastikan pertandingan × 4 = pemain × frekuensi bermain.";return;}
+        const seeds=["A","B","C","D"].slice(0,seedCount).map(seed=>({name:"Seed "+seed,players:String(data["socialSeed"+seed]||"").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean)}));
+        const allPlayers=seeds.flatMap(seed=>seed.players);
+        if(seeds.some(seed=>seed.players.length!==playerCount/seedCount)){feedback.textContent="Setiap seed harus berisi tepat "+(playerCount/seedCount)+" nama pemain.";return;}
+        if(allPlayers.length!==playerCount||new Set(allPlayers.map(x=>x.toLowerCase())).size!==playerCount){feedback.textContent="Nama pemain harus unik dan jumlahnya harus tepat "+playerCount+" orang.";return;}
+        socialConfig={matchCount,playerCount,appearances,seedCount,seeds,formatVersion:1};
+      }
       try{
         const created=await addDoc(collection(db,"tournaments"),{
           name:data.name.trim(),description:data.description.trim(),notes:(data.notes||"").trim(),startDate:data.startDate,endDate:data.endDate,bannerFile:validBannerFile(data.bannerFile)||"",
           format:data.format,scoringMode:"admin",registrationFee:fee,
-           plannedTeamCount:data.format==="groups_playoffs"?(Number(data.groupCount)||2)*(Number(data.teamsPerGroup)||3):(Number(data.plannedTeamCount)||5),
+           ...(socialConfig?{socialConfig}:{}),
+           plannedTeamCount:data.format==="groups_playoffs"?(Number(data.groupCount)||2)*(Number(data.teamsPerGroup)||3):data.format==="social_round_robin"?socialConfig.playerCount:(Number(data.plannedTeamCount)||5),
            groupCount:data.format==="groups_playoffs"?(Number(data.groupCount)||2):0,
            teamsPerGroup:data.format==="groups_playoffs"?(Number(data.teamsPerGroup)||3):(Number(data.plannedTeamCount)||5),
           categories:CATEGORIES.map(c=>c.id),registrationMode:"both",qualificationPerGroup:2,
