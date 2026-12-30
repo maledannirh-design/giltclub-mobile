@@ -294,8 +294,8 @@ export async function renderTournament(){
               <label>Tanggal mulai<input name="startDate" type="date" required value="2026-12-26"></label>
               <label>Tanggal selesai<input name="endDate" type="date" required value="2026-12-27"></label>
             </div>
-            <label>Banner event (nama file di app/assets/tournament/)<input name="bannerFile" type="text" placeholder="event-december.webp (opsional)"></label><div class="tournament-banner-preview" id="tournamentEventPreview">Preview banner event akan tampil di sini.</div><label>Biaya pendaftaran per tim (2 pemain)<input name="registrationFee" type="number" min="0" step="1000" placeholder="Contoh: 100000" required></label>
-            <div class="tournament-fee-note">Biaya ini akan dipotong satu kali dari G-WALLET per tim.</div>
+            <label>Banner event (nama file di app/assets/tournament/)<input name="bannerFile" type="text" placeholder="event-december.webp (opsional)"></label><div class="tournament-banner-preview" id="tournamentEventPreview">Preview banner event akan tampil di sini.</div><label id="tournamentRegistrationFeeLabel">Biaya pendaftaran per tim (2 pemain)<input name="registrationFee" type="number" min="0" step="1000" placeholder="Contoh: 100000" required></label>
+            <div class="tournament-fee-note" id="tournamentRegistrationFeeNote">Biaya ini akan dipotong satu kali dari G-WALLET per tim.</div>
             <label>Format awal<select name="format"><option value="round_robin">Round Robin</option><option value="groups_playoffs">Group Stage + Playoffs</option><option value="social_round_robin">Social Round Robin</option></select></label>
             <div class="tournament-form-grid">
               <label id="rrTeamCountWrap">Jumlah tim peserta<input name="plannedTeamCount" type="number" min="2" max="64" value="5"></label>
@@ -346,6 +346,12 @@ export async function renderTournament(){
      const createForm=$("#tournamentCreateForm",root),formatInput=$('select[name="format"]',root);
      const rrWrap=$("#rrTeamCountWrap",root),gcWrap=$("#groupCountWrap",root),tpgWrap=$("#teamsPerGroupWrap",root),hint=$("#formatStructureHint",root);
      const socialConfig=$("#socialRoundRobinConfig",root),socialValidation=$("#socialRoundRobinValidation",root);
+     const feeLabel=$("#tournamentRegistrationFeeLabel",root),feeNote=$("#tournamentRegistrationFeeNote",root);
+     const refreshRegistrationFeeCopy=()=>{
+       const social=formatInput.value==="social_round_robin";
+       if(feeLabel)feeLabel.firstChild.textContent=social?"Biaya pendaftaran per pemain":"Biaya pendaftaran per tim (2 pemain)";
+       if(feeNote)feeNote.textContent=social?"Biaya ini akan dipotong satu kali dari G-WALLET per pemain.":"Biaya ini akan dipotong satu kali dari G-WALLET per tim.";
+     };
      const refreshSocialSeeds=()=>{
        const count=2;createForm.elements.socialSeedCount.value="2";
        ["A","B","C","D"].forEach((seed,index)=>{
@@ -363,6 +369,7 @@ export async function renderTournament(){
        const grouped=formatInput.value==="groups_playoffs",social=formatInput.value==="social_round_robin";
        rrWrap.hidden=grouped||social;gcWrap.hidden=!grouped;tpgWrap.hidden=!grouped;
        socialConfig.hidden=!social;
+       refreshRegistrationFeeCopy();
        if(grouped){const total=(Number(createForm.elements.groupCount.value)||2)*(Number(createForm.elements.teamsPerGroup.value)||3);hint.textContent="Akan dibuat "+createForm.elements.groupCount.value+" grup × "+createForm.elements.teamsPerGroup.value+" tim = "+total+" slot peserta.";}
        else if(social){hint.textContent="Social Round Robin menggunakan rotasi pasangan ganda berdasarkan seed.";refreshSocialSeeds();}
        else hint.textContent="League Standing akan disiapkan untuk "+createForm.elements.plannedTeamCount.value+" tim.";
