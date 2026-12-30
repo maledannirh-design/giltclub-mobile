@@ -878,7 +878,9 @@
 .social-rr-board .social-rr-crown-1{color:#d4a017;text-shadow:0 1px 0 rgba(120,75,0,.2)}
 .social-rr-board .social-rr-crown-2{color:#9ca3af;text-shadow:0 1px 0 rgba(55,65,81,.2)}
 .social-rr-board .social-rr-crown-3{color:#b87333;text-shadow:0 1px 0 rgba(92,48,15,.2)}
-.social-rr-board .tournament-standing-table td.tournament-standing-team{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.social-rr-board .tournament-standing-table td.tournament-standing-team{display:table-cell;position:relative;vertical-align:middle;padding-right:30px!important}
+.social-rr-board .tournament-standing-table td.tournament-standing-team .social-rr-player-name{display:block;width:100%;box-sizing:border-box;padding-right:18px}
+.social-rr-board .tournament-standing-table td.tournament-standing-team .social-rr-crown{position:absolute;right:9px;top:50%;transform:translateY(-50%);margin:0;display:inline-flex;width:18px;height:20px;align-items:center;justify-content:center;pointer-events:none}
 
 
 /* Social RR seed identity colors */
