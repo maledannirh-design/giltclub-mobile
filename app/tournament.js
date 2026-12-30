@@ -562,16 +562,18 @@ async function openTournament(tournamentId,profile,root){
       const team=(socialFormat?socialParticipants:confirmed).find(t=>t.id===form.dataset.teamId);
       if(!team)return;
       const data=Object.fromEntries(new FormData(form));
-      const teamName=String(data.teamName||"").trim();
+      const socialEdit=event.format==="social_round_robin";
       const player1Name=String(data.player1Name||"").trim();
-      const player2Name=String(data.player2Name||"").trim();
+      const player2Name=socialEdit?"":String(data.player2Name||"").trim();
+      const teamName=socialEdit?player1Name:String(data.teamName||"").trim();
+      const seed=String(data.seed||team.seed||"").trim();
       const feedback=form.querySelector(".tournament-feedback");
       const submit=form.querySelector('button[type="submit"]');
-      if(!teamName||!player1Name||!player2Name){feedback.textContent="Nama tim dan kedua pemain wajib diisi.";return;}
-      if(player1Name.toLowerCase()===player2Name.toLowerCase()){feedback.textContent="Nama kedua pemain tidak boleh sama.";return;}
+      if(!teamName||(!socialEdit&&!player2Name)){feedback.textContent=socialEdit?"Nama pemain wajib diisi.":"Nama tim dan kedua pemain wajib diisi.";return;}
+      if(!socialEdit&&player1Name.toLowerCase()===player2Name.toLowerCase()){feedback.textContent="Nama kedua pemain tidak boleh sama.";return;}
       submit.disabled=true;
       try{
-        await updateDoc(doc(db,"tournamentTeams",team.id),{teamName,player1Name,player2Name,updatedAt:serverTimestamp(),updatedBy:auth.currentUser?.uid||null});
+        await updateDoc(doc(db,"tournamentTeams",team.id),socialEdit?{teamName:player1Name,player1Name,seed,seedStatus:"APPROVED",registrationStatus:"CONFIRMED",seedVerifiedAt:serverTimestamp(),seedVerifiedBy:auth.currentUser?.uid||null,updatedAt:serverTimestamp(),updatedBy:auth.currentUser?.uid||null}:{teamName,player1Name,player2Name,updatedAt:serverTimestamp(),updatedBy:auth.currentUser?.uid||null});
         const relatedMatches=matches.filter(m=>m.teamAId===team.id||m.teamBId===team.id);
         for(const match of relatedMatches){
           const changes={};
@@ -666,7 +668,8 @@ async function openTournament(tournamentId,profile,root){
       button.disabled=true;feedback.textContent="Menyusun drawing…";
       try{
         if(event.format==="social_round_robin"){
-          const socialMatches=buildSocialRoundRobinSchedule(event.socialConfig).map(match=>({...match,tournamentId,category:"social_doubles",createdAt:serverTimestamp(),createdBy:auth.currentUser.uid}));
+          if(confirmed.length!==12||approvedSocialConfig.seeds.some(seed=>seed.players.length!==6)){throw new Error("Drawing membutuhkan tepat 12 peserta dengan seed sudah disetujui: 6 pemain Seed A dan 6 pemain Seed B.");}
+           const socialMatches=buildSocialRoundRobinSchedule(approvedSocialConfig).map(match=>({...match,tournamentId,category:"social_doubles",createdAt:serverTimestamp(),createdBy:auth.currentUser.uid}));
           const existingSocial=schedule.filter(match=>match.stage==="SOCIAL_ROUND_ROBIN");
           if(existingSocial.length&&!confirm("Generate ulang akan mengganti seluruh jadwal Social Round Robin dan menghapus skor yang sudah tersimpan. Lanjutkan?"))return;
           for(const match of existingSocial)await deleteDoc(doc(db,"tournamentMatches",match.id));
