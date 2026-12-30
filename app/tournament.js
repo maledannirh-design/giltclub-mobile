@@ -42,6 +42,55 @@ function buildRoundRobin(teams){
   }
   return rounds;
 }
+function buildSocialRoundRobinSchedule(config){
+  if(!config||Number(config.seedCount)!==2)throw new Error("Social Round Robin saat ini menggunakan dua seed: Seed A dan Seed B.");
+  const seedA=config.seeds?.find(seed=>seed.name==="Seed A")?.players||[];
+  const seedB=config.seeds?.find(seed=>seed.name==="Seed B")?.players||[];
+  const n=Number(config.playerCount),matches=Number(config.matchCount),appearances=Number(config.appearances);
+  if(n!==12||seedA.length!==6||seedB.length!==6||matches!==12||appearances!==4){
+    throw new Error("Generator rotasi versi ini dikunci untuk format 12 pemain, 12 pertandingan, 4 kali bermain, dengan 6 pemain di setiap seed.");
+  }
+  const created=[],playCount=new Map(),partnerCount=new Map(),opponentCount=new Map();
+  for(let k=0;k<6;k++){
+    for(let cycle=0;cycle<2;cycle++){
+      const a1=k,a2=(k+1)%6,b1=(k+(cycle===0?1:2))%6,b2=(k+(cycle===0?0:3))%6;
+      const pairA=[{seed:"A",index:a1,name:seedA[a1]},{seed:"B",index:b1,name:seedB[b1]}];
+      const pairB=[{seed:"A",index:a2,name:seedA[a2]},{seed:"B",index:b2,name:seedB[b2]}];
+      const players=[...pairA,...pairB];
+      players.forEach(p=>playCount.set(p.seed+p.index,(playCount.get(p.seed+p.index)||0)+1));
+      const partnerKey=pair=>pair.map(p=>p.seed+p.index).sort().join("|");
+      [pairA,pairB].forEach(pair=>partnerCount.set(partnerKey(pair),(partnerCount.get(partnerKey(pair))||0)+1));
+      const matchNo=cycle*6+k+1;
+      created.push({
+        tournamentId:null,stage:"SOCIAL_ROUND_ROBIN",round:"Match "+matchNo,
+        matchNumber:matchNo,teamAPlayers:pairA.map(p=>({seed:p.seed,name:p.name})),
+        teamBPlayers:pairB.map(p=>({seed:p.seed,name:p.name})),
+        teamAName:pairA.map(p=>p.name).join(" / "),teamBName:pairB.map(p=>p.name).join(" / "),
+        status:"SCHEDULED",score:"",winnerSide:"",winnerId:"",scheduledDate:"",scheduledTime:""
+      });
+    }
+  }
+  if([...playCount.values()].some(count=>count!==appearances)||playCount.size!==n)throw new Error("Validasi gagal: frekuensi bermain pemain tidak sesuai.");
+  if([...partnerCount.values()].some(count=>count>1))throw new Error("Validasi gagal: ada pasangan partner yang berulang.");
+  return created;
+}
+function calculateSocialStandings(config,matches){
+  const players=(config?.seeds||[]).flatMap(seed=>(seed.players||[]).map(name=>({name,seed:seed.name,played:0,wins:0,losses:0,points:0,scoreFor:0,scoreAgainst:0})));
+  matches.filter(match=>match.stage==="SOCIAL_ROUND_ROBIN").forEach(match=>{
+    const a=match.teamAPlayers||[],b=match.teamBPlayers||[];
+    const score=String(match.score||"").match(/^(\d{1,2})\s*[-:]\s*(\d{1,2})$/);
+    [...a,...b].forEach(player=>{const row=players.find(p=>p.name===player.name);if(row)row.played++;});
+    if(!score||!match.winnerSide)return;
+    const sa=Number(score[1]),sb=Number(score[2]),sideA=match.winnerSide==="A";
+    [...a,...b].forEach(player=>{
+      const row=players.find(p=>p.name===player.name);if(!row)return;
+      const isA=a.some(x=>x.name===player.name);
+      row.scoreFor+=isA?sa:sb;row.scoreAgainst+=isA?sb:sa;
+      if(isA===sideA){row.wins++;row.points+=3;}else row.losses++;
+    });
+  });
+  return players.sort((a,b)=>b.points-a.points||b.wins-a.wins||(b.scoreFor-b.scoreAgainst)-(a.scoreFor-a.scoreAgainst)||a.name.localeCompare(b.name));
+}
 function calculateStandings(teams,matches){
   const table=teams.map(team=>({teamId:team.id,teamName:team.teamName||team.player1Name+" / "+team.player2Name,played:0,wins:0,losses:0,points:0,scoreFor:0,scoreAgainst:0,scoreDiff:0}));
   matches.filter(m=>m.status==="COMPLETED"&&m.winnerId).forEach(m=>{
@@ -259,7 +308,7 @@ export async function renderTournament(){
                 <label>Total pertandingan<input name="socialMatchCount" type="number" min="1" max="100" value="12"></label>
                 <label>Total pemain<input name="socialPlayerCount" type="number" min="4" max="40" value="12"></label>
                 <label>Main per pemain<input name="socialAppearances" type="number" min="1" max="30" value="4"></label>
-                <label>Jumlah seed<input name="socialSeedCount" type="number" min="2" max="4" value="2"></label>
+                <label>Jumlah seed<input name="socialSeedCount" type="number" min="2" max="2" value="2"></label>
               </div>
               <p class="social-rr-validation" id="socialRoundRobinValidation">Default: 12 pemain · 12 pertandingan · 4 kali bermain per pemain.</p>
               <div class="social-rr-seeds" id="socialRoundRobinSeeds">
@@ -298,7 +347,7 @@ export async function renderTournament(){
      const rrWrap=$("#rrTeamCountWrap",root),gcWrap=$("#groupCountWrap",root),tpgWrap=$("#teamsPerGroupWrap",root),hint=$("#formatStructureHint",root);
      const socialConfig=$("#socialRoundRobinConfig",root),socialValidation=$("#socialRoundRobinValidation",root);
      const refreshSocialSeeds=()=>{
-       const count=Math.max(2,Math.min(4,Number(createForm.elements.socialSeedCount.value)||2));
+       const count=2;createForm.elements.socialSeedCount.value="2";
        ["A","B","C","D"].forEach((seed,index)=>{
          const field=createForm.elements["socialSeed"+seed],wrap=field?.closest("label");
          if(wrap)wrap.hidden=index>=count;
@@ -320,7 +369,7 @@ export async function renderTournament(){
      };
      const validateSocialSetup=()=>{
        const players=Number(createForm.elements.socialPlayerCount.value),matches=Number(createForm.elements.socialMatchCount.value),appearances=Number(createForm.elements.socialAppearances.value),seedCount=Number(createForm.elements.socialSeedCount.value);
-       const valid=players>=4&&matches>=1&&appearances>=1&&seedCount>=2&&seedCount<=4&&players%seedCount===0&&matches*4===players*appearances;
+       const valid=players>=4&&matches>=1&&appearances>=1&&seedCount===2&&players%seedCount===0&&matches*4===players*appearances;
        if(socialValidation)socialValidation.textContent=valid?"Valid: "+players+" pemain × "+appearances+" penampilan = "+(players*appearances)+" slot pemain dari "+matches+" pertandingan.":"Tidak seimbang. Pastikan total pemain habis dibagi jumlah seed dan pertandingan × 4 = pemain × frekuensi bermain.";
        if(socialValidation)socialValidation.classList.toggle("is-invalid",!valid);
        return valid;
@@ -357,7 +406,7 @@ export async function renderTournament(){
       let socialConfig=null;
       if(data.format==="social_round_robin"){
         const playerCount=Number(data.socialPlayerCount),matchCount=Number(data.socialMatchCount),appearances=Number(data.socialAppearances),seedCount=Number(data.socialSeedCount);
-        if(playerCount<4||matchCount<1||appearances<1||seedCount<2||seedCount>4||playerCount%seedCount!==0||matchCount*4!==playerCount*appearances){feedback.textContent="Konfigurasi Social Round Robin tidak seimbang. Pastikan pertandingan × 4 = pemain × frekuensi bermain.";return;}
+        if(playerCount<4||matchCount<1||appearances<1||seedCount!==2||playerCount%seedCount!==0||matchCount*4!==playerCount*appearances){feedback.textContent="Konfigurasi Social Round Robin tidak seimbang. Pastikan pertandingan × 4 = pemain × frekuensi bermain.";return;}
         const seeds=["A","B","C","D"].slice(0,seedCount).map(seed=>({name:"Seed "+seed,players:String(data["socialSeed"+seed]||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}));
         const allPlayers=seeds.flatMap(seed=>seed.players);
         if(seeds.some(seed=>seed.players.length!==playerCount/seedCount)){feedback.textContent="Setiap seed harus berisi tepat "+(playerCount/seedCount)+" nama pemain.";return;}
@@ -419,10 +468,10 @@ async function openTournament(tournamentId,profile,root){
           <div><span>BIAYA / TIM</span><strong>${feeReady?money(fee):"Belum ditentukan"}</strong></div>
         </div>
         <section class="tournament-structure-board">
-          ${event.format==="round_robin" ? '<div class="tournament-standing-group"><div class="tournament-standing-heading"><span>ROUND ROBIN</span><h3>League Standing</h3></div><div class="tournament-standing-scroll"><table class="tournament-standing-table"><thead><tr><th>#</th><th>Tim</th><th>P</th><th>W</th><th>L</th><th>DIFF</th><th>PTS</th></tr></thead><tbody>'+calculateStandings(confirmed,schedule.filter(m=>m.stage==="ROUND_ROBIN"||!m.stage)).map((row,i)=>'<tr><td>'+(i+1)+'</td><td class="tournament-standing-team">'+esc(row.teamName)+'</td><td>'+row.played+'</td><td>'+row.wins+'</td><td>'+row.losses+'</td><td>'+(row.scoreDiff>0?"+":"")+row.scoreDiff+'</td><td><strong>'+row.points+'</strong></td></tr>').join('')+'</tbody></table></div></div>' : '<div class="tournament-structure-groups">'+Array.from({length:Number(event.groupCount)||2},(_,g)=>{const groupName="Group "+String.fromCharCode(65+g);const groupMatches=schedule.filter(m=>m.groupName===groupName);const groupTeams=confirmed.filter(t=>groupMatches.some(m=>m.teamAId===t.id||m.teamBId===t.id));const rows=calculateStandings(groupTeams,groupMatches);return '<section class="tournament-standing-group"><div class="tournament-standing-heading"><span>GROUP STAGE</span><h3>'+groupName+'</h3></div><div class="tournament-standing-scroll"><table class="tournament-standing-table"><thead><tr><th>#</th><th>Tim</th><th>P</th><th>W</th><th>L</th><th>DIFF</th><th>PTS</th></tr></thead><tbody>'+rows.map((row,index)=>'<tr class="'+(index===rows.length-1?'is-bottom':index===2?'is-third':index<2?'is-top':'')+'"><td>'+(index+1)+'</td><td class="tournament-standing-team">'+esc(row.teamName)+'</td><td>'+row.played+'</td><td>'+row.wins+'</td><td>'+row.losses+'</td><td>'+(row.scoreDiff>0?"+":"")+row.scoreDiff+'</td><td><strong>'+row.points+'</strong></td></tr>').join('')+'</tbody></table></div></section>';}).join('')+'</div>'+[...new Set((event.categories||CATEGORIES.map(c=>c.id)))].map(category=>renderMainPlayoffBracket(category,schedule,admin,confirmed)).join("")}
+          ${event.format==="social_round_robin" ? '<div class="tournament-standing-group social-rr-board"><div class="tournament-standing-heading"><span>SOCIAL ROUND ROBIN</span><h3>Player Scoreboard</h3></div><div class="tournament-standing-scroll"><table class="tournament-standing-table"><thead><tr><th>#</th><th>Pemain</th><th>Seed</th><th>MP</th><th>W</th><th>L</th><th>PTS</th></tr></thead><tbody>'+calculateSocialStandings(event.socialConfig,schedule).map((row,i)=>'<tr><td>'+(i+1)+'</td><td class="tournament-standing-team">'+esc(row.name)+'</td><td>'+esc(row.seed)+'</td><td>'+row.played+'</td><td>'+row.wins+'</td><td>'+row.losses+'</td><td><strong>'+row.points+'</strong></td></tr>').join('')+'</tbody></table></div></div>' : event.format==="round_robin" ? '<div class="tournament-standing-group"><div class="tournament-standing-heading"><span>ROUND ROBIN</span><h3>League Standing</h3></div><div class="tournament-standing-scroll"><table class="tournament-standing-table"><thead><tr><th>#</th><th>Tim</th><th>P</th><th>W</th><th>L</th><th>DIFF</th><th>PTS</th></tr></thead><tbody>'+calculateStandings(confirmed,schedule.filter(m=>m.stage==="ROUND_ROBIN"||!m.stage)).map((row,i)=>'<tr><td>'+(i+1)+'</td><td class="tournament-standing-team">'+esc(row.teamName)+'</td><td>'+row.played+'</td><td>'+row.wins+'</td><td>'+row.losses+'</td><td>'+(row.scoreDiff>0?"+":"")+row.scoreDiff+'</td><td><strong>'+row.points+'</strong></td></tr>').join('')+'</tbody></table></div></div>' : '<div class="tournament-structure-groups">'+Array.from({length:Number(event.groupCount)||2},(_,g)=>{const groupName="Group "+String.fromCharCode(65+g);const groupMatches=schedule.filter(m=>m.groupName===groupName);const groupTeams=confirmed.filter(t=>groupMatches.some(m=>m.teamAId===t.id||m.teamBId===t.id));const rows=calculateStandings(groupTeams,groupMatches);return '<section class="tournament-standing-group"><div class="tournament-standing-heading"><span>GROUP STAGE</span><h3>'+groupName+'</h3></div><div class="tournament-standing-scroll"><table class="tournament-standing-table"><thead><tr><th>#</th><th>Tim</th><th>P</th><th>W</th><th>L</th><th>DIFF</th><th>PTS</th></tr></thead><tbody>'+rows.map((row,index)=>'<tr class="'+(index===rows.length-1?'is-bottom':index===2?'is-third':index<2?'is-top':'')+'"><td>'+(index+1)+'</td><td class="tournament-standing-team">'+esc(row.teamName)+'</td><td>'+row.played+'</td><td>'+row.wins+'</td><td>'+row.losses+'</td><td>'+(row.scoreDiff>0?"+":"")+row.scoreDiff+'</td><td><strong>'+row.points+'</strong></td></tr>').join('')+'</tbody></table></div></section>';}).join('')+'</div>'+[...new Set((event.categories||CATEGORIES.map(c=>c.id)))].map(category=>renderMainPlayoffBracket(category,schedule,admin,confirmed)).join("")}
         </section><div class="tournament-detail-section"><h3>Informasi Tournament</h3><p class="tournament-notes">${esc(event.notes||event.description||"Informasi tambahan belum tersedia.")}</p></div><div class="tournament-detail-section"><h3>Jadwal & Pertandingan</h3>
           ${""}
-          ${schedule.length?schedule.map(m=>'<div class="tournament-match-row"><div><strong>'+esc(m.round||m.stage||"Match")+'</strong><small>'+esc(m.scheduledDate||"Jadwal belum ditentukan")+(m.scheduledTime?" · "+esc(m.scheduledTime):"")+'</small></div><span>'+esc(m.teamAName||"TBD")+' <b>vs</b> '+esc(m.teamBName||"TBD")+'</span><small>'+esc(m.status==="COMPLETED"?"Selesai · "+(m.score||""):"Belum dimainkan")+'</small>'+(admin?'<details class="tournament-score-editor"><summary>✎ Edit Skor & Jadwal</summary><form class="tournament-score-form" data-match-id="'+esc(m.id)+'"><input name="score" aria-label="Skor pertandingan" placeholder="Skor, contoh 4-2" value="'+esc(m.score||"")+'" required><input name="scheduledDate" type="date" aria-label="Tanggal pertandingan" value="'+esc(m.scheduledDate||"")+'"><input name="scheduledTime" type="time" aria-label="Jam pertandingan" value="'+esc(m.scheduledTime||"")+'"><button class="tournament-secondary" type="submit">Simpan Skor</button></form></details>':'')+'</div>').join(""):'<p class="tournament-muted">Drawing dan jadwal belum dibuat admin.</p>'}
+          ${schedule.length?schedule.map(m=>m.stage==="SOCIAL_ROUND_ROBIN" ? '<article class="social-rr-match-card"><header><strong>'+esc(m.round||("Match "+m.matchNumber))+'</strong><span class="social-rr-match-status '+(m.status==="COMPLETED"?"is-completed":"")+'">'+esc(m.status==="COMPLETED"?"SELESAI":"SCHEDULED")+'</span></header><div class="social-rr-match-sides"><div><small>TEAM A</small><strong>'+esc(m.teamAName||"")+'</strong></div><b>VS</b><div><small>TEAM B</small><strong>'+esc(m.teamBName||"")+'</strong></div></div><div class="social-rr-match-score">'+(m.score?'<strong>'+esc(m.score)+'</strong>':'<span>Skor belum diinput</span>')+'</div>'+(admin?'<details class="tournament-score-editor" '+(m.status==="COMPLETED"?"":"open")+'><summary>✎ Input / Update Score</summary><form class="social-rr-score-form" data-match-id="'+esc(m.id)+'"><input name="scoreA" type="number" min="0" max="99" required placeholder="Team A" value="'+(m.score?esc(m.score.split("-")[0]):"")+'"><span>–</span><input name="scoreB" type="number" min="0" max="99" required placeholder="Team B" value="'+(m.score?esc(m.score.split("-")[1]):"")+'"><button type="submit" class="tournament-primary">Simpan Score</button></form></details>':'')+'</article>' : '<div class="tournament-match-row"><div><strong>'+esc(m.round||m.stage||"Match")+'</strong><small>'+esc(m.scheduledDate||"Jadwal belum ditentukan")+(m.scheduledTime?" · "+esc(m.scheduledTime):"")+'</small></div><span>'+esc(m.teamAName||"TBD")+' <b>vs</b> '+esc(m.teamBName||"TBD")+'</span><small>'+esc(m.status==="COMPLETED"?"Selesai · "+(m.score||""):"Belum dimainkan")+'</small>'+(admin?'<details class="tournament-score-editor"><summary>✎ Edit Skor & Jadwal</summary><form class="tournament-score-form" data-match-id="'+esc(m.id)+'"><input name="score" aria-label="Skor pertandingan" placeholder="Skor, contoh 4-2" value="'+esc(m.score||"")+'" required><input name="scheduledDate" type="date" aria-label="Tanggal pertandingan" value="'+esc(m.scheduledDate||"")+'"><input name="scheduledTime" type="time" aria-label="Jam pertandingan" value="'+esc(m.scheduledTime||"")+'"><button class="tournament-secondary" type="submit">Simpan Skor</button></form></details>':'')+'</div>').join(""):'<p class="tournament-muted">Drawing dan jadwal belum dibuat admin.</p>'}
         </div>
         <div class="tournament-detail-section tournament-participant-summary"><div><h3>Regu Peserta</h3><p class="tournament-muted">${confirmed.length} tim terkonfirmasi</p></div><button type="button" class="tournament-secondary" id="tournamentOpenTeams">Lihat Semua Regu →</button></div>
         <section class="tournament-teams-page" id="tournamentTeamsPage" hidden>
@@ -626,6 +675,18 @@ async function openTournament(tournamentId,profile,root){
       if(schedule.length&&!confirm("Drawing baru akan menimpa jadwal dan skor yang sudah ada. Lanjutkan?"))return;
       button.disabled=true;feedback.textContent="Menyusun drawing…";
       try{
+        if(event.format==="social_round_robin"){
+          const socialMatches=buildSocialRoundRobinSchedule(event.socialConfig).map(match=>({...match,tournamentId,category:"social_doubles",createdAt:serverTimestamp(),createdBy:auth.currentUser.uid}));
+          const existingSocial=schedule.filter(match=>match.stage==="SOCIAL_ROUND_ROBIN");
+          if(existingSocial.length&&!confirm("Generate ulang akan mengganti seluruh jadwal Social Round Robin dan menghapus skor yang sudah tersimpan. Lanjutkan?"))return;
+          for(const match of existingSocial)await deleteDoc(doc(db,"tournamentMatches",match.id));
+          for(const match of socialMatches)await addDoc(collection(db,"tournamentMatches"),match);
+          await updateDoc(doc(db,"tournaments",tournamentId),{drawGenerated:true,drawGeneratedAt:serverTimestamp(),drawGeneratedBy:auth.currentUser.uid});
+          invalidateTournamentCache("matches:"+tournamentId,"event:"+tournamentId);
+          feedback.textContent=socialMatches.length+" pertandingan Social Round Robin berhasil dibuat.";
+          await openTournament(tournamentId,profile,root);
+          return;
+        }
         const created=[];
         for(const category of (event.categories||CATEGORIES.map(c=>c.id))){
           const categoryTeams=confirmed.filter(t=>t.category===category);
@@ -736,6 +797,19 @@ async function openTournament(tournamentId,profile,root){
       }catch(error){console.error(error);feedback.textContent=error.message||"Gagal menghitung playoff.";}
       finally{button.disabled=false;}
     });
+    detail.querySelectorAll(".social-rr-score-form").forEach(form=>form.addEventListener("submit",async e=>{
+      e.preventDefault();
+      const match=schedule.find(item=>item.id===form.dataset.matchId);
+      if(!match||match.stage!=="SOCIAL_ROUND_ROBIN")return;
+      const scoreA=Number(form.elements.scoreA.value),scoreB=Number(form.elements.scoreB.value);
+      if(!Number.isInteger(scoreA)||!Number.isInteger(scoreB)||scoreA<0||scoreB<0||scoreA===scoreB){alert("Skor harus berupa angka valid dan tidak boleh seri.");return;}
+      const button=form.querySelector('button[type="submit"]');button.disabled=true;
+      try{
+        await updateDoc(doc(db,"tournamentMatches",match.id),{score:scoreA+"-"+scoreB,winnerSide:scoreA>scoreB?"A":"B",status:"COMPLETED",completedAt:serverTimestamp(),updatedAt:serverTimestamp(),updatedBy:auth.currentUser?.uid||null});
+        invalidateTournamentCache("matches:"+tournamentId);
+        await openTournament(tournamentId,profile,root);
+      }catch(error){console.error("Social RR score save failed:",error);alert("Gagal menyimpan skor. Periksa Firestore Rules.");button.disabled=false;}
+    }));
     detail.querySelectorAll(".bracket-score-form").forEach(form=>form.addEventListener("submit",async e=>{
       e.preventDefault();
       const match=schedule.find(item=>item.id===form.dataset.matchId);
