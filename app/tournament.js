@@ -79,7 +79,7 @@ function calculateSocialStandings(config,matches){
   matches.filter(match=>match.stage==="SOCIAL_ROUND_ROBIN").forEach(match=>{
     const a=match.teamAPlayers||[],b=match.teamBPlayers||[];
     const score=String(match.score||"").match(/^(\d{1,2})\s*[-:]\s*(\d{1,2})$/);
-    [...a,...b].forEach(player=>{const row=players.find(p=>p.name===player.name);if(row)row.played++;});
+    if(match.status==="COMPLETED")[...a,...b].forEach(player=>{const row=players.find(p=>p.name===player.name);if(row)row.played++;});
     if(!score||!match.winnerSide)return;
     const sa=Number(score[1]),sb=Number(score[2]),sideA=match.winnerSide==="A";
     [...a,...b].forEach(player=>{
@@ -672,7 +672,7 @@ async function openTournament(tournamentId,profile,root){
     $("#tournamentGenerateDraw",detail)?.addEventListener("click",async()=>{
       const feedback=$("#tournamentDrawFeedback",detail),button=$("#tournamentGenerateDraw",detail);
       if(event.format!=="social_round_robin"&&!confirmed.length){feedback.textContent="Belum ada regu terkonfirmasi.";return;}
-      if(schedule.length&&!confirm("Drawing baru akan menimpa jadwal dan skor yang sudah ada. Lanjutkan?"))return;
+      if(schedule.length&&event.format!=="social_round_robin"&&!confirm("Drawing baru akan menimpa jadwal dan skor yang sudah ada. Lanjutkan?"))return;
       button.disabled=true;feedback.textContent="Menyusun drawing…";
       try{
         if(event.format==="social_round_robin"){
