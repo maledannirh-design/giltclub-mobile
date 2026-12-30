@@ -515,7 +515,7 @@ async function openTournament(tournamentId,profile,root){
                 <option value="round_robin" ${event.format==="round_robin"?"selected":""}>Round Robin</option>
                 <option value="groups_playoffs" ${event.format==="groups_playoffs"?"selected":""}>Group Stage + Playoffs</option><option value="social_round_robin" ${event.format==="social_round_robin"?"selected":""}>Social Round Robin</option>
               </select></label>
-              <label>Biaya pendaftaran per tim (Rp)<input name="editRegistrationFee" type="number" min="0" step="1000" required value="${fee}"></label><div class="tournament-form-grid" id="tournamentEditStructureFields">
+              <label>${event.format==="social_round_robin"?"Biaya pendaftaran per pemain (Rp)":"Biaya pendaftaran per tim (Rp)"}<input name="editRegistrationFee" type="number" min="0" step="1000" required value="${fee}"></label><div class="tournament-form-grid" id="tournamentEditStructureFields">
                 <label id="editRrTeamCountWrap">Jumlah tim peserta<input name="editPlannedTeamCount" type="number" min="2" max="64" value="${Number(event.plannedTeamCount)||5}"></label>
                 <label id="editGroupCountWrap" hidden>Jumlah grup<input name="editGroupCount" type="number" min="2" max="8" value="${Number(event.groupCount)||2}"></label>
                 <label id="editTeamsPerGroupWrap" hidden>Tim per grup<input name="editTeamsPerGroup" type="number" min="2" max="16" value="${Number(event.teamsPerGroup)||3}"></label>
@@ -860,11 +860,19 @@ async function openTournament(tournamentId,profile,root){
       const submit=form.querySelector('button[type="submit"]');
       if(!auth.currentUser){feedback.textContent="Silakan login terlebih dahulu.";return;}
       const data=Object.fromEntries(new FormData(form));
-      const player1Name=String(data.player1Name||"").trim();
-      const player2Name=String(data.player2Name||"").trim();
-      const teamName=String(data.teamName||"").trim();
-      if(!teamName||!player1Name||!player2Name){feedback.textContent="Lengkapi nama tim dan kedua pemain.";return;}
-      if(player1Name.toLowerCase()===player2Name.toLowerCase()){feedback.textContent="Nama pemain 1 dan pemain 2 tidak boleh sama.";return;}
+      const socialIndividual=event.format==="social_round_robin";
+      const player1Name=String(socialIndividual?data.playerName:data.player1Name||"").trim();
+      const player2Name=socialIndividual?"":String(data.player2Name||"").trim();
+      const teamName=socialIndividual?player1Name:String(data.teamName||"").trim();
+      if(socialIndividual){
+        const configuredNames=(event.socialConfig?.seeds||[]).flatMap(seed=>seed.players||[]);
+        if(!player1Name){feedback.textContent="Nama pemain wajib diisi.";return;}
+        if(!configuredNames.some(name=>String(name).trim().toLowerCase()===player1Name.toLowerCase())){feedback.textContent="Nama harus sesuai daftar pemain yang disiapkan admin.";return;}
+        if(confirmed.some(t=>t.socialIndividual&&String(t.player1Name||"").toLowerCase()===player1Name.toLowerCase())){feedback.textContent="Pemain ini sudah terdaftar.";return;}
+      }else{
+        if(!teamName||!player1Name||!player2Name){feedback.textContent="Lengkapi nama tim dan kedua pemain.";return;}
+        if(player1Name.toLowerCase()===player2Name.toLowerCase()){feedback.textContent="Nama pemain 1 dan pemain 2 tidak boleh sama.";return;}
+      }
       submit.disabled=true;submit.textContent="Memproses pembayaran…";
       try{
         const pin=await requestTransactionPin();
@@ -875,7 +883,7 @@ async function openTournament(tournamentId,profile,root){
         const userRef=doc(db,"users",userId);
         const eventRef=doc(db,"tournaments",tournamentId);
         const teamRef=doc(collection(db,"tournamentTeams"));
-        const guardRef=doc(db,"tournamentRegistrationGuards",admin?"admin_"+teamRef.id:tournamentId+"_"+userId+"_"+data.category);
+        const guardRef=doc(db,"tournamentRegistrationGuards",admin?"admin_"+teamRef.id:tournamentId+"_"+userId+"_"+(socialIndividual?"social":data.category));
         const mutationRef=doc(collection(db,"walletMutations"));
         await runTransaction(db,async transaction=>{
           const [userSnap,currentEventSnap,guardSnap]=await Promise.all([
@@ -887,7 +895,7 @@ async function openTournament(tournamentId,profile,root){
           if(!getEventStatus(currentEvent).canRegister)throw new Error("Pendaftaran tournament sudah ditutup atau event sudah dimulai.");
           const allowedCategories=currentEvent.categories||CATEGORIES.map(c=>c.id);
           if(!allowedCategories.includes(data.category))throw new Error("Kategori pertandingan sudah tidak tersedia.");
-          if(!admin&&guardSnap.exists())throw new Error("Kamu sudah mendaftarkan tim untuk kategori ini.");
+          if(!admin&&guardSnap.exists())throw new Error(socialIndividual?"Akun ini sudah terdaftar untuk Social Round Robin.":"Kamu sudah mendaftarkan tim untuk kategori ini.");
           const currentFee=Number(currentEvent.registrationFee||0);
           if(!Number.isFinite(currentFee)||currentFee<=0)throw new Error("Biaya pendaftaran belum valid.");
           const userData=userSnap.data();
@@ -898,7 +906,7 @@ async function openTournament(tournamentId,profile,root){
           transaction.set(guardRef,{userId,tournamentId,category:data.category,teamId:teamRef.id,status:"PAID",createdAt:serverTimestamp()});
           transaction.set(teamRef,{
             tournamentId,userId,payerId:userId,category:data.category,teamName,
-            player1Name,player2Name,registrationStatus:"CONFIRMED",paymentStatus:"PAID",
+            player1Name,player2Name,socialIndividual,registrationStatus:"CONFIRMED",paymentStatus:"PAID",
             registrationFee:currentFee,createdAt:serverTimestamp(),updatedAt:serverTimestamp()
           });
           transaction.set(mutationRef,{
