@@ -446,7 +446,8 @@ async function openTournament(tournamentId,profile,root){
     const socialParticipants=socialFormat?teams.filter(t=>t.socialIndividual):[];
     const confirmed=socialFormat?socialParticipants.filter(t=>t.seedStatus==="APPROVED"||t.registrationStatus==="CONFIRMED"):teams.filter(t=>t.registrationStatus==="CONFIRMED"||t.paymentStatus==="PAID");
     const seedVerifier=isAdmin(profile)||["COACH","SESSION_LEAD","SESSIONLEAD"].includes(String(profile?.role||"").toUpperCase());
-    const approvedSocialConfig=socialFormat?{...(event.socialConfig||{}),seeds:["A","B"].map(seed=>({name:"Seed "+seed,players:confirmed.filter(t=>t.seed==="Seed "+seed).map(t=>t.player1Name)}))}:event.socialConfig;
+    const normalizeSocialSeed=value=>{const seed=String(value||"").trim().toUpperCase().replace(/[^A-Z]/g,"");return seed==="A"||seed==="SEEDA"?"A":seed==="B"||seed==="SEEDB"?"B":"";};
+    const approvedSocialConfig=socialFormat?{...(event.socialConfig||{}),seeds:["A","B"].map(seed=>({name:"Seed "+seed,players:confirmed.filter(t=>normalizeSocialSeed(t.seed)===seed).map(t=>String(t.player1Name||"").trim()).filter(Boolean)}))}:event.socialConfig;
     const schedule=matches.sort((a,b)=>a.stage==="SOCIAL_ROUND_ROBIN"&&b.stage==="SOCIAL_ROUND_ROBIN"?(Number(a.matchNumber)||0)-(Number(b.matchNumber)||0):(a.scheduledAt||"").localeCompare(b.scheduledAt||""));
     detail.innerHTML=`
       <section class="tournament-detail-card" id="tournamentDetailCard">
@@ -668,7 +669,9 @@ async function openTournament(tournamentId,profile,root){
       button.disabled=true;feedback.textContent="Menyusun drawing…";
       try{
         if(event.format==="social_round_robin"){
-          if(confirmed.length!==12||approvedSocialConfig.seeds.some(seed=>seed.players.length!==6)){throw new Error("Drawing membutuhkan tepat 12 peserta dengan seed sudah disetujui: 6 pemain Seed A dan 6 pemain Seed B.");}
+          const seedACount=approvedSocialConfig.seeds.find(seed=>seed.name==="Seed A")?.players.length||0;
+          const seedBCount=approvedSocialConfig.seeds.find(seed=>seed.name==="Seed B")?.players.length||0;
+          if(confirmed.length!==12||seedACount!==6||seedBCount!==6){throw new Error("Komposisi drawing belum valid. Terverifikasi: "+confirmed.length+"/12 peserta; Seed A: "+seedACount+"/6; Seed B: "+seedBCount+"/6. Periksa status verifikasi dan pilihan seed setiap peserta.");}
            const socialMatches=buildSocialRoundRobinSchedule(approvedSocialConfig).map(match=>({...match,tournamentId,category:"social_doubles",createdAt:serverTimestamp(),createdBy:auth.currentUser.uid}));
           const existingSocial=schedule.filter(match=>match.stage==="SOCIAL_ROUND_ROBIN");
           if(existingSocial.length&&!confirm("Generate ulang akan mengganti seluruh jadwal Social Round Robin dan menghapus skor yang sudah tersimpan. Lanjutkan?"))return;
