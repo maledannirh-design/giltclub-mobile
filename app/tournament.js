@@ -285,7 +285,7 @@ export async function renderTournament(){
                 <h3>${esc(event.name||"GMTC Tournament")}</h3>
                 <p>🗓 ${esc(formatDate(event.startDate))} — ${esc(formatDate(event.endDate))}</p>
                 ${event.description?`<p class="tournament-muted">${esc(event.description)}</p>`:""}
-                <div class="tournament-card-meta"><span><small>FORMAT PLAY</small><strong>${esc(event.format==="groups_playoffs"?"Group Stage + Playoffs":"Round Robin")}</strong></span><span><small>BIAYA / TIM</small><strong>${money(event.registrationFee||0)}</strong></span></div>
+                <div class="tournament-card-meta"><span><small>FORMAT PLAY</small><strong>${esc(event.format==="groups_playoffs"?"Group Stage + Playoffs":event.format==="social_round_robin"?"Social Round Robin":"Round Robin")}</strong></span><span><small>BIAYA / TIM</small><strong>${money(event.registrationFee||0)}</strong></span></div>
                 <div class="tournament-event-categories">${(event.categories||CATEGORIES.map(c=>c.id)).map(id=>'<span>'+esc(categoryLabel(id))+'</span>').join("")}</div>
               </div>
               <span class="tournament-event-arrow">Lihat Detail&nbsp; →</span>
@@ -302,7 +302,7 @@ export async function renderTournament(){
        ["A","B","C","D"].forEach((seed,index)=>{
          const field=createForm.elements["socialSeed"+seed],wrap=field?.closest("label");
          if(wrap)wrap.hidden=index>=count;
-         if(field)field.required=index<count;
+         if(field)field.required=index<count&&formatInput.value==="social_round_robin";
        });
        const perSeed=Math.floor((Number(createForm.elements.socialPlayerCount.value)||0)/count);
        ["A","B","C","D"].forEach((seed,index)=>{
@@ -414,7 +414,7 @@ async function openTournament(tournamentId,profile,root){
         <div class="tournament-detail-heading"><span class="tournament-status ${eventStatus.className}">${esc(eventStatus.label)}</span><h2>${esc(event.name||"GMTC Tournament")}</h2><p class="tournament-muted">🗓 ${esc(event.startDate||"-")} — ${esc(event.endDate||"-")}</p></div>
         <div class="tournament-info-grid">
           <div><span>KATEGORI</span><strong>${(event.categories||CATEGORIES.map(c=>c.id)).map(categoryLabel).join(" · ")}</strong></div>
-          <div><span>FORMAT</span><strong>${event.format==="groups_playoffs"?"Group Stage + Playoffs":"Round Robin"}</strong></div>
+          <div><span>FORMAT</span><strong>${event.format==="groups_playoffs"?"Group Stage + Playoffs":event.format==="social_round_robin"?"Social Round Robin":"Round Robin"}</strong></div>
           <div><span>PESERTA</span><strong>${confirmed.length} tim terkonfirmasi</strong></div>
           <div><span>BIAYA / TIM</span><strong>${feeReady?money(fee):"Belum ditentukan"}</strong></div>
         </div>
