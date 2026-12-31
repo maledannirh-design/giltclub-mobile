@@ -370,10 +370,10 @@ export async function renderTournament(){
        else hint.textContent="League Standing akan disiapkan untuk "+createForm.elements.plannedTeamCount.value+" tim.";
      };
      const validateSocialSetup=()=>{
-       const players=Number(createForm.elements.socialPlayerCount.value),matches=Number(createForm.elements.socialMatchCount.value),appearances=Number(createForm.elements.socialAppearances.value),seedCount=Number(createForm.elements.socialSeedCount.value);
+       const players=Number(createForm.elements.socialPlayerCount.value),appearances=Number(createForm.elements.socialAppearances.value),seedCount=Number(createForm.elements.socialSeedCount.value);
        const calculatedMatches=players*appearances/4;
        createForm.elements.socialMatchCount.value=Number.isInteger(calculatedMatches)?String(calculatedMatches):"";
-       const valid=Number.isInteger(players)&&players>=10&&players<=40&&players%2===0&&Number.isInteger(calculatedMatches)&&matches===calculatedMatches&&appearances===4&&seedCount===2;
+       const valid=Number.isInteger(players)&&players>=10&&players<=40&&players%2===0&&Number.isInteger(calculatedMatches)&&appearances===4&&seedCount===2;
        if(socialValidation)socialValidation.textContent=valid?"Valid: "+players+" pemain · "+matches+" pertandingan · "+(players/2)+" pemain per seed · setiap pemain bermain tepat 4 kali.":"Gunakan pemain genap 10–40, 2 seed seimbang, 4 kali bermain per pemain. Total pertandingan otomatis = jumlah pemain.";
        if(socialValidation)socialValidation.classList.toggle("is-invalid",!valid);
        return valid;
