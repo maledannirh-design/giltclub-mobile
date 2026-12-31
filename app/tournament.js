@@ -374,7 +374,7 @@ export async function renderTournament(){
        const calculatedMatches=players*appearances/4;
        createForm.elements.socialMatchCount.value=Number.isInteger(calculatedMatches)?String(calculatedMatches):"";
        const valid=Number.isInteger(players)&&players>=10&&players<=40&&players%2===0&&Number.isInteger(calculatedMatches)&&appearances===4&&seedCount===2;
-       if(socialValidation)socialValidation.textContent=valid?"Valid: "+players+" pemain · "+matches+" pertandingan · "+(players/2)+" pemain per seed · setiap pemain bermain tepat 4 kali.":"Gunakan pemain genap 10–40, 2 seed seimbang, 4 kali bermain per pemain. Total pertandingan otomatis = jumlah pemain.";
+       if(socialValidation)socialValidation.textContent=valid?"Valid: "+players+" pemain · "+calculatedMatches+" pertandingan · "+(players/2)+" pemain per seed · setiap pemain bermain tepat 4 kali.":"Gunakan pemain genap 10–40, 2 seed seimbang, 4 kali bermain per pemain. Total pertandingan otomatis = jumlah pemain.";
        if(socialValidation)socialValidation.classList.toggle("is-invalid",!valid);
        return valid;
      };
