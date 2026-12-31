@@ -52,36 +52,76 @@ function buildSocialRoundRobinSchedule(config){
     throw new Error("Konfigurasi tidak valid. Gunakan jumlah pemain genap 10–40, 2 seed seimbang, 4 kali bermain per pemain, dan total pertandingan = jumlah pemain.");
   }
   if(perSeed<5)throw new Error("Minimal 5 pemain pada setiap seed diperlukan agar partner tidak berulang.");
-  const makePairs=players=>{
-    const pairs=[];
-    for(let offset=1;offset<=2;offset++){
-      for(let i=0;i<players.length;i++){
-        const j=(i+offset)%players.length;
-        if(i<j)pairs.push([i,j]);
-        else if(offset!==players.length-offset)pairs.push([j,i]);
-      }
+  const allNames=[...seedA,...seedB].map(name=>String(name||"").trim());
+  if(allNames.some(name=>!name)||new Set(allNames.map(name=>name.toLowerCase())).size!==n){
+    throw new Error("Nama pemain harus terisi dan tidak boleh ada nama yang sama.");
+  }
+
+  // Build a simple 4-regular bipartite graph: every Seed A player partners
+  // with four different Seed B players, and vice versa.
+  const edges=[];
+  for(let a=0;a<perSeed;a++){
+    for(let offset=0;offset<4;offset++){
+      edges.push({a,b:(a+offset)%perSeed});
     }
-    const unique=new Map(pairs.map(pair=>[pair.join("-"),pair]));
-    return [...unique.values()];
+  }
+
+  // Pack all mixed A+B pairs into matches. Each match contains two disjoint
+  // edges, so the four players are always 2 from Seed A and 2 from Seed B.
+  // Shuffle and retry to avoid leaving an unmatched edge at the end.
+  const shuffle=items=>{
+    const result=[...items];
+    for(let i=result.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [result[i],result[j]]=[result[j],result[i]];
+    }
+    return result;
   };
-  const pairsA=makePairs(seedA),pairsB=makePairs(seedB);
-  if(pairsA.length!==matches||pairsB.length!==matches)throw new Error("Generator gagal membentuk jumlah pasangan yang sesuai.");
+  let packed=null;
+  for(let attempt=0;attempt<500&&!packed;attempt++){
+    const remaining=shuffle(edges),rounds=[];
+    let failed=false;
+    while(remaining.length){
+      const first=remaining.shift();
+      const partnerIndex=remaining.findIndex(edge=>edge.a!==first.a&&edge.b!==first.b);
+      if(partnerIndex<0){failed=true;break;}
+      const second=remaining.splice(partnerIndex,1)[0];
+      rounds.push([first,second]);
+    }
+    if(!failed&&rounds.length===matches)packed=rounds;
+  }
+  if(!packed)throw new Error("Generator belum menemukan pembagian pasangan campuran yang valid. Silakan generate ulang.");
+
   const created=[],playCount=new Map(),partnerCount=new Set();
-  for(let i=0;i<matches;i++){
-    const pairA=pairsA[i],pairB=pairsB[i];
-    const a=pairA.map(index=>({seed:"A",name:seedA[index]}));
-    const b=pairB.map(index=>({seed:"B",name:seedB[index]}));
-    [...a,...b].forEach(p=>playCount.set(p.seed+"|"+p.name,(playCount.get(p.seed+"|"+p.name)||0)+1));
-    for(const pair of [a,b]){
-      const key=pair.map(p=>p.seed+"|"+p.name).sort().join("::");
+  for(let i=0;i<packed.length;i++){
+    const [edgeA,edgeB]=packed[i];
+    const pairA=[{seed:"A",name:seedA[edgeA.a]},{seed:"B",name:seedB[edgeA.b]}];
+    const pairB=[{seed:"A",name:seedA[edgeB.a]},{seed:"B",name:seedB[edgeB.b]}];
+    [...pairA,...pairB].forEach(player=>{
+      const key=player.seed+"|"+player.name;
+      playCount.set(key,(playCount.get(key)||0)+1);
+    });
+    for(const pair of [pairA,pairB]){
+      const key=pair.map(player=>player.seed+"|"+player.name).sort().join("::");
       if(partnerCount.has(key))throw new Error("Validasi gagal: ditemukan pasangan partner berulang.");
       partnerCount.add(key);
     }
-    created.push({tournamentId:null,stage:"SOCIAL_ROUND_ROBIN",round:"Match "+(i+1),matchNumber:i+1,
-      teamAPlayers:a,teamBPlayers:b,teamAName:a.map(p=>p.name).join(" / "),teamBName:b.map(p=>p.name).join(" / "),
-      status:"SCHEDULED",score:"",winnerSide:"",winnerId:"",scheduledDate:"",scheduledTime:""});
+    created.push({
+      tournamentId:null,stage:"SOCIAL_ROUND_ROBIN",round:"Match "+(i+1),matchNumber:i+1,
+      teamAPlayers:pairA,teamBPlayers:pairB,
+      teamAName:pairA.map(player=>player.name).join(" / "),
+      teamBName:pairB.map(player=>player.name).join(" / "),
+      status:"SCHEDULED",score:"",winnerSide:"",winnerId:"",scheduledDate:"",scheduledTime:""
+    });
   }
   if([...playCount.values()].some(count=>count!==appearances)||playCount.size!==n)throw new Error("Validasi gagal: frekuensi bermain setiap pemain tidak tepat 4 kali.");
+  if(created.some(match=>match.teamAPlayers.length!==2||match.teamBPlayers.length!==2||
+    match.teamAPlayers.some(player=>player.seed!=="A"&&player.seed!=="B")||
+    match.teamBPlayers.some(player=>player.seed!=="A"&&player.seed!=="B")||
+    match.teamAPlayers[0].seed===match.teamAPlayers[1].seed||
+    match.teamBPlayers[0].seed===match.teamBPlayers[1].seed)){
+    throw new Error("Validasi gagal: setiap tim harus terdiri dari satu pemain Seed A dan satu pemain Seed B.");
+  }
   return created;
 }
 function calculateSocialStandings(config,matches){
