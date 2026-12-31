@@ -491,6 +491,7 @@ async function openTournament(tournamentId,profile,root){
         ${admin ? `
           <div class="tournament-admin-tools">
             <h3>Admin Control</h3>
+            <button type="button" class="tournament-secondary" id="tournamentDeleteEvent" style="border-color:#dc2626;color:#b91c1c">Hapus Tournament</button>
             <button type="button" class="tournament-secondary" id="tournamentGenerateDraw">${schedule.length?"↻ Regenerate Drawing & Jadwal":"Generate Drawing & Jadwal"}</button>
             ${event.format==="groups_playoffs" ? '<button type="button" class="tournament-secondary" id="tournamentEditGroupsToggle">✎ Edit Susunan Tim di Grup</button><form id="tournamentEditGroupsForm" class="tournament-form tournament-edit-groups-form" hidden><p class="tournament-muted">Atur grup setiap tim secara manual. Susunan berlaku per kategori.</p>'+[...new Set(confirmed.map(t=>t.category))].map(category=>'<fieldset class="tournament-group-assignment"><legend>'+esc(categoryLabel(category))+'</legend>'+confirmed.filter(t=>t.category===category).map(t=>{const current=schedule.find(m=>m.stage==="GROUP"&&m.category===category&&(m.teamAId===t.id||m.teamBId===t.id))?.groupName||t.groupName||"Group A";return '<label class="tournament-group-assignment-row"><span><strong>'+esc(t.teamName||t.player1Name+" / "+t.player2Name)+'</strong><small>'+esc(t.player1Name)+' & '+esc(t.player2Name)+'</small></span><select name="group_'+esc(t.id)+'"><option value="Group A" '+(current==="Group A"?"selected":"")+'>Group A</option><option value="Group B" '+(current==="Group B"?"selected":"")+'>Group B</option></select></label>';}).join("")+'</fieldset>').join("")+'<div class="tournament-participant-actions"><button type="submit" class="tournament-primary">Simpan Susunan Grup</button><button type="button" class="tournament-secondary" id="tournamentEditGroupsCancel">Batal</button></div><p class="tournament-feedback" id="tournamentEditGroupsFeedback" aria-live="polite"></p></form><div class="tournament-playoff-actions"><button type="button" class="tournament-secondary" id="tournamentGeneratePlayoffs">Generate Playoffs / Final</button><button type="button" class="tournament-danger" id="tournamentResetPlayoffs">↻ Reset Playoffs</button></div>' : ""}
             <p class="tournament-feedback" id="tournamentDrawFeedback"></p>
@@ -535,6 +536,27 @@ async function openTournament(tournamentId,profile,root){
     });
 
     $("#tournamentBack",detail)?.addEventListener("click",()=>{detail.innerHTML="";if(eventList)eventList.hidden=false;});
+    $("#tournamentDeleteEvent",detail)?.addEventListener("click",async()=>{
+      if(!admin)return;
+      const first=confirm("Hapus tournament \""+String(event.name||"GMTC Tournament")+"\" beserta seluruh data peserta dan jadwal pertandingannya? Tindakan ini tidak dapat dibatalkan.");
+      if(!first)return;
+      const second=confirm("Konfirmasi terakhir: seluruh peserta, hasil skor, dan jadwal tournament ini akan dihapus. Lanjutkan?");
+      if(!second)return;
+      const button=$("#tournamentDeleteEvent",detail);if(button)button.disabled=true;
+      try{
+        const [teamDocs,matchDocs]=await Promise.all([
+          getDocs(query(collection(db,"tournamentTeams"),where("tournamentId","==",tournamentId))),
+          getDocs(query(collection(db,"tournamentMatches"),where("tournamentId","==",tournamentId)))
+        ]);
+        for(const item of teamDocs.docs)await deleteDoc(item.ref);
+        for(const item of matchDocs.docs)await deleteDoc(item.ref);
+        await deleteDoc(doc(db,"tournaments",tournamentId));
+        invalidateTournamentCache("event:"+tournamentId);invalidateTournamentCache("teams:"+tournamentId);invalidateTournamentCache("matches:"+tournamentId);invalidateTournamentCache("list");
+        alert("Tournament dan seluruh data peserta, jadwal, serta skor berhasil dihapus.");
+        detail.innerHTML="";if(eventList)eventList.hidden=false;
+        await loadTournamentList(profile,root);
+      }catch(error){console.error("Delete tournament failed:",error);alert("Gagal menghapus tournament. Periksa koneksi dan Firestore Rules. Jika terhenti di tengah proses, sebagian data mungkin masih tersisa.");if(button)button.disabled=false;}
+    });
     $("#tournamentOpenTeams",detail)?.addEventListener("click",()=>{
       const card=$("#tournamentDetailCard",detail),page=$("#tournamentTeamsPage",detail);
       if(!card||!page)return;
