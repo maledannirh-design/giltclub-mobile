@@ -316,9 +316,9 @@ export async function renderTournament(){
             <section class="social-rr-config" id="socialRoundRobinConfig" hidden>
               <div class="social-rr-heading"><span class="tournament-kicker">ROTATING DOUBLES</span><h4>Social Round Robin Setup</h4><p>Atur jumlah pertandingan, jumlah pemain, frekuensi bermain, lalu masukkan nama pemain per seed.</p></div>
               <div class="tournament-form-grid">
-                <label>Total pertandingan<input name="socialMatchCount" type="number" min="1" max="100" value="12"></label>
+                <label>Total pertandingan<input name="socialMatchCount" type="number" min="1" max="40" value="12" readonly></label>
                 <label>Total pemain<input name="socialPlayerCount" type="number" min="4" max="40" value="12"></label>
-                <label>Main per pemain<input name="socialAppearances" type="number" min="1" max="30" value="4"></label>
+                <label>Main per pemain<input name="socialAppearances" type="number" min="4" max="4" value="4" readonly></label>
                 <label>Jumlah seed<input name="socialSeedCount" type="number" min="2" max="2" value="2"></label>
               </div>
               <p class="social-rr-validation" id="socialRoundRobinValidation">Default: 12 pemain · 12 pertandingan · 4 kali bermain per pemain.</p>
@@ -371,7 +371,9 @@ export async function renderTournament(){
      };
      const validateSocialSetup=()=>{
        const players=Number(createForm.elements.socialPlayerCount.value),matches=Number(createForm.elements.socialMatchCount.value),appearances=Number(createForm.elements.socialAppearances.value),seedCount=Number(createForm.elements.socialSeedCount.value);
-       const valid=Number.isInteger(players)&&players>=10&&players<=40&&players%2===0&&matches===players&&appearances===4&&seedCount===2;
+       const calculatedMatches=players*appearances/4;
+       createForm.elements.socialMatchCount.value=Number.isInteger(calculatedMatches)?String(calculatedMatches):"";
+       const valid=Number.isInteger(players)&&players>=10&&players<=40&&players%2===0&&Number.isInteger(calculatedMatches)&&matches===calculatedMatches&&appearances===4&&seedCount===2;
        if(socialValidation)socialValidation.textContent=valid?"Valid: "+players+" pemain · "+matches+" pertandingan · "+(players/2)+" pemain per seed · setiap pemain bermain tepat 4 kali.":"Gunakan pemain genap 10–40, 2 seed seimbang, 4 kali bermain per pemain. Total pertandingan otomatis = jumlah pemain.";
        if(socialValidation)socialValidation.classList.toggle("is-invalid",!valid);
        return valid;
