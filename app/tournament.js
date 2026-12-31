@@ -43,35 +43,45 @@ function buildRoundRobin(teams){
   return rounds;
 }
 function buildSocialRoundRobinSchedule(config){
-  if(!config||Number(config.seedCount)!==2)throw new Error("Social Round Robin saat ini menggunakan dua seed: Seed A dan Seed B.");
+  if(!config||Number(config.seedCount)!==2)throw new Error("Social Round Robin menggunakan dua seed: Seed A dan Seed B.");
   const seedA=config.seeds?.find(seed=>seed.name==="Seed A")?.players||[];
   const seedB=config.seeds?.find(seed=>seed.name==="Seed B")?.players||[];
   const n=Number(config.playerCount),matches=Number(config.matchCount),appearances=Number(config.appearances);
-  if(n!==12||seedA.length!==6||seedB.length!==6||matches!==12||appearances!==4){
-    throw new Error("Generator rotasi versi ini dikunci untuk format 12 pemain, 12 pertandingan, 4 kali bermain, dengan 6 pemain di setiap seed.");
+  const perSeed=n/2;
+  if(!Number.isInteger(n)||n<10||n>40||n%2!==0||seedA.length!==perSeed||seedB.length!==perSeed||appearances!==4||matches!==n){
+    throw new Error("Konfigurasi tidak valid. Gunakan jumlah pemain genap 10–40, 2 seed seimbang, 4 kali bermain per pemain, dan total pertandingan = jumlah pemain.");
   }
-  const created=[],playCount=new Map(),partnerCount=new Map(),opponentCount=new Map();
-  for(let k=0;k<6;k++){
-    for(let cycle=0;cycle<2;cycle++){
-      const a1=k,a2=(k+1)%6,b1=(k+(cycle===0?1:4))%6,b2=(k+(cycle===0?0:3))%6;
-      const pairA=[{seed:"A",index:a1,name:seedA[a1]},{seed:"B",index:b1,name:seedB[b1]}];
-      const pairB=[{seed:"A",index:a2,name:seedA[a2]},{seed:"B",index:b2,name:seedB[b2]}];
-      const players=[...pairA,...pairB];
-      players.forEach(p=>playCount.set(p.seed+p.index,(playCount.get(p.seed+p.index)||0)+1));
-      const partnerKey=pair=>pair.map(p=>p.seed+p.index).sort().join("|");
-      [pairA,pairB].forEach(pair=>partnerCount.set(partnerKey(pair),(partnerCount.get(partnerKey(pair))||0)+1));
-      const matchNo=cycle*6+k+1;
-      created.push({
-        tournamentId:null,stage:"SOCIAL_ROUND_ROBIN",round:"Match "+matchNo,
-        matchNumber:matchNo,teamAPlayers:pairA.map(p=>({seed:p.seed,name:p.name})),
-        teamBPlayers:pairB.map(p=>({seed:p.seed,name:p.name})),
-        teamAName:pairA.map(p=>p.name).join(" / "),teamBName:pairB.map(p=>p.name).join(" / "),
-        status:"SCHEDULED",score:"",winnerSide:"",winnerId:"",scheduledDate:"",scheduledTime:""
-      });
+  if(perSeed<5)throw new Error("Minimal 5 pemain pada setiap seed diperlukan agar partner tidak berulang.");
+  const makePairs=players=>{
+    const pairs=[];
+    for(let offset=1;offset<=2;offset++){
+      for(let i=0;i<players.length;i++){
+        const j=(i+offset)%players.length;
+        if(i<j)pairs.push([i,j]);
+        else if(offset!==players.length-offset)pairs.push([j,i]);
+      }
     }
+    const unique=new Map(pairs.map(pair=>[pair.join("-"),pair]));
+    return [...unique.values()];
+  };
+  const pairsA=makePairs(seedA),pairsB=makePairs(seedB);
+  if(pairsA.length!==matches||pairsB.length!==matches)throw new Error("Generator gagal membentuk jumlah pasangan yang sesuai.");
+  const created=[],playCount=new Map(),partnerCount=new Set();
+  for(let i=0;i<matches;i++){
+    const pairA=pairsA[i],pairB=pairsB[i];
+    const a=pairA.map(index=>({seed:"A",name:seedA[index]}));
+    const b=pairB.map(index=>({seed:"B",name:seedB[index]}));
+    [...a,...b].forEach(p=>playCount.set(p.seed+"|"+p.name,(playCount.get(p.seed+"|"+p.name)||0)+1));
+    for(const pair of [a,b]){
+      const key=pair.map(p=>p.seed+"|"+p.name).sort().join("::");
+      if(partnerCount.has(key))throw new Error("Validasi gagal: ditemukan pasangan partner berulang.");
+      partnerCount.add(key);
+    }
+    created.push({tournamentId:null,stage:"SOCIAL_ROUND_ROBIN",round:"Match "+(i+1),matchNumber:i+1,
+      teamAPlayers:a,teamBPlayers:b,teamAName:a.map(p=>p.name).join(" / "),teamBName:b.map(p=>p.name).join(" / "),
+      status:"SCHEDULED",score:"",winnerSide:"",winnerId:"",scheduledDate:"",scheduledTime:""});
   }
-  if([...playCount.values()].some(count=>count!==appearances)||playCount.size!==n)throw new Error("Validasi gagal: frekuensi bermain pemain tidak sesuai.");
-  if([...partnerCount.values()].some(count=>count>1))throw new Error("Validasi gagal: ada pasangan partner yang berulang.");
+  if([...playCount.values()].some(count=>count!==appearances)||playCount.size!==n)throw new Error("Validasi gagal: frekuensi bermain setiap pemain tidak tepat 4 kali.");
   return created;
 }
 function calculateSocialStandings(config,matches){
@@ -361,8 +371,8 @@ export async function renderTournament(){
      };
      const validateSocialSetup=()=>{
        const players=Number(createForm.elements.socialPlayerCount.value),matches=Number(createForm.elements.socialMatchCount.value),appearances=Number(createForm.elements.socialAppearances.value),seedCount=Number(createForm.elements.socialSeedCount.value);
-       const valid=players===12&&matches===12&&appearances===4&&seedCount===2;
-       if(socialValidation)socialValidation.textContent=valid?"Valid: 12 pemain · 12 pertandingan · setiap pemain bermain tepat 4 kali.":"Generator saat ini memerlukan 12 pemain, 12 pertandingan, 4 kali bermain per pemain, dan 2 seed (6 pemain per seed).";
+       const valid=Number.isInteger(players)&&players>=10&&players<=40&&players%2===0&&matches===players&&appearances===4&&seedCount===2;
+       if(socialValidation)socialValidation.textContent=valid?"Valid: "+players+" pemain · "+matches+" pertandingan · "+(players/2)+" pemain per seed · setiap pemain bermain tepat 4 kali.":"Gunakan pemain genap 10–40, 2 seed seimbang, 4 kali bermain per pemain. Total pertandingan otomatis = jumlah pemain.";
        if(socialValidation)socialValidation.classList.toggle("is-invalid",!valid);
        return valid;
      };
@@ -398,7 +408,7 @@ export async function renderTournament(){
       let socialConfig=null;
       if(data.format==="social_round_robin"){
         const playerCount=Number(data.socialPlayerCount),matchCount=Number(data.socialMatchCount),appearances=Number(data.socialAppearances),seedCount=Number(data.socialSeedCount);
-        if(playerCount!==12||matchCount!==12||appearances!==4||seedCount!==2){feedback.textContent="Generator Social Round Robin saat ini menggunakan 12 pemain, 12 pertandingan, 4 kali bermain per pemain, dan 2 seed.";return;}
+        if(!Number.isInteger(playerCount)||playerCount<10||playerCount>40||playerCount%2!==0||matchCount!==playerCount||appearances!==4||seedCount!==2){feedback.textContent="Gunakan jumlah pemain genap 10–40, 2 seed seimbang, 4 kali bermain per pemain, dan total pertandingan sama dengan jumlah pemain.";return;}
         socialConfig={matchCount,playerCount,appearances,seedCount,seeds:[{name:"Seed A",players:[]},{name:"Seed B",players:[]}],formatVersion:2,registrationMode:"individual_seed_verification"};
       }
       try{
