@@ -525,6 +525,8 @@ async function openTournament(tournamentId,profile,root){
                 <label id="editRrTeamCountWrap">Jumlah tim peserta<input name="editPlannedTeamCount" type="number" min="2" max="64" value="${Number(event.plannedTeamCount)||5}"></label>
                 <label id="editGroupCountWrap" hidden>Jumlah grup<input name="editGroupCount" type="number" min="2" max="8" value="${Number(event.groupCount)||2}"></label>
                 <label id="editTeamsPerGroupWrap" hidden>Tim per grup<input name="editTeamsPerGroup" type="number" min="2" max="16" value="${Number(event.teamsPerGroup)||3}"></label>
+                <label id="editSocialPlayerCountWrap" hidden>Target jumlah pemain Social RR<input name="editSocialPlayerCount" type="number" min="10" max="40" step="2" value="${Number(event.socialConfig?.playerCount)||12}"></label>
+                <label id="editSocialMatchCountWrap" hidden>Total pertandingan (otomatis)<input name="editSocialMatchCount" type="number" readonly value="${Number(event.socialConfig?.playerCount)||12}"></label>
               </div>
               <p class="tournament-muted">Perubahan jumlah slot setelah drawing dibuat memerlukan regenerate jadwal.</p>
               <label>Deskripsi singkat<textarea name="editDescription" rows="2">${esc(event.description||"")}</textarea></label>
@@ -703,10 +705,15 @@ async function openTournament(tournamentId,profile,root){
       button.disabled=true;feedback.textContent="Menyusun drawing…";
       try{
         if(event.format==="social_round_robin"){
+          const targetPlayerCount=Number(event.socialConfig?.playerCount)||confirmed.length;
           const seedACount=approvedSocialConfig.seeds.find(seed=>seed.name==="Seed A")?.players.length||0;
           const seedBCount=approvedSocialConfig.seeds.find(seed=>seed.name==="Seed B")?.players.length||0;
-          if(confirmed.length!==12||seedACount!==6||seedBCount!==6){throw new Error("Komposisi drawing belum valid. Terverifikasi: "+confirmed.length+"/12 peserta; Seed A: "+seedACount+"/6; Seed B: "+seedBCount+"/6. Periksa status verifikasi dan pilihan seed setiap peserta.");}
-           const socialMatches=buildSocialRoundRobinSchedule(approvedSocialConfig).map(match=>({...match,tournamentId,category:"social_doubles",createdAt:serverTimestamp(),createdBy:auth.currentUser.uid}));
+          const expectedPerSeed=targetPlayerCount/2;
+          if(!Number.isInteger(targetPlayerCount)||targetPlayerCount<10||targetPlayerCount>40||targetPlayerCount%2!==0||confirmed.length!==targetPlayerCount||seedACount!==expectedPerSeed||seedBCount!==expectedPerSeed){
+            throw new Error("Komposisi drawing belum valid. Target: "+targetPlayerCount+" pemain; terverifikasi: "+confirmed.length+"/"+targetPlayerCount+"; Seed A: "+seedACount+"/"+expectedPerSeed+"; Seed B: "+seedBCount+"/"+expectedPerSeed+". Sesuaikan jumlah pemain pada Edit Tournament dan pastikan seluruh seed sudah diverifikasi.");
+          }
+          const drawingConfig={...approvedSocialConfig,playerCount:targetPlayerCount,matchCount:targetPlayerCount,appearances:4,seedCount:2};
+          const socialMatches=buildSocialRoundRobinSchedule(drawingConfig).map(match=>({...match,tournamentId,category:"social_doubles",createdAt:serverTimestamp(),createdBy:auth.currentUser.uid}));
           const existingSocial=schedule.filter(match=>match.stage==="SOCIAL_ROUND_ROBIN");
           if(existingSocial.length&&!confirm("Generate ulang akan mengganti seluruh jadwal Social Round Robin dan menghapus skor yang sudah tersimpan. Lanjutkan?"))return;
           for(const match of existingSocial)await deleteDoc(doc(db,"tournamentMatches",match.id));
@@ -856,15 +863,22 @@ async function openTournament(tournamentId,profile,root){
     $("#tournamentEditToggle",detail)?.addEventListener("click",()=>{editForm.hidden=!editForm.hidden;});
     const editFormatInput=$('select[name="editFormat"]',detail);
     const editRrWrap=$("#editRrTeamCountWrap",detail),editGroupWrap=$("#editGroupCountWrap",detail),editPerGroupWrap=$("#editTeamsPerGroupWrap",detail);
+    const editSocialPlayerWrap=$("#editSocialPlayerCountWrap",detail),editSocialMatchWrap=$("#editSocialMatchCountWrap",detail);
+    const editSocialPlayers=$('input[name="editSocialPlayerCount"]',detail),editSocialMatches=$('input[name="editSocialMatchCount"]',detail);
     const editCategoryPicker=$("#tournamentEditCategoryPicker",detail);
+    const refreshEditSocialMatches=()=>{if(editSocialMatches&&editSocialPlayers)editSocialMatches.value=String(Number(editSocialPlayers.value)||0);};
     const refreshEditStructure=()=>{
       const grouped=editFormatInput?.value==="groups_playoffs",social=editFormatInput?.value==="social_round_robin";
       if(editCategoryPicker)editCategoryPicker.hidden=social;
       if(editRrWrap) editRrWrap.hidden=grouped||social;
       if(editGroupWrap) editGroupWrap.hidden=!grouped;
       if(editPerGroupWrap) editPerGroupWrap.hidden=!grouped;
+      if(editSocialPlayerWrap)editSocialPlayerWrap.hidden=!social;
+      if(editSocialMatchWrap)editSocialMatchWrap.hidden=!social;
+      refreshEditSocialMatches();
     };
     editFormatInput?.addEventListener("change",refreshEditStructure);
+    editSocialPlayers?.addEventListener("input",refreshEditSocialMatches);
     refreshEditStructure();
     editInput?.addEventListener("input",()=>{
       const url=bannerPath(editInput.value);
@@ -877,9 +891,12 @@ async function openTournament(tournamentId,profile,root){
       if(!String(data.editName||"").trim()){editFeedback.textContent="Nama tournament wajib diisi.";return;}
       if(data.editEndDate<data.editStartDate){editFeedback.textContent="Tanggal selesai tidak boleh sebelum tanggal mulai.";return;}
       if(data.editFormat!=="social_round_robin"&&!categories.length){editFeedback.textContent="Pilih minimal satu kategori pertandingan.";return;}
+      const editSocialPlayerCount=Number(data.editSocialPlayerCount);
+      if(data.editFormat==="social_round_robin"&&(!Number.isInteger(editSocialPlayerCount)||editSocialPlayerCount<10||editSocialPlayerCount>40||editSocialPlayerCount%2!==0)){editFeedback.textContent="Social Round Robin harus menggunakan jumlah pemain genap 10–40.";return;}
       if(!Number.isFinite(feeValue)||feeValue<0){editFeedback.textContent="Biaya pendaftaran tidak valid.";return;}
       if(value&&!validBannerFile(value)){editFeedback.textContent="Gunakan nama file gambar yang valid (.webp, .png, .jpg).";return;}
-      try{await updateDoc(doc(db,"tournaments",tournamentId),{name:String(data.editName).trim(),startDate:data.editStartDate,endDate:data.editEndDate,categories,format:data.editFormat,plannedTeamCount:data.editFormat==="groups_playoffs"?(Number(data.editGroupCount)||2)*(Number(data.editTeamsPerGroup)||3):data.editFormat==="social_round_robin"?Number(event.socialConfig?.playerCount)||12:(Number(data.editPlannedTeamCount)||5),groupCount:data.editFormat==="groups_playoffs"?(Number(data.editGroupCount)||2):0,teamsPerGroup:data.editFormat==="groups_playoffs"?(Number(data.editTeamsPerGroup)||3):(Number(data.editPlannedTeamCount)||5),registrationFee:feeValue,description:String(data.editDescription||"").trim(),notes:String(data.editNotes||"").trim(),bannerFile:value,updatedAt:serverTimestamp(),updatedBy:auth.currentUser?.uid||null});invalidateTournamentCache("event:"+tournamentId,"list");editFeedback.textContent="Tournament berhasil diperbarui.";setTimeout(()=>openTournament(tournamentId,profile,root),450);}
+      const nextSocialConfig=data.editFormat==="social_round_robin"?{...(event.socialConfig||{}),playerCount:editSocialPlayerCount,matchCount:editSocialPlayerCount,appearances:4,seedCount:2,seeds:[{name:"Seed A",players:[]},{name:"Seed B",players:[]}]}:event.socialConfig;
+      try{await updateDoc(doc(db,"tournaments",tournamentId),{name:String(data.editName).trim(),startDate:data.editStartDate,endDate:data.editEndDate,categories,format:data.editFormat,...(nextSocialConfig?{socialConfig:nextSocialConfig}:{}),plannedTeamCount:data.editFormat==="groups_playoffs"?(Number(data.editGroupCount)||2)*(Number(data.editTeamsPerGroup)||3):data.editFormat==="social_round_robin"?editSocialPlayerCount:(Number(data.editPlannedTeamCount)||5),groupCount:data.editFormat==="groups_playoffs"?(Number(data.editGroupCount)||2):0,teamsPerGroup:data.editFormat==="groups_playoffs"?(Number(data.editTeamsPerGroup)||3):(Number(data.editPlannedTeamCount)||5),registrationFee:feeValue,description:String(data.editDescription||"").trim(),notes:String(data.editNotes||"").trim(),bannerFile:value,updatedAt:serverTimestamp(),updatedBy:auth.currentUser?.uid||null});invalidateTournamentCache("event:"+tournamentId,"list");editFeedback.textContent="Tournament berhasil diperbarui.";setTimeout(()=>openTournament(tournamentId,profile,root),450);}
       catch(error){console.error(error);editFeedback.textContent="Gagal menyimpan perubahan tournament. Periksa izin Firestore.";}
     });
     $("#tournamentRemoveEventBanner",detail)?.addEventListener("click",async()=>{try{await updateDoc(doc(db,"tournaments",tournamentId),{bannerFile:"",updatedAt:serverTimestamp()});invalidateTournamentCache("event:"+tournamentId,"list");editInput.value="";editPreview.textContent="Belum ada banner khusus event.";editFeedback.textContent="Banner event dihapus.";}catch(error){console.error(error);editFeedback.textContent="Gagal menghapus banner event.";}});
